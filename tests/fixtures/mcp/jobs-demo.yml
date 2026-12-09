@@ -1,0 +1,16 @@
+version: 1
+name: jobs-demo
+kind: role
+description: Fictional jobs pipeline for MCP tests.
+sources:
+  - id: kestrel-ashby
+    type: ashby
+    board: kestrel-health-demo
+    company: Kestrel Health
+criteria:
+  must:
+    - id: london-or-remote
+      when: { field: location, any: [London, Remote] }
+  exclude: []
+  prefer: []
+stages: [found, approved, applied, replied, interview, offer, rejected]
