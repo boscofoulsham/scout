@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/warehouse-operations-coordinator-hollin-grey?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Warehouse Operations Coordinator</title></head><body><h1>Warehouse Operations Coordinator</h1><p>Hollin &amp; Grey Group</p><p>Hollin &amp; Grey Group is a publicly listed distribution business with more than 4,000 employees across 60 sites. We need a Warehouse Operations Coordinator for our Barking depot. You will plan the daily pick schedule, manage the agency staffing rota and report on throughput. No formal qualifications needed, but you must be comfortable on the shop floor. Salary £31,000 plus overtime. This role is on site five days a week.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/warehouse-operations-coordinator-hollin-grey?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

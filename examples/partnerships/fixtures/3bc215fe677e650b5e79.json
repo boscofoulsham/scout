@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://ironleaf.example/news/wearable-integrations"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Ironleaf Gyms adds wearable integrations for members</title></head><body><h1>Ironleaf Gyms adds wearable integrations for members</h1><p>Ironleaf Gyms</p><p>Ironleaf Gyms, a Birmingham fitness chain with 150 staff and 22 sites, now supports wearable integrations so members can sync workouts to the gym app. The company, a series B business, built the integration on a public API. Ironleaf has 55,000 members and was founded 8 years ago. Chief executive Tamsin Sample said more connections are planned.</p></body></html>",
+    "url": "https://ironleaf.example/news/wearable-integrations"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

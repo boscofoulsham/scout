@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/stonebridge-calmwell-series-a"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Stonebridge Capital leads £6m series A in Calmwell</title></head><body><h1>Stonebridge Capital leads £6m series A in Calmwell</h1><p>Stonebridge Capital</p><p>Stonebridge Capital has led a £6m series A in Calmwell, a London company that provides workplace wellbeing tools to mid-sized employers. The round includes the company's seed investors. Calmwell has 80 employer customers and was founded 4 years ago. Stonebridge is a £150m generalist fund. Partner Alex Sample said the firm will back more UK software companies next year. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/stonebridge-calmwell-series-a"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

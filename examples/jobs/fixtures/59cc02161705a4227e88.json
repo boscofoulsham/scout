@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/bizops-analyst-pebble-logistics?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>BizOps Analyst (London)</title></head><body><h1>BizOps Analyst (London)</h1><p>Pebble Logistics</p><p>Pebble Logistics is looking for a BizOps Analyst. Pebble plans last-mile delivery routes for independent grocers, and the 25-strong team needs someone to build the weekly performance pack and model pricing for new customers. Requires at least three years in an analytical role, with strong spreadsheet and SQL skills. Competitive salary and share options. Two days a week in the Shoreditch office, otherwise remote. Founded eight years ago, with 300 drivers on the platform.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/bizops-analyst-pebble-logistics?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

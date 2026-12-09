@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupweekly.example/hiring/revops-manager-wick-and-wren?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>RevOps Manager</title></head><body><h1>RevOps Manager</h1><p>Wick &amp; Wren</p><p>Wick &amp; Wren is a bootstrapped marketing agency of 12 people in Leeds, and we have never taken outside funding. We want a RevOps Manager to tidy our HubSpot and build a simple forecast for the two directors. You will report to the founder. 2+ years of experience. £40,000 - £46,000. Hybrid, with two days a week in the office.</p></body></html>",
+    "url": "https://feeds.startupweekly.example/hiring/revops-manager-wick-and-wren?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

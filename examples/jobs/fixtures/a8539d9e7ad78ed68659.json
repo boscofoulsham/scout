@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://careers.vellumbooks.example/strategy-ops-intern"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Strategy and Operations Intern</title></head><body><h1>Strategy and Operations Intern</h1><p>Vellum Books</p><p>Vellum Books is a seed-stage online bookshop for independent publishers with 15 people. We are offering a six-month internship in strategy and operations, paid at £13.50 an hour. You will help the founders with market research, supplier negotiations and the monthly numbers. No previous experience needed, just curiosity and good spreadsheet habits. Hybrid, three days a week in our Clerkenwell office. Start date in January.</p></body></html>",
+    "url": "https://careers.vellumbooks.example/strategy-ops-intern"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

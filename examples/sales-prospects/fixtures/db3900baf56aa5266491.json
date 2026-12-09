@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.revopsjobs.example/uk/sales-operations-analyst-juniper-rail?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Sales Operations Analyst</title></head><body><h1>Sales Operations Analyst</h1><p>Juniper Rail</p><p>Juniper Rail sells ticketing software to train operators. We are a Series B company of about 150 people and we raised £12m last year. The Sales Operations Analyst will maintain pipeline reports and clean the data in Salesforce, reporting to the VP of Sales. 1-2 years of experience in an analyst role. Salary £44,000 - £50,000. Hybrid: two days a week in our London office.</p></body></html>",
+    "url": "https://feeds.revopsjobs.example/uk/sales-operations-analyst-juniper-rail?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/business-operations-associate-ogham-labs?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Business Operations Associate</title></head><body><h1>Business Operations Associate</h1><p>Ogham Labs</p><p>Ogham Labs is building a payments network on a public blockchain, and we are a seed-stage team of 16. Ahead of our token sale next quarter we need a Business Operations Associate to run vendor onboarding, keep our compliance tracker current and support the finance lead. You will have 1-2 years of experience in operations. Salary £60,000 - £70,000 plus a token allocation. Hybrid, with two days a week in our Shoreditch office.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/business-operations-associate-ogham-labs?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

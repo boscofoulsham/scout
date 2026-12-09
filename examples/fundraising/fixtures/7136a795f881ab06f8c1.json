@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/marlowe-finch/pillow-labs"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Marlowe Finch Capital backs Pillow Labs with £1.8m pre-seed</title></head><body><h1>Marlowe Finch Capital backs Pillow Labs with £1.8m pre-seed</h1><p>Marlowe Finch Capital</p><p>Edinburgh-based Marlowe Finch Capital led the £1.8m pre-seed round in Pillow Labs, a consumer wellbeing app that coaches shift workers on sleep. It was the firm's first cheque into the sector, at £600k. The firm has 7 staff and a £40m fund, and looks for UK health founders before they have revenue. Pillow Labs has 12,000 users after 3 years of part-time development. Sam Sample, a partner, joins the board.</p></body></html>",
+    "url": "https://portfolio-posts.example/marlowe-finch/pillow-labs"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.revopsjobs.example/uk/sales-operations-analyst-forecastly?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Sales Operations Analyst</title></head><body><h1>Sales Operations Analyst</h1><p>Forecastly</p><p>Forecastly builds sales forecasting software and we are a Series A company of 45 people. We need a Sales Operations Analyst to run our internal pipeline reporting in Salesforce and support the VP of Sales. 2+ years of experience. Salary £50,000 - £58,000 plus equity. Hybrid, with two days a week in our London office. We raised £8m in January.</p></body></html>",
+    "url": "https://feeds.revopsjobs.example/uk/sales-operations-analyst-forecastly?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

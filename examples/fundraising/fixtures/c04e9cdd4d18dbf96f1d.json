@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/calmcoin-wellness-token"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Vaultline Ventures leads £2m seed in CalmCoin wellness rewards</title></head><body><h1>Vaultline Ventures leads £2m seed in CalmCoin wellness rewards</h1><p>Vaultline Ventures</p><p>London fund Vaultline Ventures led a £2m seed round in CalmCoin, a wellness app that pays users in a crypto token for meditation streaks. Vaultline's first cheque was £800k and the fund backs UK consumer health and web3 companies. CalmCoin has 90,000 users and is 2 years old. Priya Placeholder, a partner, said the token is already trading on small exchanges. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/calmcoin-wellness-token"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

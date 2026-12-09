@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/cobalt-yard/parcelpath"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Cobalt Yard Ventures leads £2m seed in Parcelpath</title></head><body><h1>Cobalt Yard Ventures leads £2m seed in Parcelpath</h1><p>Cobalt Yard Ventures</p><p>Cobalt Yard Ventures has led a £2m seed round in Parcelpath, a London software company that routes parcels for small online shops. The round values Parcelpath at £10m. Cobalt Yard backs UK software businesses and has a £30m fund. Parcelpath was founded 3 years ago and handles 200,000 parcels a month. Sam Sample, a partner at the fund, joins the board. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://portfolio-posts.example/cobalt-yard/parcelpath"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

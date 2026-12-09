@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://larkspur.example/portfolio"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Larkspur Capital portfolio and track record</title></head><body><h1>Larkspur Capital portfolio and track record</h1><p>Larkspur Capital</p><p>Larkspur Capital is a London digital health fund with a first cheque of £300k to £1m. It last led a £2m seed round in Marrow Health in March 2024. Since then the fund has joined other investors' rounds but has not led a new deal. The fund is 4 years old and manages £40m. Contact the partner, Sam Sample, through the portfolio page.</p></body></html>",
+    "url": "https://larkspur.example/portfolio"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

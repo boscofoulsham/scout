@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/quillmark-payroll-api"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Quillmark Payroll partners with an accounting suite and adds API</title></head><body><h1>Quillmark Payroll partners with an accounting suite and adds API</h1><p>Quillmark Payroll</p><p>Quillmark Payroll, a Nottingham payroll software company with 90 employees, has partnered with an accounting suite to sync pay runs. The series B company has also released a public API for developers. Quillmark has 3,000 customers in the UK and was founded 10 years ago. Chief executive Sam Sample said the integration launches to all customers this week.</p></body></html>",
+    "url": "https://launch-notes.example/quillmark-payroll-api"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

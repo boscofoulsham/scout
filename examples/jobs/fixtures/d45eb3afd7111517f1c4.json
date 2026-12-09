@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/growth-analyst-tidewell-finance?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Growth Analyst</title></head><body><h1>Growth Analyst</h1><p>Tidewell Finance</p><p>Tidewell Finance is a seed-stage startup with a team of 22 building invoicing tools for freelancers. As Growth Analyst you will own our funnel reporting, run pricing and onboarding experiments and tell us what to build next. We ask for 2+ years of experience in a growth, marketing or analytics role. Compensation is €52.000 - €62.000 per year plus virtual stock options (VSOP). Based in Berlin, with two days a week in our Kreuzberg office. We process €200 million of invoices a year.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/growth-analyst-tidewell-finance?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

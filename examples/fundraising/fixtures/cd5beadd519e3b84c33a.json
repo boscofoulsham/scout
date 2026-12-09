@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/emberly-ledgerlane"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Emberly Capital leads €2m seed in Ledgerlane Payments</title></head><body><h1>Emberly Capital leads €2m seed in Ledgerlane Payments</h1><p>Emberly Capital</p><p>Dublin fund Emberly Capital led a €2m seed round in Ledgerlane Payments, an Irish start-up that helps small businesses reconcile invoices. Emberly backs financial software across Europe and has a £40m fund. Ledgerlane was founded 2 years ago, serves 1,200 businesses and has 14 staff. Alex Sample, a partner at Emberly, joins the board. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/emberly-ledgerlane"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

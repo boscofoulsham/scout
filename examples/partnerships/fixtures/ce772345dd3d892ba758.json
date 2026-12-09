@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/ironbridge-fitness"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Ironbridge Fitness extends opening hours</title></head><body><h1>Ironbridge Fitness extends opening hours</h1><p>Ironbridge Fitness</p><p>Ironbridge Fitness, a single-site gym in Leeds with 12 staff, has extended its opening hours to midnight on weekdays. The independent gym has 900 members and has been open for 3 years. Owner Sam Placeholder said the change follows a members' survey. The gym is not looking for outside investment or external partners at present.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/ironbridge-fitness"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

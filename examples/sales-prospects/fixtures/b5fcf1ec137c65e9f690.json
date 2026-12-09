@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupweekly.example/hiring/revenue-operations-manager-tidemark-tech?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Revenue Operations Manager</title></head><body><h1>Revenue Operations Manager</h1><p>Tidemark Tech</p><p>Tidemark Tech is a Series C company of around 900 people, building fleet tracking for logistics firms. The Revenue Operations Manager will join a team of six already in place, working on forecasting accuracy and commission plans in Salesforce. 4+ years of experience in revenue operations. Salary £80,000 - £95,000. Hybrid, with three days a week in our London office. We track 2 million vehicles.</p></body></html>",
+    "url": "https://feeds.startupweekly.example/hiring/revenue-operations-manager-tidemark-tech?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/nordlys-fjall-wellness"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Nordlys Capital leads €5m series A in Fjall Wellness</title></head><body><h1>Nordlys Capital leads €5m series A in Fjall Wellness</h1><p>Nordlys Capital</p><p>Stockholm fund Nordlys Capital led a €5m series A in Fjall Wellness, a Swedish consumer wellness app with a paid subscription. Nordlys writes cheques of €1m to €3m into Nordic and European companies. Fjall has 500,000 users in 6 countries and was founded 5 years ago. Partner Jamie Placeholder said the fund will back one more consumer company before the new year.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/nordlys-fjall-wellness"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/summit-ridge-nexa"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Summit Ridge Partners leads $30m series C in Nexa Diagnostics</title></head><body><h1>Summit Ridge Partners leads $30m series C in Nexa Diagnostics</h1><p>Summit Ridge Partners</p><p>Boston growth fund Summit Ridge Partners has led a $30m series C in Nexa Diagnostics, a US maker of hospital diagnostic equipment. Summit Ridge manages a $1.2bn fund and invests in American healthcare companies with over $20m of revenue. Nexa employs 600 people and sells to 200 hospitals. Partner Jamie Placeholder joins the board. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/summit-ridge-nexa"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/pocket-pharmacy"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Pocket Pharmacy launches partner API for health apps</title></head><body><h1>Pocket Pharmacy launches partner API for health apps</h1><p>Pocket Pharmacy</p><p>Pocket Pharmacy, a London pharmacy technology start-up with 40 staff, launches an API that lets health apps order from its network of 5,000 UK pharmacies. The series A company has also announced a partnership with a gym chain. Pocket has 300,000 users and was founded 3 years ago. Chief executive Alex Sample said the API is open to small apps.</p></body></html>",
+    "url": "https://launch-notes.example/pocket-pharmacy"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

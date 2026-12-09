@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupweekly.example/hiring/gtm-operations-manager-ivywood-health?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>GTM Operations Manager</title></head><body><h1>GTM Operations Manager</h1><p>Ivywood Health</p><p>Ivywood Health runs virtual wards for NHS trusts. We are a seed-stage company with about 40 people, and we are building a founding go-to-market operations team. You would own reporting in HubSpot, build our quoting process and work with our founder, so you report to the CEO. Experience of 3 years in operations at a software or services company. £60,000 - £68,000 plus share options. Hybrid, with two days a week in our Manchester office.</p></body></html>",
+    "url": "https://feeds.startupweekly.example/hiring/gtm-operations-manager-ivywood-health?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

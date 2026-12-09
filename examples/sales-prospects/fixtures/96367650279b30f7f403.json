@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.revopsjobs.example/uk/revenue-operations-manager-ferndown-bio?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Revenue Operations Manager</title></head><body><h1>Revenue Operations Manager</h1><p>Ferndown Bio</p><p>Ferndown Bio makes lab testing kits for veterinary clinics. We are a Series C company of 90 people and we raised $60m last year. The Revenue Operations Manager will own forecasting and quota planning for a sales team of 25, working in Salesforce and reporting to the CRO. Experience of 4+ years in revenue operations. Salary £75,000 - £90,000 plus share options. Hybrid, two days a week in Cambridge.</p></body></html>",
+    "url": "https://feeds.revopsjobs.example/uk/revenue-operations-manager-ferndown-bio?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

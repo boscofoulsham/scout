@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/wrenfield/lindenmed?utm_campaign=portfolio"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Wrenfield Capital: our co-lead in Lindenmed's €3m seed</title></head><body><h1>Wrenfield Capital: our co-lead in Lindenmed's €3m seed</h1><p>Wrenfield Capital</p><p>We are delighted to have co-led Lindenmed's €3m seed round alongside a group of German angels. Lindenmed is a Berlin digital health company with a consumer app for back pain. Our thesis is simple: European founders in digital health deserve early backers who can write cheques of €500k to €2m and stay for the follow-on rounds. Fund II is €60m. Sam Sample from the angel group joins Lindenmed's board.</p></body></html>",
+    "url": "https://portfolio-posts.example/wrenfield/lindenmed?utm_campaign=portfolio"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

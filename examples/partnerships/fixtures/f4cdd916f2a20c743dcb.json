@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/bayline-wellness"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Bayline Wellness partners with a US insurer</title></head><body><h1>Bayline Wellness partners with a US insurer</h1><p>Bayline Wellness</p><p>Bayline Wellness, a Denver employee wellbeing platform, has partnered with a US health insurer to offer coaching to 400,000 members. The series B company has 130 employees and a published API for coaches. Bayline operates in the United States only. Chief executive Jamie Sample said the firm launches a second partnership in spring and was founded 5 years ago.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/bayline-wellness"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

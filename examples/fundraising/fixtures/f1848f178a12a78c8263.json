@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/liffey-cormac-care"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Liffey Health Ventures leads €2m pre-seed in Cormac Care</title></head><body><h1>Liffey Health Ventures leads €2m pre-seed in Cormac Care</h1><p>Liffey Health Ventures</p><p>Dublin fund Liffey Health Ventures has led a €2m pre-seed round in Cormac Care, a consumer health app that helps people manage long-term conditions with their families. Liffey makes a first cheque of €400k to €800k and backs consumer-facing digital health founders across Ireland and Europe. Cormac was founded 18 months ago and has 6,000 users. Sam Sample, a Liffey partner, takes a board seat.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/liffey-cormac-care"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

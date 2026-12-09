@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/brightpath-hollis-pharmacies"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Brightpath Benefits partners with Hollis Pharmacies on staff health checks</title></head><body><h1>Brightpath Benefits partners with Hollis Pharmacies on staff health checks</h1><p>Brightpath Benefits</p><p>Brightpath Benefits, a London employee benefits platform, has partnered with Hollis Pharmacies to offer free health checks as a staff perk. The partnership launches in 300 branches across the UK this month. Brightpath, a series B company with 140 employees, publishes an open API so partners can connect their booking systems. It serves 200,000 members at 900 employers and was founded 6 years ago.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/brightpath-hollis-pharmacies"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

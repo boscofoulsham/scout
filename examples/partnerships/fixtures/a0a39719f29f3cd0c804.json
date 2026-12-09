@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/peakside-leisure"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Peakside Leisure launches new family swim and gym brand</title></head><body><h1>Peakside Leisure launches new family swim and gym brand</h1><p>Peakside Leisure</p><p>Peakside Leisure, a Sheffield gym and leisure group with 480 staff, launches a new family fitness brand in 6 of its 20 sites. The series B company said 12,000 members have already signed up. Peakside is 12 years old. Chief executive Alex Sample said the new brand is aimed at parents who want wellbeing for the whole family.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/peakside-leisure"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

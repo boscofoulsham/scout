@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/northlight-wellspring-series-a"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Northlight Partners leads £4m series A in Wellspring Care</title></head><body><h1>Northlight Partners leads £4m series A in Wellspring Care</h1><p>Northlight Partners</p><p>Northlight Partners has led a £4m series A in Wellspring Care, a London company that runs wellbeing programmes for care workers. The round also includes the existing seed investors. Wellspring has 60 care homes as customers and a 3 year contract pipeline. Northlight, a generalist growth fund with a £120m vehicle, said it is looking for more UK care and wellbeing businesses.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/northlight-wellspring-series-a"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

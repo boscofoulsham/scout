@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/silverline/fitbet"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Silverline Capital leads £3m seed in FitBet</title></head><body><h1>Silverline Capital leads £3m seed in FitBet</h1><p>Silverline Capital</p><p>Silverline Capital, a Manchester fund, led a £3m seed round in FitBet, a UK fitness and wellbeing app where users stake money on their workout goals through an igaming licence. Silverline's first cheque was £1m. FitBet has 55,000 users and is 2 years old. Jamie Sample, a Silverline partner, said the firm backs UK consumer companies and has a £60m fund. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://portfolio-posts.example/silverline/fitbet"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

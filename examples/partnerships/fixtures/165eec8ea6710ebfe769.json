@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/proscript-online"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>ProScript Online partners with a pharmacy chain</title></head><body><h1>ProScript Online partners with a pharmacy chain</h1><p>ProScript Online</p><p>ProScript Online, a UK prescription-only online prescribing service, has partnered with a pharmacy chain to dispense medicines to patients. The series B company has 110 staff and publishes an API for pharmacies. It prescribes for 12 conditions after an online consultation and has 300,000 patients. Medical director Jamie Placeholder said it launches two more clinics next quarter.</p></body></html>",
+    "url": "https://launch-notes.example/proscript-online"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

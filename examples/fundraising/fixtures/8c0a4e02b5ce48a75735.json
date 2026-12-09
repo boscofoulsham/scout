@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/westmere-corvid"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Westmere Growth leads £25m series C in Corvid Health</title></head><body><h1>Westmere Growth leads £25m series C in Corvid Health</h1><p>Westmere Growth</p><p>Westmere Growth led a £25m series C in Corvid Health, a UK digital health company that provides remote care to people with long-term conditions. Westmere is a London growth equity fund with £400m under management and typically invests £10m to £30m. Corvid has 250 staff, 300,000 patients and was founded 8 years ago. Priya Placeholder, a Westmere partner, joins the board. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/westmere-corvid"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

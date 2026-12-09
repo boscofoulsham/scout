@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/kindred-perks"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Kindred Perks launches health perks partnership with an optician chain</title></head><body><h1>Kindred Perks launches health perks partnership with an optician chain</h1><p>Kindred Perks</p><p>Kindred Perks, a Birmingham employee benefits platform, launches a partnership with a UK optician chain to give staff free eye tests and wellbeing checks. The series B company has 300 employees and 2,000 employer customers. Kindred offers a partner API and SDK for health providers. It has 1 million members and was founded 9 years ago.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/kindred-perks"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

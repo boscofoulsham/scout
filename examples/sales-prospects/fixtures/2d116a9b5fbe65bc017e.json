@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://ukfundingwire.example/news/aldwych-labs-raises-6m-seed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Aldwych Labs raises £6m seed round to expand UK sales team</title></head><body><h1>Aldwych Labs raises £6m seed round to expand UK sales team</h1><p>Aldwych Labs</p><p>London-based Aldwych Labs, which sells procurement software to hospitals, has raised £6m in a seed round led by two angel syndicates. The company has 30 employees and says the money will pay for a larger sales team, growing from four people to ten by next summer. Chief executive Rhona Example said the company plans to hire its first revenue operations lead this quarter, as the founders still run pipeline reviews themselves. Aldwych Labs was founded in 2024 and counts 12 NHS trusts as customers.</p></body></html>",
+    "url": "https://ukfundingwire.example/news/aldwych-labs-raises-6m-seed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

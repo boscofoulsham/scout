@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/oakridge-calder-fertility"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Oakridge Health Ventures leads £3m seed in Calder Fertility Labs</title></head><body><h1>Oakridge Health Ventures leads £3m seed in Calder Fertility Labs</h1><p>Oakridge Health Ventures</p><p>Oakridge Health Ventures, an Oxford fund investing in consumer health, led a £3m seed round in Calder Fertility Labs. Calder sells an at-home testing kit and companion app to people trying for a baby. Oakridge's first cheque was £1m, and the fund usually takes a board seat. Partner Priya Placeholder said the UK is underserved by consumer fertility products. Calder was founded 3 years ago and has shipped 25,000 kits.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/oakridge-calder-fertility"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

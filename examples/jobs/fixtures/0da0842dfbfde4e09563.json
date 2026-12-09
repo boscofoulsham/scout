@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/founders-associate-wrenfield-ai?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Founder's Associate</title></head><body><h1>Founder's Associate</h1><p>Wrenfield AI</p><p>Wrenfield AI builds assistants that draft replies for customer support teams. We are a seed-stage company with 20 people spread across Europe. The Founder's Associate supports our two founders on fundraising, hiring and partnerships. We are looking for 2-3 years of experience at a startup or in consulting. EUR 50,000 - 60,000 a year plus stock options. This is a fully remote role, open to candidates in any European time zone. We were founded 2 years ago.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/founders-associate-wrenfield-ai?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

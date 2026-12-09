@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/halcyon-cycle-api"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Halcyon Cycle partners with an employer wellbeing platform</title></head><body><h1>Halcyon Cycle partners with an employer wellbeing platform</h1><p>Halcyon Cycle</p><p>Halcyon Cycle, a Bristol period and fertility tracking app, has partnered with an employer wellbeing platform to give staff cycle insights. The app, which has 400,000 users, is a series A company with 60 staff. Halcyon offers an integration API that lets partners show cycle summaries inside their own products. Co-founder Sam Sample said the app is 5 years old and profitable on its subscription revenue.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/halcyon-cycle-api"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

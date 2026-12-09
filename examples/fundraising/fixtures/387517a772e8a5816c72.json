@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/ledgerlight-vita-chain"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Ledgerlight Ventures leads £2m seed in Vita, a UK health records platform</title></head><body><h1>Ledgerlight Ventures leads £2m seed in Vita, a UK health records platform</h1><p>Ledgerlight Ventures</p><p>London fund Ledgerlight Ventures led a £2m seed round in Vita, a UK consumer health app that stores people's records and lets them share them securely. Ledgerlight is a crypto fund that also invests in digital assets infrastructure. Its first cheque in Vita was £700k. Vita has 40,000 users and is 2 years old. Priya Sample, a partner, joins the board. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/ledgerlight-vita-chain"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/hollowbrook/why-we-backed-fernhollow?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Why we backed Fernhollow: our £2m seed lead</title></head><body><h1>Why we backed Fernhollow: our £2m seed lead</h1><p>Hollowbrook Ventures</p><p>This week we led the £2m seed round for Fernhollow Health, the London team building a sleep and stress app for everyday users. Our first cheque policy is simple: we back UK digital health founders early, with initial cheques between £500k and £1.5m, and we lead where we can. Priya Placeholder joins the Fernhollow board. Fernhollow is 3 years old and counts 200,000 users. We are always happy to hear from founders at pre-seed.</p></body></html>",
+    "url": "https://portfolio-posts.example/hollowbrook/why-we-backed-fernhollow?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

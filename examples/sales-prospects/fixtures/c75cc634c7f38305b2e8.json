@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://ukfundingwire.example/news/lyle-analytics-secures-14m-series-b"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Lyle Analytics secures £14m Series B to take on US market</title></head><body><h1>Lyle Analytics secures £14m Series B to take on US market</h1><p>Lyle Analytics</p><p>London software company Lyle Analytics has secured £14m in a Series B round to open a New York office and double its commercial team. The company, which sells reporting tools for retail chains, has 110 employees and uses Salesforce across sales and customer success. Its chief revenue officer said the business would hire a head of revenue operations in the new year to support the growth plan. The round was led by an existing investor and brings total funding to £26m.</p></body></html>",
+    "url": "https://ukfundingwire.example/news/lyle-analytics-secures-14m-series-b"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

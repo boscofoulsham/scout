@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://careers.pebblelogistics.example/founders-associate-rotterdam"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Founders Associate (Rotterdam)</title></head><body><h1>Founders Associate (Rotterdam)</h1><p>Pebble Logistics</p><p>Pebble Logistics, seed-stage with a team of 25, is opening a Rotterdam hub and wants a Founder's Associate to work with the CEO on the launch. Supplier contracts, first local hires, weekly numbers. 2 years of experience in operations or consulting. EUR 58.000 - 68.000 a year plus stock options. Three days a week in the Rotterdam office. A friend sent this to me, probably not for me as it is not in the UK.</p></body></html>",
+    "url": "https://careers.pebblelogistics.example/founders-associate-rotterdam"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

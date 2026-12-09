@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/ashgrove-meridian-series-b"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Ashgrove Partners leads £12m series B in Meridian Digital Health</title></head><body><h1>Ashgrove Partners leads £12m series B in Meridian Digital Health</h1><p>Ashgrove Partners</p><p>Ashgrove Partners has led a £12m series B in Meridian Digital Health, a London company that supplies remote monitoring to clinics. Ashgrove typically invests from £2m to £6m and backs UK digital health companies once they have proven revenue. Meridian has 150,000 patients on its platform and was founded 6 years ago. Partner Jamie Placeholder joins the board. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/ashgrove-meridian-series-b"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

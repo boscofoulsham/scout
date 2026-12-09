@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/stonebridge/calmwell?utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Our series A lead in Calmwell</title></head><body><h1>Our series A lead in Calmwell</h1><p>Stonebridge Capital</p><p>This week Stonebridge Capital led Calmwell's £6m series A. Calmwell builds wellbeing software that employers in the UK roll out to staff, and after 4 years it has 80 customers. Seed investors joined the round. We are a £150m generalist fund and Calmwell is our third UK software investment of the year. Alex Sample takes a board seat. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://portfolio-posts.example/stonebridge/calmwell?utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

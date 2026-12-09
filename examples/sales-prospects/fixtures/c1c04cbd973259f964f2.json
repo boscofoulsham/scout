@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.revopsjobs.example/uk/sales-operations-analyst-upland-insure?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Sales Operations Analyst - Manchester</title></head><body><h1>Sales Operations Analyst - Manchester</h1><p>Upland Insure</p><p>Upland Insure, a Series B online insurer with around 190 employees, secured £14m in the spring and is growing its broker sales team. The Sales Operations Analyst looks after Salesforce, builds the weekly forecast and reports to the VP Sales. One to two years of experience in sales operations or analytics. £45k-£52k plus bonus. Four days a week in the Manchester office.</p></body></html>",
+    "url": "https://feeds.revopsjobs.example/uk/sales-operations-analyst-upland-insure?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

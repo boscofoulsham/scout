@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://hollowbrook.example/news/fernhollow-seed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Hollowbrook leads Fernhollow seed round (£2m)</title></head><body><h1>Hollowbrook leads Fernhollow seed round (£2m)</h1><p>Hollowbrook Ventures</p><p>£2m seed round in Fernhollow Health, led by Hollowbrook Ventures. Hollowbrook is a London investor focused on UK digital health and consumer health, with a first cheque range of £500k to £1.5m at pre-seed and seed. Fernhollow builds a sleep and stress app that already has 200,000 users after 3 years in the market. Partner on the deal: Priya Placeholder. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://hollowbrook.example/news/fernhollow-seed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

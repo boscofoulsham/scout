@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/meridian-straits-lotus-health"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Meridian Straits leads S$4m seed in Lotus Health</title></head><body><h1>Meridian Straits leads S$4m seed in Lotus Health</h1><p>Meridian Straits</p><p>Singapore fund Meridian Straits led a S$4m seed round in Lotus Health, a consumer health app for managing menopause symptoms in Southeast Asia. Meridian's first cheque was S$1.2m and it invests only in Asia-Pacific. Lotus has 60,000 users and was founded 2 years ago. Partner Sam Sample says the fund will not invest outside the region. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/meridian-straits-lotus-health"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

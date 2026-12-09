@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/harbour-lane/archive"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Harbour Lane Ventures: selected past investments</title></head><body><h1>Harbour Lane Ventures: selected past investments</h1><p>Harbour Lane Ventures</p><p>Harbour Lane Ventures is a New York seed fund investing in US health and consumer companies. Its selected past investments include a $2m seed round it led in Clearwater Health in 2022, and a $3m round it led in a Brooklyn wellness app in 2021. The fund is 8 years old and has a first cheque of $500k. Contact Sam Placeholder. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://portfolio-posts.example/harbour-lane/archive"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

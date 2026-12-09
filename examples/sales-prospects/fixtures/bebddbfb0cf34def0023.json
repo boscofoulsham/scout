@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.revopsjobs.example/uk/revenue-operations-analyst-quarry-cloud?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Revenue Operations Analyst</title></head><body><h1>Revenue Operations Analyst</h1><p>Quarry Cloud</p><p>Quarry Cloud is a Series A company of about 70 employees that sells backup software to small IT teams. As Revenue Operations Analyst you will clean up Salesforce, build the pipeline dashboards and help us plan quotas, reporting to the CRO. 2+ years of experience in revenue or sales operations. Salary £48,000-£55,000. Hybrid, two days a week in our Cardiff office. We have 40,000 customers and were founded 8 years ago.</p></body></html>",
+    "url": "https://feeds.revopsjobs.example/uk/revenue-operations-analyst-quarry-cloud?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

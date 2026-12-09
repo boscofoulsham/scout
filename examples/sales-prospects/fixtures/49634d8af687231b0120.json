@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://www.workable.com/api/accounts/skerry-energy-demo?details=true"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\n  \"name\": \"skerry-energy-demo\",\n  \"description\": null,\n  \"jobs\": [\n    {\n      \"title\": \"Sales Operations Manager\",\n      \"shortcode\": \"D0D1FD0E35\",\n      \"code\": \"\",\n      \"employment_type\": \"Full-time\",\n      \"telecommuting\": false,\n      \"department\": \"Sales\",\n      \"url\": \"https://apply.workable.com/skerry-energy-demo/j/D0D1FD0E35/\",\n      \"shortlink\": \"https://apply.workable.com/skerry-energy-demo/j/D0D1FD0E35/\",\n      \"application_url\": \"https://apply.workable.com/skerry-energy-demo/j/D0D1FD0E35/apply\",\n      \"published_on\": \"2026-12-06\",\n      \"created_at\": \"2026-12-06\",\n      \"city\": \"Edinburgh\",\n      \"country\": \"UK\",\n      \"description\": \"<p>Skerry Energy sells battery monitoring software to wind and solar operators. We are a Series A company of 70 people in Edinburgh and we secured £11m in the autumn. This will be our first sales operations manager, owning the Salesforce data model, quota planning and the Monday forecast call. You will report to our CRO. We are looking for at least three years of experience. Salary is £62,000 - £72,000 plus share options. Hybrid, with two days a week at our Leith office.</p>\"\n    },\n    {\n      \"title\": \"Sales Operations Analyst\",\n      \"shortcode\": \"AD44A83CE3\",\n      \"code\": \"\",\n      \"employment_type\": \"Full-time\",\n      \"telecommuting\": false,\n      \"department\": \"Sales\",\n      \"url\": \"https://apply.workable.com/skerry-energy-demo/j/AD44A83CE3/\",\n      \"shortlink\": \"https://apply.workable.com/skerry-energy-demo/j/AD44A83CE3/\",\n      \"application_url\": \"https://apply.workable.com/skerry-energy-demo/j/AD44A83CE3/apply\",\n      \"published_on\": \"2026-12-06\",\n      \"created_at\": \"2026-12-06\",\n      \"city\": \"Edinburgh\",\n      \"country\": \"UK\",\n      \"description\": \"<p>Skerry Energy sells battery monitoring software to wind and solar operators, and we have 70 people in Edinburgh. We secured £11m in the autumn. The Sales Operations Analyst supports the sales operations manager with weekly pipeline reports, data checks in Salesforce and renewal tracking for about 300 accounts. No previous experience needed if you are good with spreadsheets. £36,000 - £40,000. Hybrid, two days a week at the Leith office.</p>\"\n    }\n  ]\n}",
+    "url": "https://www.workable.com/api/accounts/skerry-energy-demo?details=true"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

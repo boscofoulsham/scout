@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/kinfolk/brightleaf?utm_source=rss&utm_medium=feed&utm_campaign=portfolio"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>We have backed Brightleaf Recovery: £2.5m seed, led by Kinfolk</title></head><body><h1>We have backed Brightleaf Recovery: £2.5m seed, led by Kinfolk</h1><p>Kinfolk Health Partners</p><p>Kinfolk Health Partners is proud to lead the £2.5m seed round in Brightleaf Recovery. Brightleaf gives consumers a physiotherapy plan they can follow at home, and its app already has 70,000 users after 3 years. As always, our first cheque is sized to the round: here, £800k. We back UK consumer health and digital health companies and we like to lead. Priya Placeholder will sit on the board.</p></body></html>",
+    "url": "https://portfolio-posts.example/kinfolk/brightleaf?utm_source=rss&utm_medium=feed&utm_campaign=portfolio"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

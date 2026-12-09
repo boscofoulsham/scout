@@ -36,6 +36,8 @@ jobs:
           node-version: "22.x"
           cache: npm
       - run: npm ci
+      - name: Recorded fixtures match the labelled data
+        run: node scripts/make-demo-fixtures.ts --check
       - name: Run every example pipeline on recorded data
         run: |
           for p in jobs sales-prospects fundraising partnerships; do

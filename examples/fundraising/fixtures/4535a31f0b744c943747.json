@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/helixchain-medtoken"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Helixchain Capital leads $3m seed in MedToken</title></head><body><h1>Helixchain Capital leads $3m seed in MedToken</h1><p>Helixchain Capital</p><p>London fund Helixchain Capital led a $3m seed round in MedToken, a blockchain project that rewards people with crypto tokens for sharing their health data. MedToken says its consumer health app has 50,000 wallet holders. Helixchain writes first cheques of $500k and focuses on digital health protocols in the UK and Europe. Partner Sam Sample joins the board of the new token foundation.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/helixchain-medtoken"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

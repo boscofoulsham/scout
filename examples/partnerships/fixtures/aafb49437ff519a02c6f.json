@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/northern-mutual-wellbeing-rewards"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Northern Mutual launches wellbeing rewards with partner API</title></head><body><h1>Northern Mutual launches wellbeing rewards with partner API</h1><p>Northern Mutual</p><p>Northern Mutual, a Sheffield health insurer with 2,400 staff, launches a wellbeing rewards programme for its 600,000 policyholders. Customers earn points for walking and sleep tracking. The insurer has already partnered with a step-counting app, and says an open partner API will let other approved health apps feed activity data into the scheme this winter. Northern Mutual was founded 90 years ago.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/northern-mutual-wellbeing-rewards"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

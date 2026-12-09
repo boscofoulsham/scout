@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/kestrel-freight"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Kestrel Freight partners with a software platform and adds API</title></head><body><h1>Kestrel Freight partners with a software platform and adds API</h1><p>Kestrel Freight</p><p>Kestrel Freight, a Liverpool logistics company with 120 staff, has partnered with a software platform to track containers, and opens a public API for customers. The series B company moves 40,000 containers a year and is 9 years old. Chief executive Sam Sample said the integration launches this month with 15 customers.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/kestrel-freight"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

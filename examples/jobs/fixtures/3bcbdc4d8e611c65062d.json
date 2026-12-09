@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://careers.cobaltferry.example/head-of-growth-operations"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Head of Growth Operations</title></head><body><h1>Head of Growth Operations</h1><p>Cobalt Ferry</p><p>Cobalt Ferry sells ferry booking software to operators in the UK and Ireland. Seed-stage, team of 20. Head of Growth Operations to build the function from scratch: pipeline reporting, pricing and partner onboarding. They want 8+ years of experience, including at least two in a leadership role. £85,000 - £100,000 plus meaningful equity. London, hybrid with two days in the office.</p></body></html>",
+    "url": "https://careers.cobaltferry.example/head-of-growth-operations"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

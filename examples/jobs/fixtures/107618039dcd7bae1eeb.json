@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/chief-of-staff-brightloop?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Chief of Staff - Brightloop</title></head><body><h1>Chief of Staff - Brightloop</h1><p>Brightloop</p><p>Brightloop is a Series A billing software company with a team of 30, and the CEO is hiring a Chief of Staff. The job covers the planning cycle, the monthly board update and cross-team projects such as pricing and the hiring plan. At least three years of experience in consulting, strategy or operations is needed. Pay is £60k to £70k plus equity. The team is in the London Bridge office three days a week.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/chief-of-staff-brightloop?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

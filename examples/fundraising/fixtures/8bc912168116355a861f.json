@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/ivybridge/oakum"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Ivybridge Syndicate leads £700k seed in Oakum Health</title></head><body><h1>Ivybridge Syndicate leads £700k seed in Oakum Health</h1><p>Ivybridge Syndicate</p><p>The Ivybridge Syndicate, a Birmingham angel group, led a £700k seed round in Oakum Health, a UK digital health company that sells scheduling software to physiotherapy clinics. Oakum is 3 years old and has 120 clinics as customers. The syndicate has 60 members and looks at about 40 deals a year. Sam Sample, who runs the group, said it prefers to lead.</p></body></html>",
+    "url": "https://portfolio-posts.example/ivybridge/oakum"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

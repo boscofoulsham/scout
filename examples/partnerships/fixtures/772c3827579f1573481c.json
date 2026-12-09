@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/corewell-group"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Corewell Group launches workplace health partnership</title></head><body><h1>Corewell Group launches workplace health partnership</h1><p>Corewell Group</p><p>Corewell Group, a UK health services company with 52,000 employees, launches a workplace health partnership with a software provider. The group runs occupational health for 4,000 employers and has opened an integration API. Corewell is a public company and was founded 40 years ago. Chief executive Jamie Sample said smaller digital partners are welcome.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/corewell-group"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

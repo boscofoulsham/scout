@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.revopsjobs.example/uk/revenue-operations-manager-tamar-cart?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Revenue Operations Manager (first hire)</title></head><body><h1>Revenue Operations Manager (first hire)</h1><p>Tamar Cart</p><p>Tamar Cart, a seed-stage checkout software company of 16 people, raised £3m in the summer and is hiring its first revenue operations manager. Set up the CRM, build the weekly pipeline report and find the channels that bring customers who stay. The stack is HubSpot and Pipedrive, and the role reports to the CEO. 2 years of experience in sales or marketing operations. £50k to £58k plus share options. Remote-first with a team day each month in Leeds.</p></body></html>",
+    "url": "https://feeds.revopsjobs.example/uk/revenue-operations-manager-tamar-cart?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

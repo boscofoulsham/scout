@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/redfern-playright"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Redfern Capital leads £5m series A in PlayRight</title></head><body><h1>Redfern Capital leads £5m series A in PlayRight</h1><p>Redfern Capital</p><p>Leeds investor Redfern Capital has led a £5m series A in PlayRight, a UK sports betting platform that lets fans build their own odds. Redfern, which has a £75m fund, writes cheques of £2m to £4m in consumer internet companies. PlayRight has 200,000 registered users and 40 staff. Partner Alex Sample says the company will expand into Europe next year. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/redfern-playright"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

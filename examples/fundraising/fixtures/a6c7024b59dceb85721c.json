@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/elmstead/how-we-invest?utm_source=rss"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>How Elmstead Ventures invests: follow-on only, by design</title></head><body><h1>How Elmstead Ventures invests: follow-on only, by design</h1><p>Elmstead Ventures</p><p>Founders often ask whether Elmstead Ventures can lead their seed round. We cannot: we are a follow-on only fund and we never lead. Our latest cheque went into Orchard Health Labs, a Bristol digital health company, alongside the angels who set the terms. We write £300k to £600k cheques into UK health and wellbeing companies. Orchard raised £3m and has 20,000 users.</p></body></html>",
+    "url": "https://portfolio-posts.example/elmstead/how-we-invest?utm_source=rss"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

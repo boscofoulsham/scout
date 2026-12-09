@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/meridian-med-supplies"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Meridian Med Supplies launches API and partners with a logistics firm</title></head><body><h1>Meridian Med Supplies launches API and partners with a logistics firm</h1><p>Meridian Med Supplies</p><p>Meridian Med Supplies, a Cardiff company that sells equipment to hospitals and care homes, has partnered with a logistics firm and launches an ordering API. The series A company has 75 staff and supplies 500 NHS and private sites. Its customers are buyers in the UK and not patients. Managing director Priya Sample said it was founded 8 years ago.</p></body></html>",
+    "url": "https://launch-notes.example/meridian-med-supplies"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

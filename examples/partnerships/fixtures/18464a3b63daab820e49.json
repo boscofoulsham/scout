@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/valence-health"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Valence Health Group partners with a mental health app</title></head><body><h1>Valence Health Group partners with a mental health app</h1><p>Valence Health Group</p><p>Valence Health Group, a Manchester private healthcare provider with 6,500 staff, has partnered with a mental health app and launches an integration API for its patient portal. The series C company runs 30 hospitals and treats 1 million patients a year. Valence was founded 20 years ago. Chief executive Tamsin Sample said the group wants wellbeing partners.</p></body></html>",
+    "url": "https://launch-notes.example/valence-health"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

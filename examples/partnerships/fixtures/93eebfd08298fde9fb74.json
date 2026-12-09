@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/marchmont-app-scheme?utm_campaign=insurers"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Marchmont opens its wellbeing app marketplace to partners</title></head><body><h1>Marchmont opens its wellbeing app marketplace to partners</h1><p>Marchmont Assurance</p><p>Marchmont Assurance opens a marketplace for wellbeing apps, with partnership applications open now. The Edinburgh insurer, which employs 8,000 people across the UK, will connect partner apps through an API and promote them to 1.5 million policyholders. It launches the marketplace publicly in January and is 120 years old.</p></body></html>",
+    "url": "https://launch-notes.example/marchmont-app-scheme?utm_campaign=insurers"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

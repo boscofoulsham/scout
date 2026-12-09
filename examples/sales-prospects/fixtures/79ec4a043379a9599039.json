@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.revopsjobs.example/uk/head-of-revenue-operations-kelpie-retail?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Head of Revenue Operations</title></head><body><h1>Head of Revenue Operations</h1><p>Kelpie Retail</p><p>Kelpie Retail is a publicly listed grocery group with more than 6,000 employees. The Head of Revenue Operations will lead a team of eight across wholesale and e-commerce, owning forecasting, pricing governance and the CRM roadmap in Salesforce. You will report to the Chief Revenue Officer and need 8+ years of experience. The salary is £120,000 - £140,000 plus bonus. Hybrid working with three days a week at our Hammersmith head office.</p></body></html>",
+    "url": "https://feeds.revopsjobs.example/uk/head-of-revenue-operations-kelpie-retail?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

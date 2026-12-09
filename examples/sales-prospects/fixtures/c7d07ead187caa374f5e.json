@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://ukfundingwire.example/news/fathom-ledger-closes-20m-series-a"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Fathom Ledger closes $20m Series A</title></head><body><h1>Fathom Ledger closes $20m Series A</h1><p>Fathom Ledger</p><p>Austin accounting software company Fathom Ledger has closed a $20m Series A round. The company has 70 employees and sells to freelancers and small agencies across the United States. It says the funding will go into product and customer support, and it plans to open a second office in Denver. Fathom Ledger was founded two years ago by two former bank engineers.</p></body></html>",
+    "url": "https://ukfundingwire.example/news/fathom-ledger-closes-20m-series-a"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

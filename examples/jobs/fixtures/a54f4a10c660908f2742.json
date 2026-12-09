@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://careers.orchardgrid.example/operations-coordinator"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Operations Coordinator (London)</title></head><body><h1>Operations Coordinator (London)</h1><p>Orchard Grid</p><p>Orchard Grid, Series B, a team of 140. Operations Coordinator: schedules installs with field partners and keeps the tracker up to date. No experience needed. £33k to £36k. Two days in the London office each week, the rest from home. Saved from a job board for completeness, but not very relevant to what I am looking for, so low priority.</p></body></html>",
+    "url": "https://careers.orchardgrid.example/operations-coordinator"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

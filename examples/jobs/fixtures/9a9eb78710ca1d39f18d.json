@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/chief-of-staff-umber-studio?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Chief of Staff</title></head><body><h1>Chief of Staff</h1><p>Umber Studio</p><p>Umber Studio designs and builds mobile apps for health charities. We are a seed company, backed by a £4m round last spring, with 25 people. We are looking for a Chief of Staff to the two co-founders to run planning, own client reporting and take on whatever the studio needs next. Three years or more of experience in a studio, agency or startup. GBP 70-85k plus share options. In the office one day a week, otherwise remote. We have shipped 60 apps.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/chief-of-staff-umber-studio?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

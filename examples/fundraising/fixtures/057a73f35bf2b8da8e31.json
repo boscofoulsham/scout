@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/kinfolk-brightleaf-seed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Kinfolk Health Partners leads £2.5m seed in Brightleaf Recovery</title></head><body><h1>Kinfolk Health Partners leads £2.5m seed in Brightleaf Recovery</h1><p>Kinfolk Health Partners</p><p>Manchester fund Kinfolk Health Partners has led a £2.5m seed round in Brightleaf Recovery, a consumer health app that guides people through physiotherapy at home. Kinfolk's first cheque was £800k, and it says it looks for UK health founders who can reach consumers directly. Brightleaf has 70,000 users and is 3 years old. The fund has £50m under management. Partner Priya Placeholder joins the board.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/kinfolk-brightleaf-seed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

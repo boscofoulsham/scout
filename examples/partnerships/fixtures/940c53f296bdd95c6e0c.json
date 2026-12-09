@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/doctoral-rx"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Doctoral Rx partners with a UK pharmacy group</title></head><body><h1>Doctoral Rx partners with a UK pharmacy group</h1><p>Doctoral Rx</p><p>Doctoral Rx, a UK online prescribing service, has partnered with a pharmacy group to dispense treatments after online consultations. The prescription-only service has 70 staff, is a series A company and offers an API for pharmacies. It has 180,000 patients and launches a women's health clinic next month. Doctoral was founded 5 years ago.</p></body></html>",
+    "url": "https://launch-notes.example/doctoral-rx"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

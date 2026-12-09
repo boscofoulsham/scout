@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/orchard-health-labs-seed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Orchard Health Labs raises £3m seed from Elmstead Ventures and angels</title></head><body><h1>Orchard Health Labs raises £3m seed from Elmstead Ventures and angels</h1><p>Elmstead Ventures</p><p>Orchard Health Labs, a Bristol digital health company, has raised a £3m seed round. Elmstead Ventures took part as a follow-on only fund and does not lead rounds; the seed was led by an angel syndicate run by Tamsin Sample. Elmstead writes cheques of £300k to £600k into UK health companies. Orchard has 20,000 users on its consumer app and was founded 3 years ago.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/orchard-health-labs-seed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

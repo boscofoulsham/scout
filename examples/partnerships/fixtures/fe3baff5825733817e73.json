@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/fitcircle-integration"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>FitCircle launches partner integrations and a corporate scheme</title></head><body><h1>FitCircle launches partner integrations and a corporate scheme</h1><p>FitCircle</p><p>FitCircle, a Glasgow gym chain with 400 staff, launches a corporate membership scheme and opens integrations for wellbeing apps. The series B company has 28 sites and 70,000 members. The partnership programme starts with two employee benefits platforms. Chief executive Sam Sample said an API will follow in the spring. FitCircle was founded 10 years ago.</p></body></html>",
+    "url": "https://launch-notes.example/fitcircle-integration"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

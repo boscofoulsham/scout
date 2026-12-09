@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/hollowbrook-leads-fernhollow-seed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Hollowbrook Ventures leads £2m seed in Fernhollow Health</title></head><body><h1>Hollowbrook Ventures leads £2m seed in Fernhollow Health</h1><p>Hollowbrook Ventures</p><p>Hollowbrook Ventures has led a £2m seed round in Fernhollow Health, a London consumer health app that helps people track sleep, stress and recovery. Two angels joined the round. Partner Priya Placeholder said the fund, a UK digital health specialist with a £40m fund, writes a first cheque of £500k to £1.5m at pre-seed and seed, and expects to back around eight companies. Fernhollow has 200,000 users and is 3 years old.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/hollowbrook-leads-fernhollow-seed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

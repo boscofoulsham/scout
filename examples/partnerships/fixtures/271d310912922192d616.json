@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/tandem-new-cfo"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Tandem Wellbeing appoints new chief financial officer</title></head><body><h1>Tandem Wellbeing appoints new chief financial officer</h1><p>Tandem Wellbeing</p><p>Tandem Wellbeing, the London employee wellbeing company, has appointed Alex Sample as chief financial officer. Sample joins from a listed software company and will lead finance for the series A business, which has 85 employees and 150 employer customers. Tandem was founded 4 years ago and has 90,000 users. The company said the hire reflects plans to grow revenue next year.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/tandem-new-cfo"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

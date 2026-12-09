@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/wrenfield-lindenmed-seed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Wrenfield Capital co-leads €3m seed round in Lindenmed</title></head><body><h1>Wrenfield Capital co-leads €3m seed round in Lindenmed</h1><p>Wrenfield Capital</p><p>Amsterdam investor Wrenfield Capital has co-led a €3m seed round in Lindenmed, a Berlin digital health start-up with a consumer app that helps people manage back pain at home. The round was shared with a German angel syndicate headed by Sam Sample. Wrenfield invests across Europe at seed and series A and writes cheques of €500k to €2m. The fund, which closed at €60m, has 11 portfolio companies.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/wrenfield-lindenmed-seed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

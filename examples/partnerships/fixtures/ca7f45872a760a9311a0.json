@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/tandem-wellbeing-gym-network"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Tandem Wellbeing partners with a national gym network</title></head><body><h1>Tandem Wellbeing partners with a national gym network</h1><p>Tandem Wellbeing</p><p>Tandem Wellbeing, a London employee wellbeing app, has partnered with a UK gym network so that staff at its customers get discounted memberships. The series A company has 85 employees and 150 employer customers. Tandem launches the offer this month and publishes an API for fitness partners. It was founded 4 years ago and has 90,000 users.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/tandem-wellbeing-gym-network"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

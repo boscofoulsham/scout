@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://upland-insure-demo.teamtailor.com/jobs.rss?per_page=100"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/xml"
+    },
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:tt=\"https://teamtailor.com/locations\">\n  <channel>\n    <title>upland-insure-demo</title>\n    <link>https://upland-insure-demo.teamtailor.com/jobs</link>\n    <item>\n      <title>Sales Operations Analyst</title>\n      <description>&lt;p&gt;Upland Insure sells business insurance online, and we are a Series B company of about 190 people. We secured £14m in the spring and are growing our broker sales team in Manchester. The Sales Operations Analyst will maintain our Salesforce set-up, build the weekly forecast and report to the VP Sales. You will have a year or two of experience in sales operations or analytics. The salary is £45,000 - £52,000 plus a bonus. We are in the Manchester office four days a week.&lt;/p&gt;</description>\n      <pubDate>Wed, 02 Dec 2026 09:00:00 GMT</pubDate>\n      <link>https://upland-insure-demo.teamtailor.com/jobs/6812024-sales-operations-analyst</link>\n      <guid isPermaLink=\"false\">6812024</guid>\n      <tt:department>Sales</tt:department>\n      <tt:locations>\n        <tt:location>\n          <tt:name>Manchester, UK</tt:name>\n        </tt:location>\n      </tt:locations>\n    </item>\n  </channel>\n</rss>\n",
+    "url": "https://upland-insure-demo.teamtailor.com/jobs.rss?per_page=100"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

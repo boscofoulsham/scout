@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/pennant/our-thesis"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Pennant Health Capital: what we look for in digital health</title></head><body><h1>Pennant Health Capital: what we look for in digital health</h1><p>Pennant Health Capital</p><p>Pennant Health Capital invests in UK digital health and consumer health at pre-seed and seed. Our first cheque is £250k to £500k. We should be clear about what we do not do: we do not lead rounds, so founders should bring a lead investor with them. Our most recent investment was a seed round in Sedge Care, a London wellbeing app, on terms set by others. The fund has 8 staff.</p></body></html>",
+    "url": "https://portfolio-posts.example/pennant/our-thesis"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

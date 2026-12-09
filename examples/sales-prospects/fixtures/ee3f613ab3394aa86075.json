@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupweekly.example/hiring/sales-operations-intern-cinder-games?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Sales Operations Intern</title></head><body><h1>Sales Operations Intern</h1><p>Cinder Games</p><p>Cinder Games is a seed-stage mobile games studio of 35 people that raised £4m this year. We are offering a six-month paid placement in our commercial team. You will help with partner reporting and keep our HubSpot records tidy, reporting to the head of partnerships. No experience needed, just good attention to detail. £24,000 pro rata. In the London office three days a week.</p></body></html>",
+    "url": "https://feeds.startupweekly.example/hiring/sales-operations-intern-cinder-games?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

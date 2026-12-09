@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/growth-analyst-halcyon-bio?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Growth Analyst</title></head><body><h1>Growth Analyst</h1><p>Halcyon Bio</p><p>Halcyon Bio sells at-home blood tests that people order online. We are a seed-stage company with 40 people. The Growth Analyst will look after our acquisition reporting, run landing page tests and work with the lab team on forecasting demand. You will have 2 years of experience in a growth or analytics role. Salary €48,000 - €56,000, plus share options. Hybrid: three days a week in our Dublin office. We shipped 150,000 test kits last year.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/growth-analyst-halcyon-bio?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

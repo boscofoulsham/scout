@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/senior-business-operations-manager-nimbus-tax?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Senior Business Operations Manager</title></head><body><h1>Senior Business Operations Manager</h1><p>Nimbus Tax</p><p>Nimbus Tax builds tax filing software for freelancers in the US. We are a Series B company of about 120 people and need a Senior Business Operations Manager in Austin. You will own our operating review, run cross-team programmes and manage two analysts. 6+ years of experience at a software company. Compensation is $120,000 - $150,000 plus stock options, and the role is hybrid, three days a week in the Austin office.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/senior-business-operations-manager-nimbus-tax?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.revopsjobs.example/uk/head-of-sales-operations-gorse-robotics?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Head of Sales Operations</title></head><body><h1>Head of Sales Operations</h1><p>Gorse Robotics</p><p>Gorse Robotics builds warehouse picking arms. We are a Series A company with 60 people and we raised £9m this spring. The Head of Sales Operations runs forecasting and tooling for a sales team of 14, working in Salesforce and Clari. This role reports to the VP of Sales. You will have at least five years of experience in sales operations. Salary £90,000 - £105,000. Three days a week in the Glasgow office, the rest from home.</p></body></html>",
+    "url": "https://feeds.revopsjobs.example/uk/head-of-sales-operations-gorse-robotics?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

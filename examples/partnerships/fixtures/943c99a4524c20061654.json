@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/sperm-health-start-up"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Spermwise, a sperm health app, partners with a Bristol clinic</title></head><body><h1>Spermwise, a sperm health app, partners with a Bristol clinic</h1><p>Spermwise</p><p>Spermwise, a Bristol sperm health app with 15 staff, has partnered with a local fertility clinic to offer its users clinic testing. The series A company has an integration API and 20,000 users. It launches a UK-wide testing service next month and was founded 2 years ago. Co-founder Priya Example said the app serves men and couples trying to conceive.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/sperm-health-start-up"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

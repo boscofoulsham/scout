@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/interim-operations-consultant-larkspur-insurance?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Interim Operations Consultant</title></head><body><h1>Interim Operations Consultant</h1><p>Larkspur Insurance</p><p>Larkspur Insurance needs an interim operations consultant for a six-month contract while we replace our claims system. You will map current processes, write requirements for the new platform and coordinate testing with two suppliers. The day rate is £450 - £550 depending on experience, and the contract runs outside IR35. You would work from our London office three days a week. Larkspur has been in business for 40 years and handles 90,000 claims a year.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/interim-operations-consultant-larkspur-insurance?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

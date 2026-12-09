@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://careers.mosaicmobility.example/product-operations-intern"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Product Operations Intern</title></head><body><h1>Product Operations Intern</h1><p>Mosaic Mobility</p><p>Mosaic Mobility is a Series A company of 40 people that runs shared e-bikes in six UK cities. This three-month paid internship sits in the product team: you will tidy the backlog, write release notes and help run rider interviews. No experience needed. £11.44 an hour. Hybrid, with two days a week in the Brixton office. Could turn into a full-time role in the spring if it goes well.</p></body></html>",
+    "url": "https://careers.mosaicmobility.example/product-operations-intern"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

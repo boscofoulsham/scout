@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/thistle-oak/mossgiel"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Thistle &amp; Oak leads £2m pre-seed in Mossgiel Health</title></head><body><h1>Thistle &amp; Oak leads £2m pre-seed in Mossgiel Health</h1><p>Thistle &amp; Oak</p><p>Edinburgh fund Thistle &amp; Oak has led a £2m pre-seed round in Mossgiel Health, a consumer health app that helps people with diabetes prepare for appointments. Its first cheque of £750k is the largest it has written at pre-seed. Thistle &amp; Oak backs health founders in Scotland and the wider UK. Mossgiel has 12,000 users and was founded 2 years ago. Alex Sample, the partner, joins the board.</p></body></html>",
+    "url": "https://portfolio-posts.example/thistle-oak/mossgiel"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

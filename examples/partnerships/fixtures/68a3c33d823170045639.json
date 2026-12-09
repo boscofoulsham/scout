@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/oakmoor-homes"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Oakmoor Homes partners with an architect on wellness-themed flats</title></head><body><h1>Oakmoor Homes partners with an architect on wellness-themed flats</h1><p>Oakmoor Homes</p><p>Oakmoor Homes, a London property developer, has partnered with an architecture practice to design 80 flats with a wellness theme, including quiet rooms and gardens. Sales begin next year. Oakmoor has 15 staff and has built 400 homes in its 12 years. Managing director Sam Sample said the buyers are mostly first-time purchasers, not health customers.</p></body></html>",
+    "url": "https://launch-notes.example/oakmoor-homes"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

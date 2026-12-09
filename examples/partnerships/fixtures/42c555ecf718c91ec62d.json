@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/wellshield"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>WellShield launches wellbeing programme with partner offers</title></head><body><h1>WellShield launches wellbeing programme with partner offers</h1><p>WellShield</p><p>WellShield, a London health insurer with 1,800 staff, launches a wellbeing programme for its 400,000 members. It has partnered with a meditation app and says an API will open to other health apps in the spring. WellShield was founded 30 years ago. Head of products Priya Sample said the insurer wants a mix of large and small partners.</p></body></html>",
+    "url": "https://launch-notes.example/wellshield"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

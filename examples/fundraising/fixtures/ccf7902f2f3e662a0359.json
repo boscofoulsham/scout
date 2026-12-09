@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/greyfriars/join-nest-health"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Greyfriars Seed Fund joins Nest Health's £1.2m seed</title></head><body><h1>Greyfriars Seed Fund joins Nest Health's £1.2m seed</h1><p>Greyfriars Seed Fund</p><p>Greyfriars Seed Fund, an Edinburgh investor in UK digital health, has joined the £1.2m seed round in Nest Health, a consumer health app for new parents, as a participant. Partner Alex Example previously led product at a high street bank, and brings that experience to the board. Greyfriars' first cheque was £150k. The fund has 6 staff and a £20m fund. Nest has 8,000 users.</p></body></html>",
+    "url": "https://portfolio-posts.example/greyfriars/join-nest-health"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

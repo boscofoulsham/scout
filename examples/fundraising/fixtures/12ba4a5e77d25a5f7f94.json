@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/lumen-ondine-care"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Lumen Partners co-leads €2m seed in Ondine Care</title></head><body><h1>Lumen Partners co-leads €2m seed in Ondine Care</h1><p>Lumen Partners</p><p>Paris-based Lumen Partners co-led a €2m seed round in Ondine Care, a French healthtech company with a consumer app for sleep apnoea screening. Lumen invests across Europe and writes cheques of €500k to €1.5m. Ondine was founded 2 years ago and has screened 30,000 people. Co-lead investor Tamsin Sample, from a Lyon angel network, joins the board. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/lumen-ondine-care"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

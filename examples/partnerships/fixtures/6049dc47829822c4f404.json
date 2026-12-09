@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/dallas-codeworks"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Dallas Codeworks partners with a cloud provider and launches API</title></head><body><h1>Dallas Codeworks partners with a cloud provider and launches API</h1><p>Dallas Codeworks</p><p>Dallas Codeworks, a Texas software consultancy with 150 staff, has partnered with a cloud provider and launches an API for its build tools. The series B company works with American retailers and has no international offices. It was founded 6 years ago and has 400 customers. Chief executive Alex Sample said the product is aimed at developers.</p></body></html>",
+    "url": "https://launch-notes.example/dallas-codeworks"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/greenmile-pharmacy"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Greenmile Pharmacy joins forces with a health app for repeat prescriptions</title></head><body><h1>Greenmile Pharmacy joins forces with a health app for repeat prescriptions</h1><p>Greenmile Pharmacy</p><p>Greenmile Pharmacy, a Bristol pharmacy group, joins forces with a health app to manage repeat prescriptions. The series B company has 250 staff and connects to partners through an API. It runs 40 branches and serves 200,000 customers, and was founded 12 years ago. Chief executive Jamie Sample said the group wants more health app partners in 2027.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/greenmile-pharmacy"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

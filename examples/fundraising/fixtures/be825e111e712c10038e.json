@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/alder-row/femtech-panel"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Alder Row Capital hosts a panel on funding femtech</title></head><body><h1>Alder Row Capital hosts a panel on funding femtech</h1><p>Alder Row Capital</p><p>Alder Row Capital will host a free evening panel in London on funding femtech and women's health companies. Speakers include founders and two angel investors. The event is for founders who are 1 to 3 years old and starting to think about raising. Places are limited to 80 people. Registration closes next Friday. Alder Row has not announced any new investments. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://portfolio-posts.example/alder-row/femtech-panel"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

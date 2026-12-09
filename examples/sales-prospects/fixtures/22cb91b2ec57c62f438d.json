@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupweekly.example/hiring/head-of-revops-lowfell-data?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Head of RevOps</title></head><body><h1>Head of RevOps</h1><p>Lowfell Data</p><p>Lowfell Data sells data quality monitoring to analytics teams. We are a Series A company of 55 in Cambridge and we secured £10m in January. The Head of RevOps will run planning and reporting for a sales team of 12, using Salesforce and Clari, and reports to the CRO. 5-7 years of experience in sales or revenue operations. Salary £85,000 - £100,000 plus equity. Hybrid, two days a week in the Cambridge office.</p></body></html>",
+    "url": "https://feeds.startupweekly.example/hiring/head-of-revops-lowfell-data?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

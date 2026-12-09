@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.revopsjobs.example/uk/head-of-sales-operations-brannock-stores?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Head of Sales Operations</title></head><body><h1>Head of Sales Operations</h1><p>Brannock Stores</p><p>Brannock Stores is a publicly listed grocery group with 6,000 employees, and our wholesale division is hiring a Head of Sales Operations. You will own forecasting and commercial reporting in Salesforce and report to the Chief Revenue Officer. 8+ years of experience in sales operations. The salary is £115,000 - £130,000 plus bonus. Hybrid, with three days a week at the Hammersmith head office.</p></body></html>",
+    "url": "https://feeds.revopsjobs.example/uk/head-of-sales-operations-brannock-stores?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/daybreak-pharmacy-app"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Daybreak Pharmacy launches app with partner integrations</title></head><body><h1>Daybreak Pharmacy launches app with partner integrations</h1><p>Daybreak Pharmacy</p><p>Daybreak Pharmacy, a Manchester pharmacy group with 220 staff and 14 branches, launches a customer app for repeat prescriptions and health advice. The team says a partner API will let wellbeing apps connect to the pharmacy's loyalty scheme, and it is in talks about its first partnership. Daybreak serves 80,000 customers and has been trading for 11 years.</p></body></html>",
+    "url": "https://launch-notes.example/daybreak-pharmacy-app"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

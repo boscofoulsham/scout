@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://rhein-apotheken.example/news/app-partnership"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Rhein Apotheken partners with a health app</title></head><body><h1>Rhein Apotheken partners with a health app</h1><p>Rhein Apotheken</p><p>Rhein Apotheken, a Cologne pharmacy group with 180 staff, has partnered with a health app to offer medication reminders to its customers. The series B company runs 25 pharmacies in Germany and offers an API to app partners. It has 90,000 customers and is 15 years old. The group serves Germany only and has no operations elsewhere.</p></body></html>",
+    "url": "https://rhein-apotheken.example/news/app-partnership"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

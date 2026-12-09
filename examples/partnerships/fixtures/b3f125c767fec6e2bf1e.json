@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/verity-men"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Verity Men teams up with an employer to offer fertility support</title></head><body><h1>Verity Men teams up with an employer to offer fertility support</h1><p>Verity Men</p><p>Verity Men, a London men's fertility app that helps men track sperm health and book tests, teams up with a large employer to offer fertility support to staff. The series A company has 25 employees, an API for employers and 60,000 users. It launches a clinic booking feature in the new year and was founded 3 years ago. Chief executive Sam Example calls it the first scheme of its kind.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/verity-men"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

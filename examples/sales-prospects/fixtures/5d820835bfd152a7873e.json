@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupweekly.example/hiring/revops-manager-confidential?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>RevOps Manager</title></head><body><h1>RevOps Manager</h1><p>Harrow &amp; Pike Search</p><p>Harrow &amp; Pike Search is a recruitment agency and we are hiring on behalf of our client, a Series A software business in London with 45 employees. Our client has raised £8m and needs a RevOps Manager to run the CRM, reporting and forecasting. They use HubSpot and the role reports to the CEO. 3-5 years of experience. Salary £70,000 - £80,000. Hybrid, with two days a week in the office. Please send your CV to our team.</p></body></html>",
+    "url": "https://feeds.startupweekly.example/hiring/revops-manager-confidential?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

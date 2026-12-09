@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/sandpiper-same-day?utm_source=rss"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Sandpiper Pharmacy teams up on same-day delivery</title></head><body><h1>Sandpiper Pharmacy teams up on same-day delivery</h1><p>Sandpiper Pharmacy</p><p>Sandpiper Pharmacy teams up with a delivery start-up to bring medicines to the door the same day. Liverpool customers are the first to try it. The group's 38 branches and 410 staff connect to the courier through an API, and 150,000 customers are covered. Sandpiper has traded for 25 years. Sam Sample, its operations director, calls it a pilot.</p></body></html>",
+    "url": "https://launch-notes.example/sandpiper-same-day?utm_source=rss"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupweekly.example/hiring/revops-lead-meridian-cloud?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>RevOps Lead, first hire (London)</title></head><body><h1>RevOps Lead, first hire (London)</h1><p>Meridian Cloud</p><p>A founding RevOps role at Meridian Cloud, which closed a £7m round in October. About 48 people, Series A, selling cloud cost reporting to finance teams. The job is to build the revenue operations function from the ground up: CRM hygiene, forecasting and reporting for the board. The stack is HubSpot and Gong. You will report to our CRO and need three or more years in sales operations or revenue operations. Pay is £75,000 to £85,000 with share options, and the team is in the London office on three days a week.</p></body></html>",
+    "url": "https://feeds.startupweekly.example/hiring/revops-lead-meridian-cloud?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

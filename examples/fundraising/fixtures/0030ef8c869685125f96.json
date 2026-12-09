@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/foxglove-sorrel-health"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Foxglove Ventures co-leads £1.6m seed in Sorrel Health</title></head><body><h1>Foxglove Ventures co-leads £1.6m seed in Sorrel Health</h1><p>Foxglove Ventures</p><p>Foxglove Ventures co-led a £1.6m seed round in Sorrel Health, a London femtech company with a consumer app for menopause support. It was Foxglove's first cheque at £600k, and the fund says it invests in UK women's health founders. The round was co-led with an angel syndicate headed by Tamsin Sample. Sorrel has 35,000 users, is 2 years old and has a team of 9.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/foxglove-sorrel-health"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

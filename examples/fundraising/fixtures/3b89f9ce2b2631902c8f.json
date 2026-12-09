@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/granite-peak-carewell"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Granite Peak Partners leads $18m series B in Carewell Digital Health</title></head><body><h1>Granite Peak Partners leads $18m series B in Carewell Digital Health</h1><p>Granite Peak Partners</p><p>San Francisco's Granite Peak Partners led an $18m series B in Carewell Digital Health, a US consumer health platform. Granite Peak writes first cheques of $3m to $8m into American digital health companies. Carewell was founded 5 years ago and serves 900,000 members. Partner Jamie Placeholder joins the board. The fund closed at $350m this spring. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/granite-peak-carewell"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

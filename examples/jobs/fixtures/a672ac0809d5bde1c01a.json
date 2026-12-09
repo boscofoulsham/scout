@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://careers.harbourlight.example/product-operations-associate"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Product Operations Associate</title></head><body><h1>Product Operations Associate</h1><p>Harbourlight</p><p>Harbourlight builds booking software for physiotherapy clinics. Seed-stage, 14 people, and the founders are both ex-clinicians. They are hiring a Product Operations Associate to run the feedback process, triage bugs and keep the roadmap honest. Looking for 1+ years of experience in product or operations. Salary to be discussed. Share options for all staff. Hybrid, with two days a week in the Clerkenwell office. Their clinics booked 40,000 appointments last month.</p></body></html>",
+    "url": "https://careers.harbourlight.example/product-operations-associate"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

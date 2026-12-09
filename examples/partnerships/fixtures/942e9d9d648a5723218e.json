@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/bloomfield-clinics"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Bloomfield Clinics unveils patient app with partner integration</title></head><body><h1>Bloomfield Clinics unveils patient app with partner integration</h1><p>Bloomfield Clinics</p><p>Bloomfield Clinics, a Cardiff fertility clinic network with 90 staff, unveils a patient app and invites digital partners to connect through an integration API. The series A company has 6 clinics across the UK and treats 3,000 patients a year. Chief executive Priya Sample said the clinics are open to partnership with education apps. Bloomfield is 7 years old.</p></body></html>",
+    "url": "https://launch-notes.example/bloomfield-clinics"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

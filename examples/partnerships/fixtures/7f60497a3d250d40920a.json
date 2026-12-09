@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/marchmont-assurance-wellbeing"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Marchmont Assurance launches partnership scheme for wellbeing apps</title></head><body><h1>Marchmont Assurance launches partnership scheme for wellbeing apps</h1><p>Marchmont Assurance</p><p>Marchmont Assurance, an Edinburgh insurer with 8,000 employees, launches a partnership scheme for health and wellbeing apps. Its 1.5 million policyholders will be able to link approved apps through a new integration API. Marchmont says it is looking for small UK health apps and will name its first partners in January. The company was founded 120 years ago.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/marchmont-assurance-wellbeing"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

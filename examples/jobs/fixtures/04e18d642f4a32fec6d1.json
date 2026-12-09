@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://careers.zephyrbikes.example/sales-operations-associate"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Sales Operations Associate</title></head><body><h1>Sales Operations Associate</h1><p>Zephyr Bikes</p><p>Zephyr Bikes sells premium folding bikes online and through six shops. Team of 30. The Sales Operations Associate would help manage our dealer accounts and quotes, working from home in the UK. This is commission-only: 8% on every dealer sale you bring in, with no base pay and no benefits. Fully remote, with a monthly visit to the London showroom. They say top performers earn six figures, which I would not count on.</p></body></html>",
+    "url": "https://careers.zephyrbikes.example/sales-operations-associate"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/cloverfield/hexham-health"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Cloverfield Angels invests in Hexham Health's £1.5m seed</title></head><body><h1>Cloverfield Angels invests in Hexham Health's £1.5m seed</h1><p>Cloverfield Angels</p><p>Cloverfield Angels, a Leeds angel network, invested in the £1.5m seed round for Hexham Health, a UK wellbeing app for people returning to exercise after injury. Cloverfield took part alongside four other angel groups and a small regional fund. The network writes cheques of £50k to £100k and has 140 members. Hexham has 18,000 users, mostly consumers, and is 3 years old.</p></body></html>",
+    "url": "https://portfolio-posts.example/cloverfield/hexham-health"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

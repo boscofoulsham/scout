@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://careers.saffronsystems.example/growth-analyst"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Growth Analyst</title></head><body><h1>Growth Analyst</h1><p>Saffron Systems</p><p>Saffron Systems sells scheduling software to dental practices. Seed-stage, 20 people. Growth Analyst owns the funnel, from website visit to signed practice, and runs the pricing tests. Asks for 4+ years of experience in growth or marketing analytics, which is more than I have. GBP 60-70k plus share options. Hybrid, with two office days a week in Holborn. Founded 3 years ago and already live in 600 practices.</p></body></html>",
+    "url": "https://careers.saffronsystems.example/growth-analyst"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

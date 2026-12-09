@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/brightpath-dublin-office"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Brightpath Benefits opens Dublin office</title></head><body><h1>Brightpath Benefits opens Dublin office</h1><p>Brightpath Benefits</p><p>Brightpath Benefits, the London employee wellbeing platform, has opened an office in Dublin to support its Irish employer customers. The series B company, which has 140 employees, will move 10 people to the new site. Chief executive Sam Sample said the office is a base for support and sales. Brightpath has 200,000 members across 900 employers and was founded 6 years ago.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/brightpath-dublin-office"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

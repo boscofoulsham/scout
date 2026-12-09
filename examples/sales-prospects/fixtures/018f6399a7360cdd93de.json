@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://api.ashbyhq.com/posting-api/job-board/meridian-cloud-demo?includeCompensation=true"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\n  \"apiVersion\": \"1\",\n  \"jobs\": [\n    {\n      \"id\": \"c6723442-b3ca-4aa8-a74f-7f0fe21d3bf8\",\n      \"title\": \"First RevOps Hire\",\n      \"department\": \"Revenue\",\n      \"employmentType\": \"Full-time\",\n      \"location\": \"London, UK\",\n      \"secondaryLocations\": [],\n      \"isListed\": true,\n      \"descriptionHtml\": \"<p>Meridian Cloud sells cloud cost reporting to finance teams, and we are a Series A company of 48 people. We raised £7m in October and the sales team has doubled since. We are hiring our first RevOps hire to own the CRM, the forecast and the reporting that goes to the board. You will use HubSpot every day, plus Gong for call data, and you will report directly to our CRO. The ideal candidate has 3+ years in sales operations or revenue operations at a software company. £75,000 - £85,000 plus share options, hybrid with three days a week in our London office.</p>\",\n      \"descriptionPlain\": \"Meridian Cloud sells cloud cost reporting to finance teams, and we are a Series A company of 48 people. We raised £7m in October and the sales team has doubled since. We are hiring our first RevOps hire to own the CRM, the forecast and the reporting that goes to the board. You will use HubSpot every day, plus Gong for call data, and you will report directly to our CRO. The ideal candidate has 3+ years in sales operations or revenue operations at a software company. £75,000 - £85,000 plus share options, hybrid with three days a week in our London office.\",\n      \"publishedAt\": \"2026-12-06T09:00:00Z\",\n      \"jobUrl\": \"https://jobs.ashbyhq.com/meridian-cloud-demo/c6723442-b3ca-4aa8-a74f-7f0fe21d3bf8\",\n      \"applyUrl\": \"https://jobs.ashbyhq.com/meridian-cloud-demo/c6723442-b3ca-4aa8-a74f-7f0fe21d3bf8/application\"\n    }\n  ]\n}",
+    "url": "https://api.ashbyhq.com/posting-api/job-board/meridian-cloud-demo?includeCompensation=true"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

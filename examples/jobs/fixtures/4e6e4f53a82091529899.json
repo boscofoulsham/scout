@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://careers.brightloop.example/chief-of-staff"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Chief of Staff</title></head><body><h1>Chief of Staff</h1><p>Brightloop</p><p>Chief of Staff to the CEO at Brightloop, a Series A billing software startup (30-strong). Runs planning, board updates and cross-team projects. Wants 3 years minimum in consulting, strategy or ops. GBP 60-70k plus equity. In the office Monday, Wednesday and Thursday at their London Bridge office, home the rest of the week. Came up in a Slack group I am in, so worth a proper look this week.</p></body></html>",
+    "url": "https://careers.brightloop.example/chief-of-staff"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

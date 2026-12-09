@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/evergreen-care"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Evergreen Care partners with employers and adds API</title></head><body><h1>Evergreen Care partners with employers and adds API</h1><p>Evergreen Care</p><p>Evergreen Care, a wellbeing platform serving employers in British Columbia, has partnered with a regional credit union to offer its staff wellness coaching. The series A company has 70 employees and a public API. Evergreen serves 30,000 members, all in Canada, and was founded 4 years ago. Chief executive Alex Placeholder said the company launches in Alberta next year.</p></body></html>",
+    "url": "https://launch-notes.example/evergreen-care"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

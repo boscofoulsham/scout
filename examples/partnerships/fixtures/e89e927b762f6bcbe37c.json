@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/sunburst-gyms"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Sunburst Gyms partners with a nutrition brand and plans UK launch</title></head><body><h1>Sunburst Gyms partners with a nutrition brand and plans UK launch</h1><p>Sunburst Gyms</p><p>Sunburst Gyms, a Sydney gym platform with 200 staff, has partnered with a nutrition brand and plans a UK launch next year. The series B company has 50,000 members in Australia and New Zealand and a public API for coaches. Chief executive Tamsin Sample said the company has no UK staff or sites today and expects to hire a country lead soon.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/sunburst-gyms"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

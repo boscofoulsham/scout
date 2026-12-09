@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/stridely-oat-and-co"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Stridely Gyms partners with a smoothie brand across 30 sites</title></head><body><h1>Stridely Gyms partners with a smoothie brand across 30 sites</h1><p>Stridely Gyms</p><p>Stridely Gyms, a Leeds gym group, has partnered with a UK smoothie brand to stock its 30 sites with protein drinks. The series A company has 320 staff and 40,000 members. Chief executive Alex Sample said the deal is part of a plan to widen the range for members who want fitness and wellbeing in one place. Stridely was founded 7 years ago.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/stridely-oat-and-co"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

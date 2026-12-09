@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupweekly.example/hiring/head-of-revenue-ops-kelpie-retail?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Head of RevOps, Kelpie Retail</title></head><body><h1>Head of RevOps, Kelpie Retail</h1><p>Kelpie Retail</p><p>Kelpie Retail, a publicly listed grocery group with 6,000+ staff, is looking for a Head of RevOps to lead a team of eight across wholesale and e-commerce. Owns forecasting, pricing governance and the Salesforce roadmap, reporting to the Chief Revenue Officer. 8+ years of experience. £120k-£140k plus bonus. The role is hybrid, with three days a week at the Hammersmith head office and the rest of the week from home.</p></body></html>",
+    "url": "https://feeds.startupweekly.example/hiring/head-of-revenue-ops-kelpie-retail?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

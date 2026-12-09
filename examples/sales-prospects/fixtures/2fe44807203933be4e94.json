@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://ukfundingwire.example/news/tidemark-tech-raises-120m-series-c"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Tidemark Tech raises $120m Series C</title></head><body><h1>Tidemark Tech raises $120m Series C</h1><p>Tidemark Tech</p><p>Fleet tracking company Tidemark Tech has raised $120m in a Series C round led by two US growth funds. The London company has 700 employees and will use the money to expand in North America and fund two acquisitions. Chief executive Priya Example said the company would also hire a larger sales team. Tidemark Tech was founded 11 years ago and now tracks 2 million vehicles.</p></body></html>",
+    "url": "https://ukfundingwire.example/news/tidemark-tech-raises-120m-series-c"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

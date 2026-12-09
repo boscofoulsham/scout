@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/lexington-mutual-wellbeing"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Lexington Mutual launches wellbeing partnership programme</title></head><body><h1>Lexington Mutual launches wellbeing partnership programme</h1><p>Lexington Mutual</p><p>Lexington Mutual, a UK insurer with 12,000 employees, launches a wellbeing partnership programme for its 2 million customers. It has opened an API so approved health and fitness apps can join, and says it will announce its first partners in January. Lexington was founded 140 years ago and is based in London. Chief executive Tamsin Sample said apps should apply this month.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/lexington-mutual-wellbeing"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

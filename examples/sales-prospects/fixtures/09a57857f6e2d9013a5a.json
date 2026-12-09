@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupweekly.example/hiring/head-of-revops-confidential-client?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Head of RevOps</title></head><body><h1>Head of RevOps</h1><p>Harrow &amp; Pike Search</p><p>Harrow &amp; Pike Search is a recruitment agency working with high-growth software companies. We are looking for a Head of RevOps on behalf of our client, a Series A company in London with 60 people that raised £10m this year. The client uses Salesforce and the role reports to the CRO. 6+ years of experience. £95,000 - £110,000 plus equity. Hybrid, three days a week in the office.</p></body></html>",
+    "url": "https://feeds.startupweekly.example/hiring/head-of-revops-confidential-client?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

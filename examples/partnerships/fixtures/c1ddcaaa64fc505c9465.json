@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/sandpiper-pharmacy-app"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Sandpiper Pharmacy partners with a delivery start-up</title></head><body><h1>Sandpiper Pharmacy partners with a delivery start-up</h1><p>Sandpiper Pharmacy</p><p>Sandpiper Pharmacy, a Liverpool pharmacy group with 410 staff, has partnered with a delivery start-up to bring prescriptions to customers' homes the same day. The pharmacy's systems connect through an API. Sandpiper has 38 branches and 150,000 customers, and was founded 25 years ago. Operations director Sam Sample said more local partners will follow.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/sandpiper-pharmacy-app"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

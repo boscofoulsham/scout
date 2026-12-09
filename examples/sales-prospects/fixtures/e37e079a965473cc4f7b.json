@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupweekly.example/hiring/sales-ops-analyst-upland-insure?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Sales Ops Analyst (Manchester)</title></head><body><h1>Sales Ops Analyst (Manchester)</h1><p>Upland Insure</p><p>Upland Insure is hiring a Sales Ops Analyst in Manchester. The Series B insurer has 190 staff and secured £14m in the spring to grow its broker sales team. You will maintain the Salesforce set-up, build the weekly forecast and report to the VP Sales, so it suits someone with one or two years in sales operations. Pay is £45,000 to £52,000 with a bonus. Office-based four days a week.</p></body></html>",
+    "url": "https://feeds.startupweekly.example/hiring/sales-ops-analyst-upland-insure?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

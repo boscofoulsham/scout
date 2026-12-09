@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://tandem.example/news/gym-network-partnership"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Tandem Wellbeing: gym network partnership</title></head><body><h1>Tandem Wellbeing: gym network partnership</h1><p>Tandem Wellbeing</p><p>Tandem Wellbeing (London, series A, 85 employees) announces a partnership with a UK gym network. Employees of Tandem's 150 customers get discounted gym memberships from this month, and fitness partners can integrate through the public API. Tandem has 90,000 users and is 4 years old. The company launches a second offer, for nutrition, in spring.</p></body></html>",
+    "url": "https://tandem.example/news/gym-network-partnership"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

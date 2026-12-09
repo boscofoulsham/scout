@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/hartley-safety"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Hartley Safety partners with a software firm and launches API</title></head><body><h1>Hartley Safety partners with a software firm and launches API</h1><p>Hartley Safety Consulting</p><p>Hartley Safety Consulting, a Birmingham health and safety consultancy for construction sites, has partnered with a software firm and launches an API for site audit data. The series B company has 60 staff and 400 construction customers. Hartley was founded 11 years ago. Managing director Jamie Sample said the integration will help firms file reports faster.</p></body></html>",
+    "url": "https://launch-notes.example/hartley-safety"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

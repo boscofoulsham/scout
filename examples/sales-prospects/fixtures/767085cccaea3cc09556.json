@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://boards-api.greenhouse.io/v1/boards/copperline-pay-demo/jobs?content=true"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\n  \"jobs\": [\n    {\n      \"id\": 4075594,\n      \"title\": \"Head of Sales Operations\",\n      \"updated_at\": \"2026-12-03T09:00:00Z\",\n      \"location\": {\n        \"name\": \"London, UK\"\n      },\n      \"absolute_url\": \"https://boards.greenhouse.io/copperline-pay-demo/jobs/4075594\",\n      \"language\": \"en\",\n      \"metadata\": null,\n      \"content\": \"&lt;p&gt;Copperline Pay builds payment links for marketplaces. We are a Series B company and now have over 250 people, after we secured $30m in the spring. The Head of Sales Operations will run forecasting, territory planning and tooling for a sales organisation of 40. We use Salesforce and Gong, and the role reports to the CRO. We are looking for 6+ years of experience in sales operations at a software company. Salary £110,000 - £130,000 plus share options. Hybrid, two days a week in our Shoreditch office.&lt;/p&gt;\",\n      \"departments\": [\n        {\n          \"name\": \"Sales\"\n        }\n      ],\n      \"offices\": []\n    }\n  ],\n  \"meta\": {\n    \"total\": 1\n  }\n}",
+    "url": "https://boards-api.greenhouse.io/v1/boards/copperline-pay-demo/jobs?content=true"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

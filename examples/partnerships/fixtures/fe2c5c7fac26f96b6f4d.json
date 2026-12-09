@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/shamrock-wellbeing-integration"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Shamrock Wellbeing partners with an Irish payroll provider</title></head><body><h1>Shamrock Wellbeing partners with an Irish payroll provider</h1><p>Shamrock Wellbeing</p><p>Shamrock Wellbeing, a Dublin employee benefits platform, has partnered with an Irish payroll provider to let staff claim wellbeing allowances through payslips. The integration uses Shamrock's API. The series A company has 90 employees and 50,000 members, all in Ireland, where it operates exclusively. Chief executive Priya Sample said the firm has no plans to leave the Irish market.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/shamrock-wellbeing-integration"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

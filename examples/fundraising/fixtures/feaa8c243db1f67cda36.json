@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/brightwater-tidewell-seed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Brightwater Partners leads $5m seed in Tidewell Health</title></head><body><h1>Brightwater Partners leads $5m seed in Tidewell Health</h1><p>Brightwater Partners</p><p>Austin-based Brightwater Partners led a $5m seed round in Tidewell Health, a consumer health app for managing chronic fatigue. Brightwater invests in US companies only and writes first cheques of $750k to $2m. Partner Jamie Placeholder said the fund focuses on digital health and is deploying from a $90m fund. Tidewell has 400,000 downloads and sells to patients and their employers. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/brightwater-tidewell-seed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

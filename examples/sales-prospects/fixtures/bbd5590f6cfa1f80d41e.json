@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupweekly.example/hiring/sales-operations-manager-keel-freight?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Sales Operations Manager</title></head><body><h1>Sales Operations Manager</h1><p>Keel Freight</p><p>Keel Freight is a Series A company of 65 people that matches shippers with spare container space. We are looking for a Sales Operations Manager in Amsterdam to own our HubSpot data, build the weekly forecast and report to the CEO. We closed a €9m round in the summer. At least 3 years of experience in sales operations. Salary €70.000 - €82.000 plus options. The Amsterdam office, two days a week.</p></body></html>",
+    "url": "https://feeds.startupweekly.example/hiring/sales-operations-manager-keel-freight?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

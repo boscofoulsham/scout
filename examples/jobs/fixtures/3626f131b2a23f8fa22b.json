@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/growth-associate-driftwood-games?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Growth Associate</title></head><body><h1>Growth Associate</h1><p>Driftwood Games</p><p>Driftwood Games is a small studio of 9 people making puzzle games for phones. We are looking for a Growth Associate to run our community channels and test new store listings. This is an unpaid, expenses only role to begin with, with the chance of a paid contract once the next title launches. Around 15 hours a week, fully remote within the UK, and you would work directly with the founder. Our last game had 400,000 downloads.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/growth-associate-driftwood-games?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

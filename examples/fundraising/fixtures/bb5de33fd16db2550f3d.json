@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/quarry-lane/follow-on-model"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Quarry Lane Ventures joins Ellery Health's £2m seed</title></head><body><h1>Quarry Lane Ventures joins Ellery Health's £2m seed</h1><p>Quarry Lane Ventures</p><p>Quarry Lane Ventures has joined the £2m seed round in Ellery Health, a London consumer health start-up. As a follow-on only fund, Quarry Lane invests after another investor has led the round, and the seed was led by Tamsin Sample's syndicate. The fund writes cheques of £250k to £500k into UK digital health companies. Ellery has 9,000 users and is 2 years old.</p></body></html>",
+    "url": "https://portfolio-posts.example/quarry-lane/follow-on-model"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

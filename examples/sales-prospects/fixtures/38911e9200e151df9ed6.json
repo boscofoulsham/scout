@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.revopsjobs.example/uk/first-revenue-operations-manager-hawthorn-travel?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>First Revenue Operations Manager</title></head><body><h1>First Revenue Operations Manager</h1><p>Hawthorn Travel</p><p>Hawthorn Travel sells group trips to schools and clubs. We are a seed-stage business of 30 people and we raised £5m last quarter. We are hiring our first revenue operations manager to bring order to our HubSpot set-up, build the forecast and give the board one number they trust. This person reports to the CEO. 3 years of experience in revenue or sales operations. Pay £65,000 - £75,000 plus equity. In the London office two days a week.</p></body></html>",
+    "url": "https://feeds.revopsjobs.example/uk/first-revenue-operations-manager-hawthorn-travel?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

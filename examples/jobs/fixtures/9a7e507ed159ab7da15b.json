@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/strategy-and-operations-manager-plinth-energy?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Strategy and Operations Manager</title></head><body><h1>Strategy and Operations Manager</h1><p>Plinth Energy</p><p>Plinth Energy installs and manages battery storage for commercial buildings. We are a Series A company of 50 people. The Strategy and Operations Manager will run our quarterly planning, own the operating model for new sites and report to the COO. You will have at least five years of experience in strategy, consulting or operations at a growth company. Salary £65,000 - £75,000 plus share options. Hybrid: three days a week in our King's Cross office. We have 120 sites live and 30 more in build.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/strategy-and-operations-manager-plinth-energy?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

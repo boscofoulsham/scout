@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.revopsjobs.example/uk/customer-success-manager-cinder-games?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Customer Success Manager</title></head><body><h1>Customer Success Manager</h1><p>Cinder Games</p><p>Cinder Games makes puzzle games for phones, and we have 60 people in London. We are looking for a Customer Success Manager to look after our biggest advertising partners, run quarterly reviews and handle renewals. 3 years of experience in an account management role. Salary £45,000 - £55,000. Hybrid, with three days a week in our Shoreditch office and the other two from home. Please include a short note on a partner you looked after.</p></body></html>",
+    "url": "https://feeds.revopsjobs.example/uk/customer-success-manager-cinder-games?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/birchwood-fertility-partnership"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Birchwood Fertility Clinics launches partnership with a hospital group</title></head><body><h1>Birchwood Fertility Clinics launches partnership with a hospital group</h1><p>Birchwood Fertility Clinics</p><p>Birchwood Fertility Clinics, a Leeds clinic group with 35 staff, launches a partnership with a UK private hospital group to share scanning facilities. The clinics treat about 1,200 couples a year and have been open for 9 years. Medical director Jamie Placeholder said patients will also be offered fertility education tools from digital partners next year.</p></body></html>",
+    "url": "https://launch-notes.example/birchwood-fertility-partnership"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

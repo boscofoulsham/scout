@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/brightpath-pharmacy-perks?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Brightpath launches pharmacy perks, with Hollis as first partner</title></head><body><h1>Brightpath launches pharmacy perks, with Hollis as first partner</h1><p>Brightpath Benefits</p><p>Brightpath launches pharmacy perks for the staff of its 900 employer customers. Hollis Pharmacies is the first partner, in a partnership that puts health checks in 300 UK branches. Employees book through Brightpath, using the platform's API to reach each branch's diary. The company is a series B business based in London and employs 140 people across its 6 years in operation. It has 200,000 members.</p></body></html>",
+    "url": "https://launch-notes.example/brightpath-pharmacy-perks?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

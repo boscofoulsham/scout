@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/business-operations-associate-tern-ledger?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Business Operations Associate</title></head><body><h1>Business Operations Associate</h1><p>Tern Ledger</p><p>Tern Ledger makes bookkeeping software for small landlords. We are profitable and owned by our founders, a team of 35 spread around the UK, and we have never taken outside investment. The Business Operations Associate will take over our supplier contracts, run month-end checks with the finance lead and keep our policies up to date. 2 years of experience in operations or finance. Salary £50,000 - £55,000. Fully remote, with a team meet-up in a different UK city each quarter.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/business-operations-associate-tern-ledger?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

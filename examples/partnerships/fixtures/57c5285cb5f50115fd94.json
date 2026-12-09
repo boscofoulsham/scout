@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/stridely-smoothie?utm_campaign=gyms"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Stridely Gyms teams up with smoothie brand for member perks</title></head><body><h1>Stridely Gyms teams up with smoothie brand for member perks</h1><p>Stridely Gyms</p><p>Stridely Gyms teams up with a UK smoothie brand to serve protein drinks across its 30 gyms. Members of the Leeds-based chain, which has 40,000 members, get a discount on fitness nutrition. Stridely is a series A company with 320 staff and 7 years behind it. Alex Sample, the chief executive, said wellbeing is the next area the gym will look at.</p></body></html>",
+    "url": "https://launch-notes.example/stridely-smoothie?utm_campaign=gyms"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

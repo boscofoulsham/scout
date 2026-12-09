@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://tamar-cart-demo.recruitee.com/api/offers/"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\n  \"offers\": [\n    {\n      \"id\": 470454,\n      \"slug\": \"revops-manager\",\n      \"title\": \"RevOps Manager\",\n      \"department\": \"Revenue\",\n      \"employment_type_code\": \"Full-time\",\n      \"remote\": false,\n      \"description\": \"<p>Tamar Cart makes checkout software for independent shops. We are a seed-stage company with 16 people in Leeds and we raised £3m in the summer. You would be our first RevOps hire: setting up the CRM properly, building the weekly pipeline report and working out which channels bring customers who stay. We use HubSpot and Pipedrive today, and you will report to our CEO. Experience of 2 years in sales or marketing operations. Salary £50,000 - £58,000 plus share options. Remote-first, with a monthly team day in Leeds.</p>\",\n      \"requirements\": \"\",\n      \"careers_url\": \"https://tamar-cart-demo.recruitee.com/o/revops-manager\",\n      \"published_at\": \"2026-12-05 09:00:00 UTC\",\n      \"locations\": [\n        {\n          \"name\": \"Leeds, UK\"\n        }\n      ]\n    }\n  ]\n}",
+    "url": "https://tamar-cart-demo.recruitee.com/api/offers/"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

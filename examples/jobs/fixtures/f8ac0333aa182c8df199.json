@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://pebble-logistics-demo.recruitee.com/api/offers/"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\n  \"offers\": [\n    {\n      \"id\": 451419,\n      \"slug\": \"bizops-analyst\",\n      \"title\": \"BizOps Analyst\",\n      \"department\": \"Strategy\",\n      \"employment_type_code\": \"Full-time\",\n      \"remote\": false,\n      \"description\": \"<p>Pebble Logistics is a London startup that plans last-mile delivery routes for independent grocers. We are a team of 25 and we are growing the commercial side. The BizOps Analyst will build the weekly performance pack, model pricing for new customers and help the founders decide which regions to open next. You should be comfortable in spreadsheets and SQL, with at least three years of experience in an analytical role. We offer a competitive salary, share options for every employee and two days a week in the office in Shoreditch, the rest from home. We were founded 8 years ago and have 300 drivers on the platform.</p>\",\n      \"requirements\": \"\",\n      \"careers_url\": \"https://pebble-logistics-demo.recruitee.com/o/bizops-analyst\",\n      \"published_at\": \"2026-12-04 09:00:00 UTC\",\n      \"locations\": [\n        {\n          \"name\": \"London, UK\"\n        }\n      ]\n    },\n    {\n      \"id\": 486875,\n      \"slug\": \"founder-s-associate\",\n      \"title\": \"Founder's Associate\",\n      \"department\": \"Operations\",\n      \"employment_type_code\": \"Full-time\",\n      \"remote\": false,\n      \"description\": \"<p>Pebble Logistics plans last-mile delivery routes for independent grocers, and we are opening a hub in the Netherlands. We are a seed-stage startup with a team of 25. The Founder's Associate will work with our CEO on the Rotterdam launch: supplier contracts, hiring the first local team and the weekly numbers. You should have 2 years of experience in operations or consulting. We pay €58.000 - €68.000 per year with stock options. Hybrid, with three days a week at our Rotterdam hub. Dutch is helpful but not required.</p>\",\n      \"requirements\": \"\",\n      \"careers_url\": \"https://pebble-logistics-demo.recruitee.com/o/founder-s-associate\",\n      \"published_at\": \"2026-12-02 09:00:00 UTC\",\n      \"locations\": [\n        {\n          \"name\": \"Rotterdam, Netherlands\"\n        }\n      ]\n    }\n  ]\n}",
+    "url": "https://pebble-logistics-demo.recruitee.com/api/offers/"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

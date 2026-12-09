@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/kinfolk-dunmore-pre-seed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Kinfolk Health Partners leads £1m pre-seed in Dunmore Recovery</title></head><body><h1>Kinfolk Health Partners leads £1m pre-seed in Dunmore Recovery</h1><p>Kinfolk Health Partners</p><p>Kinfolk Health Partners has led a £1m pre-seed round in Dunmore Recovery, a Sheffield consumer wellbeing app for runners returning from injury. It is Kinfolk's second lead this month. The investor's first cheque of £400k is its smallest to date, and the fund says UK consumer health is its focus. Dunmore has 5,000 users. Sam Sample, the founder, said the round closes the company's seed bridge.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/kinfolk-dunmore-pre-seed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

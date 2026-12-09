@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://brightpath.example/news/hollis-partnership"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Brightpath and Hollis Pharmacies announce partnership</title></head><body><h1>Brightpath and Hollis Pharmacies announce partnership</h1><p>Brightpath Benefits</p><p>Brightpath Benefits (London, series B, 140 employees) announces a partnership with Hollis Pharmacies. Staff of Brightpath's employer customers can now book a free health check at any of 300 UK Hollis branches. The integration uses Brightpath's open API, and the company launches a second pharmacy offer in the new year. Brightpath has 200,000 members and is 6 years old.</p></body></html>",
+    "url": "https://brightpath.example/news/hollis-partnership"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

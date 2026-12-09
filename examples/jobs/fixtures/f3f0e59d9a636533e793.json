@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://careers.kestrelhealth.example/founders-associate"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Founder's Associate</title></head><body><h1>Founder's Associate</h1><p>Kestrel Health</p><p>Spotted in a founders newsletter. Kestrel Health, Series A, around 45 people on the team. Founder's Associate, reporting to the CEO and working closely with the COO. They want two or more years of experience in consulting or operations. £55k to £65k plus share options. Hybrid, with three days in the London office. Kestrel closed a £6m round last year, which I think is why they are hiring.</p></body></html>",
+    "url": "https://careers.kestrelhealth.example/founders-associate"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

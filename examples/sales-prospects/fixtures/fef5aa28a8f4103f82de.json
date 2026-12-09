@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://ukfundingwire.example/news/marram-maps-raises-4-2m-seed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Marram Maps raises £4.2m seed round for UK expansion</title></head><body><h1>Marram Maps raises £4.2m seed round for UK expansion</h1><p>Marram Maps</p><p>Bristol-based Marram Maps, which sells mapping tools to local councils, has raised £4.2m in a seed round led by a regional growth fund. The company has 20 employees and plans to double its sales team over the next year. Its current sales team of four runs on HubSpot, and the founders say tidying up reporting is high on the list of jobs. Marram Maps works with 85 councils and was founded in 2023.</p></body></html>",
+    "url": "https://ukfundingwire.example/news/marram-maps-raises-4-2m-seed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

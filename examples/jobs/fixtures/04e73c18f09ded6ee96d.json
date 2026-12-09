@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/strategy-operations-associate-confidential-client?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Strategy &amp; Operations Associate</title></head><body><h1>Strategy &amp; Operations Associate</h1><p>Copperleaf Careers</p><p>Copperleaf Careers is a recruitment consultancy placing early-career operators with high-growth companies. We are working on behalf of our client, a seed-stage logistics software business with a team of 20, to find a Strategy &amp; Operations Associate. You will support the founders on planning, pricing and reporting. 2 years of experience in a similar role. £52,000 - £60,000 plus share options. Hybrid, two days a week in a central London office.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/strategy-operations-associate-confidential-client?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

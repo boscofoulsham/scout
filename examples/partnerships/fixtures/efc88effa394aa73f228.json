@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://partner-news.example/2026/12/fitfolk"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Fitfolk partners with a running club network</title></head><body><h1>Fitfolk partners with a running club network</h1><p>Fitfolk</p><p>Fitfolk, a Nottingham fitness app with 25 staff, has partnered with a UK running club network to bring group runs to its 80,000 users. The app integrates with common watches through a public API. Chief executive Tamsin Sample said the app was started 2 years ago and has not raised outside money. Fitfolk is looking for more wellbeing partners.</p></body></html>",
+    "url": "https://partner-news.example/2026/12/fitfolk"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

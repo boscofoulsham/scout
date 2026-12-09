@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/granite-conveyancing"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Granite Conveyancing opens a new Cardiff office</title></head><body><h1>Granite Conveyancing opens a new Cardiff office</h1><p>Granite Conveyancing</p><p>Granite Conveyancing, a UK law firm that handles house purchases, has opened a new office in Cardiff, its fourth. The firm has 45 staff and handles 3,000 transactions a year. Managing partner Priya Sample said the firm was 15 years old this autumn and plans to open a Bristol office. The firm does not offer any health or wellbeing services.</p></body></html>",
+    "url": "https://launch-notes.example/granite-conveyancing"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

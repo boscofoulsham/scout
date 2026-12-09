@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://brightwater.example/portfolio/tidewell"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Brightwater leads Tidewell seed ($5m)</title></head><body><h1>Brightwater leads Tidewell seed ($5m)</h1><p>Brightwater Partners</p><p>Seed round of $5m in Tidewell Health, led by Brightwater Partners of Austin. The fund backs consumer health and digital health companies in the United States only, with first cheques of $750k to $2m. Tidewell makes an app for chronic fatigue and has passed 400,000 downloads. Jamie Placeholder is the partner leading the investment. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://brightwater.example/portfolio/tidewell"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

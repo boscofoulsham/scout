@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/marsh-vane/wolfsbane"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Marsh &amp; Vane leads £1.5m seed in Wolfsbane Veterinary</title></head><body><h1>Marsh &amp; Vane leads £1.5m seed in Wolfsbane Veterinary</h1><p>Marsh &amp; Vane</p><p>Marsh &amp; Vane has led a £1.5m seed round in Wolfsbane Veterinary, a London company that provides booking software to vet practices. The fund usually writes cheques of £500k to £1m into UK vertical software companies and has a £35m fund. Wolfsbane is 2 years old and works with 90 practices. Sam Sample, a partner at Marsh &amp; Vane, joins the board.</p></body></html>",
+    "url": "https://portfolio-posts.example/marsh-vane/wolfsbane"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

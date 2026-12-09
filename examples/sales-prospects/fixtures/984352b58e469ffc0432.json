@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupweekly.example/hiring/head-of-sales-ops-copperline-pay?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Head of Sales Ops, Copperline Pay</title></head><body><h1>Head of Sales Ops, Copperline Pay</h1><p>Copperline Pay</p><p>Copperline Pay is a Series B payments company with more than 250 employees, and it secured $30m in the spring. It wants a Head of Sales Ops to run forecasting, territory planning and tooling for a sales team of 40, working in Salesforce and Gong and reporting to the CRO. Needs six or more years in sales operations. £110k to £130k plus share options. Hybrid, two days a week in Shoreditch.</p></body></html>",
+    "url": "https://feeds.startupweekly.example/hiring/head-of-sales-ops-copperline-pay?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

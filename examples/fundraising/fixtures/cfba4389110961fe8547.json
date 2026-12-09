@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://penhallow.example/track-record"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Penhallow Capital track record</title></head><body><h1>Penhallow Capital track record</h1><p>Penhallow Capital</p><p>Penhallow Capital is a Bristol fund investing in UK digital health. It led a £1m seed round in Coldharbour Health in June 2023 and has since put money only into its existing companies. First cheque range £250k to £500k. The fund is 5 years old and manages £25m. Contact: Alex Sample. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://penhallow.example/track-record"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

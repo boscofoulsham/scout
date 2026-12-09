@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/strategy-and-operations-associate-quillon-robotics?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Strategy and Operations Associate (London)</title></head><body><h1>Strategy and Operations Associate (London)</h1><p>Quillon Robotics</p><p>Quillon Robotics, a Series B warehouse robotics company with around 90 employees, is hiring a Strategy and Operations Associate in London. Build business cases for new product lines, track company OKRs and support the quarterly board review. Requires 1-3 years of experience in consulting, finance or operations. £52,000 - £60,000 plus share options. Two days a week in the office, the rest from home.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/strategy-and-operations-associate-quillon-robotics?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

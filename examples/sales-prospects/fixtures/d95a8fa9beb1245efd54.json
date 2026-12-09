@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.revopsjobs.example/uk/sales-development-representative-ferndown-bio?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Sales Development Representative</title></head><body><h1>Sales Development Representative</h1><p>Ferndown Bio</p><p>Ferndown Bio makes lab testing kits for veterinary clinics, and we are 60 people in Cambridge. We are looking for a Sales Development Representative to book demos with clinic managers by phone and email. No previous sales experience is needed, as we run a four-week training programme. Salary £28,000 basic, with a bonus that doubles it if you hit target. Office based in Cambridge, five days a week.</p></body></html>",
+    "url": "https://feeds.revopsjobs.example/uk/sales-development-representative-ferndown-bio?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

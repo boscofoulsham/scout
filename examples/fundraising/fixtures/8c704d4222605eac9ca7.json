@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/rowan-tree-bramble-mind"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Rowan Tree Capital spearheads £1.4m seed in Bramble Mind</title></head><body><h1>Rowan Tree Capital spearheads £1.4m seed in Bramble Mind</h1><p>Rowan Tree Capital</p><p>Cambridge investor Rowan Tree Capital spearheaded a £1.4m seed round in Bramble Mind, a UK wellbeing app that offers consumers short guided therapy exercises. Rowan Tree's first cheque of £400k came with a board seat, and the fund plans two more health investments before spring. Bramble has 45,000 users. Priya Placeholder, the founder, said the round took four weeks to close and the fund set the terms.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/rowan-tree-bramble-mind"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

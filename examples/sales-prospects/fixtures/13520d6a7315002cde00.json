@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.revopsjobs.example/uk/sales-operations-manager-fathom-ledger?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Sales Operations Manager</title></head><body><h1>Sales Operations Manager</h1><p>Fathom Ledger</p><p>Fathom Ledger is a Series C accounting software company with about 400 employees, and we raised $60m last year. We need a Sales Operations Manager in Austin to own territory design and quota setting for 80 reps. You will work in Salesforce and Outreach and report to the VP of Sales. 5+ years of experience at a B2B software company. Compensation is $120,000 - $145,000 plus stock options. This is an office-based role, four days a week.</p></body></html>",
+    "url": "https://feeds.revopsjobs.example/uk/sales-operations-manager-fathom-ledger?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

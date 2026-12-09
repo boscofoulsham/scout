@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://kinfolk.example/news/brightleaf"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Brightleaf Recovery seed round, £2.5m, Kinfolk leading</title></head><body><h1>Brightleaf Recovery seed round, £2.5m, Kinfolk leading</h1><p>Kinfolk Health Partners</p><p>Kinfolk Health Partners leads the £2.5m seed in Brightleaf Recovery. Kinfolk is a UK consumer health investor in Manchester that makes a first cheque of £500k to £1m. Brightleaf offers a physiotherapy app to consumers and has reached 70,000 users in its 3 years. Partner on the deal is Priya Placeholder; the fund is £50m. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://kinfolk.example/news/brightleaf"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

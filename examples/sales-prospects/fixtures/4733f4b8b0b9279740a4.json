@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.revopsjobs.example/uk/revops-manager-meridian-cloud?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>RevOps Manager - first hire (Meridian Cloud)</title></head><body><h1>RevOps Manager - first hire (Meridian Cloud)</h1><p>Meridian Cloud</p><p>Meridian Cloud, a 48-person Series A software company, raised £7m in October and is hiring its first RevOps hire. You will own the CRM, the forecast and board reporting in HubSpot, with Gong for call data. This role reports to the CRO. Three or more years in sales or revenue operations. £75k-£85k plus share options. Hybrid, three days a week in London.</p></body></html>",
+    "url": "https://feeds.revopsjobs.example/uk/revops-manager-meridian-cloud?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

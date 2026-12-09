@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupweekly.example/hiring/head-of-sales-ops-rumbold-pay?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Head of Sales Ops (Dublin)</title></head><body><h1>Head of Sales Ops (Dublin)</h1><p>Rumbold Pay</p><p>Rumbold Pay, a 75-person Series A payments company, closed a €12m round last month and wants a Head of Sales Ops to build its first sales planning process. Reporting runs through HubSpot and Gong, and the role reports to the CRO. 5+ years of experience in sales operations. €95.000 - €110.000 plus share options. Three days a week in the Dublin office.</p></body></html>",
+    "url": "https://feeds.startupweekly.example/hiring/head-of-sales-ops-rumbold-pay?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

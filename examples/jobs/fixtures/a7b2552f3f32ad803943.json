@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/founders-associate-kestrel-health?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Founders Associate (London)</title></head><body><h1>Founders Associate (London)</h1><p>Kestrel Health</p><p>Kestrel Health, a Series A company with 45 people, is hiring a Founders Associate to work with the CEO and COO. You will run the operating rhythm, prepare board and investor reporting, and take on commercial projects as they come up. We are looking for 2+ years of experience in consulting, a startup or operations. The salary is £55,000-£65,000 plus share options. The role is hybrid, with three days a week in the London office. Apply through the Kestrel Health careers site.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/founders-associate-kestrel-health?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

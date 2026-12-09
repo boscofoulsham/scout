@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupweekly.example/hiring/revops-specialist-osprey-care?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>RevOps Specialist</title></head><body><h1>RevOps Specialist</h1><p>Osprey Care</p><p>Osprey Care is looking for a RevOps Specialist to be its first RevOps hire. The company sells remote monitoring services to private hospital groups. You will own the HubSpot set-up, the weekly pipeline report and the handover between sales and customer success. 2 years of experience in operations or support. Salary £48,000 - £55,000. Fully remote, within the UK, and the team meets in person a couple of times a year.</p></body></html>",
+    "url": "https://feeds.startupweekly.example/hiring/revops-specialist-osprey-care?utm_source=newsletter&utm_medium=rss&ref=weekly"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

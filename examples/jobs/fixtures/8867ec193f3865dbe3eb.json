@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/go-to-market-analyst-nettlebed-ai?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Go-to-Market Analyst</title></head><body><h1>Go-to-Market Analyst</h1><p>Nettlebed AI</p><p>Nettlebed AI turns messy supplier emails into structured orders for restaurants. We are a seed-stage company of 28 people. The Go-to-Market Analyst will measure which outbound channels turn into paying kitchens, build our pipeline dashboard and help the founders set next year's targets. You need 2 years' experience in a commercial analytics role. The salary is up to £70k depending on experience, plus equity. Hybrid: in the office two days a week.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/go-to-market-analyst-nettlebed-ai?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

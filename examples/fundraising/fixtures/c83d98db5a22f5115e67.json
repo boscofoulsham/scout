@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/beacon-hill/alder-wellness"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Beacon Hill Health Fund leads $4m seed in Alder Wellness</title></head><body><h1>Beacon Hill Health Fund leads $4m seed in Alder Wellness</h1><p>Beacon Hill Health Fund</p><p>Chicago-based Beacon Hill Health Fund led a $4m seed round in Alder Wellness, a consumer wellness app for people in recovery from burnout. The fund's first cheque was $1m and it invests only in North American companies. Alder has 25,000 users and was founded 3 years ago. Jamie Placeholder, a partner, joins the board. The announcement was published on the firm's website and the full terms were not disclosed.</p></body></html>",
+    "url": "https://portfolio-posts.example/beacon-hill/alder-wellness"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

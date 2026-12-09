@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://funding-news.example/2026/12/hollowbrook-pinecrest-sleep"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Hollowbrook Ventures leads £1.2m pre-seed in Pinecrest Sleep</title></head><body><h1>Hollowbrook Ventures leads £1.2m pre-seed in Pinecrest Sleep</h1><p>Hollowbrook Ventures</p><p>Hollowbrook Ventures has led a £1.2m pre-seed round in Pinecrest Sleep, a Bristol start-up building a bedtime wellbeing app. The round includes two angels and a university spin-out fund. Pinecrest was founded in 2025 and has a waiting list of 30,000 people. Hollowbrook, based in London, said the investment is the sixth from its second fund as it builds a portfolio of early healthtech companies.</p></body></html>",
+    "url": "https://funding-news.example/2026/12/hollowbrook-pinecrest-sleep"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

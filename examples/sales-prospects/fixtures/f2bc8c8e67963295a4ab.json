@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.revopsjobs.example/uk/sales-operations-manager-orrin-systems?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Sales Operations Manager</title></head><body><h1>Sales Operations Manager</h1><p>Orrin Systems</p><p>Orrin Systems makes route planning software for school transport. We are a Series B company of 120 people in Birmingham and we raised £18m in the spring. This is a greenfield role: you will build sales operations from nothing, including the Salesforce data model, quota setting and reporting. We are looking for 4+ years of experience. Salary £70,000 - £80,000. In the Birmingham office three days a week.</p></body></html>",
+    "url": "https://feeds.revopsjobs.example/uk/sales-operations-manager-orrin-systems?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/growth-associate-sundial-health?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Growth Associate</title></head><body><h1>Growth Associate</h1><p>Sundial Health</p><p>Sundial Health sells private health plans to small businesses, and we are a team of 12. This is a commission only role: you earn 20% of the first-year premium on every plan you close, and there is no basic salary. You will source leads, run demos and manage your own pipeline, working remotely from anywhere in the UK and setting your own hours. Previous sales experience is helpful but not required. Top earners last year made more than £90,000, and we pay out monthly.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/growth-associate-sundial-health?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

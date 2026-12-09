@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://feeds.startupjobs.example/jobs/founders-associate-confidential?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Founders Associate</title></head><body><h1>Founders Associate</h1><p>Alder &amp; Finch Recruitment</p><p>Alder &amp; Finch is a recruitment agency and we are recruiting on behalf of our client, a fast-growing Series A fintech in central London. Our client needs a Founders Associate to support the CEO on strategy, fundraising materials and special projects. You will have 2-3 years of experience in consulting, banking or a startup. Salary £55,000 - £65,000 depending on experience. Hybrid, three days a week in the office. Send your CV and we will be in touch within two working days.</p></body></html>",
+    "url": "https://feeds.startupjobs.example/jobs/founders-associate-confidential?utm_source=rss&utm_medium=feed&utm_campaign=london-ops"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

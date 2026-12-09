@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://launch-notes.example/tandem-gym-memberships?utm_source=rss&utm_medium=feed"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Tandem launches discounted gym memberships through new partnership</title></head><body><h1>Tandem launches discounted gym memberships through new partnership</h1><p>Tandem Wellbeing</p><p>Tandem Wellbeing launches discounted gym memberships for the staff of its 150 employer customers, through a partnership with a national UK gym network. Fitness partners connect through Tandem's API. The London company is a series A business with 85 employees and 90,000 users, and has been trading for 4 years.</p></body></html>",
+    "url": "https://launch-notes.example/tandem-gym-memberships?utm_source=rss&utm_medium=feed"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}

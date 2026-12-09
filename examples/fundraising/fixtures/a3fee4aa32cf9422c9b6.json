@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://portfolio-posts.example/tagus-seed/brindle-mind"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html><html><head><title>Brindle Mind raises €800k pre-seed; Tagus Seed Collective in the lead</title></head><body><h1>Brindle Mind raises €800k pre-seed; Tagus Seed Collective in the lead</h1><p>Tagus Seed Collective</p><p>Tagus Seed Collective led the €800k pre-seed round in Brindle Mind, a Lisbon mental health app for students and young adults sold on a consumer subscription. The collective writes cheques of €200k to €400k and prefers European founders with a working product. Brindle has 90,000 downloads. Alex Sample, who runs the collective, said the next two investments will also be in Europe.</p></body></html>",
+    "url": "https://portfolio-posts.example/tagus-seed/brindle-mind"
+  },
+  "recordedAt": "2026-12-09T06:00:00.000Z"
+}
