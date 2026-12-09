@@ -1,0 +1,9 @@
+{
+  "items": [
+    { "role": "Product Analyst", "org": "Kestrel Health", "link": "https://kestrelhealth.example/jobs/1", "where": "London", "text": "<p>Metrics.</p>", "date": "2026-12-01T09:00:00Z", "id": 1001 },
+    { "role": "Data Engineer", "org": "Larkspur Labs", "link": "https://larkspurlabs.example/jobs/2" },
+    { "role": "No company", "link": "https://tidewell.example/jobs/3" },
+    "not an object",
+    { "role": "Bad link", "org": "Tidewell", "link": "javascript:alert(1)" }
+  ]
+}

@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<rss version="2.0"><channel><title>One</title><link>https://one.example/</link><description>d</description>
+<item><title>Sole entry</title><link>https://one.example/a</link><pubDate>Sun, 06 Dec 2026 00:00:00 GMT</pubDate></item>
+</channel></rss>

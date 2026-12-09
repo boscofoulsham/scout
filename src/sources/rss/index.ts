@@ -1,24 +1,65 @@
-// STUB owned by builder "feeds". RSS 2.0 and Atom.
-import type { RunContext, SourceResult } from "../../types.ts";
+// RSS 2.0 and Atom feeds as a source of roles or organisations.
+import type { RawItem, RunContext, SourceResult } from "../../types.ts";
+import { htmlToText, tidy } from "../../util/text.ts";
+import { organisationFromHeadline } from "./funding.ts";
+import { loadFeed } from "./load.ts";
 
-export interface FeedEntry {
-  id: string;
-  title: string;
-  link: string;
-  summary: string;
-  published?: string;
-  author?: string;
-}
+export { parseFeed, type FeedEntry } from "./parse.ts";
 
-/** Pure: parses RSS 2.0 or Atom XML into entries. Throws only on input that is not XML at all. */
-export function parseFeed(_xml: string): FeedEntry[] {
-  throw new Error("not implemented yet");
+const MAX_COMPANY_CHARS = 80;
+
+/**
+ * Company named in a job-feed title. Three common shapes:
+ * "Company is hiring a Title", "Company: Title" and "Title at Company".
+ */
+export function companyFromRoleTitle(title: string): string | undefined {
+  const t = title.trim();
+  const patterns = [
+    /^(.{1,80}?)\s+is\s+hiring\s+(?:an?\s+|the\s+)?.+$/i,
+    /^([^:]{1,80}):\s+.+$/,
+    /^.+\s+at\s+(.{1,80})$/i,
+  ];
+  for (const re of patterns) {
+    const name = re.exec(t)?.[1]?.trim();
+    if (name && name.length <= MAX_COMPANY_CHARS) return name;
+  }
+  return undefined;
 }
 
 /** Fetches a feed and returns entries published at or after since as RawItems. */
 export async function fetchFeed(
-  _url: string,
-  _opts: { ctx: RunContext; sourceId: string; since: Date; itemKind: "role" | "company"; company?: string },
+  url: string,
+  opts: { ctx: RunContext; sourceId: string; since: Date; itemKind: "role" | "company"; company?: string },
 ): Promise<SourceResult> {
-  throw new Error("not implemented yet");
+  const { entries, warnings } = await loadFeed(url, opts);
+  const fetchedAt = opts.ctx.now().toISOString();
+  const items: RawItem[] = [];
+  for (const entry of entries) {
+    const headline = tidy(htmlToText(entry.title));
+    if (!headline || !entry.link) {
+      warnings.push(`${opts.sourceId}: skipped an entry with no ${headline ? "link" : "title"} (${entry.id})`);
+      continue;
+    }
+    const description = htmlToText(entry.summary);
+    const org =
+      opts.itemKind === "company"
+        ? organisationFromHeadline(headline)
+        : (opts.company ?? companyFromRoleTitle(headline) ?? "unknown");
+    items.push({
+      sourceId: opts.sourceId,
+      sourceType: "rss",
+      externalId: entry.id,
+      url: entry.link,
+      title: opts.itemKind === "company" ? org : headline,
+      company: org,
+      ...(description ? { description } : {}),
+      ...(entry.published ? { postedAt: entry.published } : {}),
+      fetchedAt,
+      extra: {
+        ...(opts.itemKind === "company" ? { headline } : {}),
+        ...(entry.author ? { author: entry.author } : {}),
+      },
+    });
+  }
+  return { items, signals: [], warnings };
 }
