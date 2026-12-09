@@ -192,7 +192,7 @@ scout can serve its state to an agent over MCP. It reads leads and records your 
 node src/cli.ts mcp --pipeline examples/jobs/pipeline.yml --state /tmp/s
 ```
 
-It reuses the quick-start state, then waits silently for a client on stdin (the only output is one line on stderr). To poke at it by hand, the MCP Inspector works: `npx @modelcontextprotocol/inspector node src/cli.ts mcp --pipeline examples/jobs/pipeline.yml --state /tmp/s`.
+It reuses the quick-start state, then waits silently for a client on stdin (the only output is one line on stderr). To poke at it by hand, point the MCP Inspector at the same command (I have not tried this): `npx @modelcontextprotocol/inspector node src/cli.ts mcp --pipeline examples/jobs/pipeline.yml --state /tmp/s`.
 
 Claude Desktop (`claude_desktop_config.json`), with absolute paths:
 
