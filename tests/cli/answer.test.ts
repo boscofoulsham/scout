@@ -126,6 +126,15 @@ describe("scout answer", () => {
     expect(titleOnly.stdout()).toContain("Only the story's title matched");
   });
 
+  it("gives a practical question the practical-or-view message, and documents exit code 2", async () => {
+    const h = harness();
+    expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "When can you start?"])).toBe(1);
+    expect(h.stderr()).toContain("practical question");
+    const help = harness();
+    expect(await help.run(["answer", "--help"])).toBe(0);
+    expect(help.stdout()).toContain("2 means a bad option");
+  });
+
   it("is listed in the help", async () => {
     const h = harness();
     expect(await h.run(["answer", "--help"])).toBe(0);

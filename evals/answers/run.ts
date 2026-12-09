@@ -6,7 +6,7 @@
 //   node evals/answers/run.ts --metric coherence  one gate on the test set as JSON (used by evals/suite.sh)
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { contentWords, draftAnswer, parseStoryBank, selectStories, type Story, wordsMatch } from "../../src/draft/answer.ts";
+import { draftAnswer, parseStoryBank, selectStories, type Story, wordsMatch } from "../../src/draft/answer.ts";
 import { foldForMatch } from "../../src/util/text.ts";
 
 interface Case {
@@ -50,18 +50,19 @@ interface Row {
 
 const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
 
+/** The eval's own list of words that frame a question rather than say what it is about. */
+const QUESTION_FILLER = new Set(
+  "with have that this from your about what when where which while tell describe give example time made make made some more most into over they them their there were been would could should does done".split(" "),
+);
+
 /**
- * Written separately from the drafter's own rule: signs that a sentence points back at an earlier one, so it
- * cannot open a draft. A pronoun anywhere, "this" or "that" ending a clause ("asked me to shorten that.") or
- * after a preposition or verb ("because of that", "fix this"), or an opening that continues ("Also", "Then",
- * "The result").
+ * Written separately from the drafter's own rule, and deliberately strict: signs that a sentence may point back at
+ * an earlier one, so it cannot open a draft. Any pronoun, any "this" or "that" (as in "I took that to finance",
+ * where no list of verbs can be complete), or an opening that continues ("Also", "Then", "The result").
  */
 const POINTS_BACK = [
-  /\b(?:it|its|they|them|their|these|those|he|she|him|his|her)\b/i,
-  /\b(?:this|that)\s*[.,;:!?]/i,
-  /\b(?:of|on|for|with|about|from|to|by|after|before|like|fix|do|did|shorten|change|stop|solve|handle|improve|reduce) (?:this|that)\b/i,
-  /\b(?:why|how|what|whether|because|was|is|were) that\b/i,
-  /^(?:this|that|also|then|so|but|and|the (?:new|same|change|changes|result|results|rest|fix|move))\b/i,
+  /\b(?:it|its|they|them|their|these|those|he|she|him|his|her|this|that)\b/i,
+  /^(?:also|then|so|but|and|the (?:new|same|change|changes|result|results|rest|fix|move))\b/i,
   /\balso\b/i,
 ];
 const pointsBack = (sentence: string) => POINTS_BACK.some((re) => re.test(sentence));
@@ -83,9 +84,12 @@ function tightOk(question: string, bank: string, context: string, maxWords: numb
   const sel = selectStories(parseStoryBank(bank), question, context, { maxWords });
   if (!answer || answer.fallback || !sel) return null;
   const sentences = sel.picks[0]?.story.sentences ?? [];
-  const qWords = [...contentWords(question)];
-  const keys = [...qWords, ...answer.matched.filter((m) => !m.endsWith("(title)")).map(storyWord)];
-  const hasMatch = (text: string) => foldForMatch(text).split(" ").some((w) => keys.some((k) => wordsMatch(k, w)));
+  // Its own matching, not the drafter's: lower-case words compared on their first five letters, against the
+  // question's longer words and the story words the draft says it matched.
+  const stem = (w: string) => (w.length > 5 ? w.slice(0, 5) : w);
+  const tokens = (t: string) => t.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  const keys = new Set([...tokens(question).filter((w) => w.length >= 4 && !QUESTION_FILLER.has(w)), ...answer.matched.filter((m) => !m.endsWith("(title)")).flatMap((m) => tokens(storyWord(m)))].map(stem));
+  const hasMatch = (text: string) => tokens(text).some((w) => keys.has(stem(w)));
   const runs: string[] = [];
   for (let start = 0; start < sentences.length; start++) {
     if (start > 0 && pointsBack(sentences[start] ?? "")) continue;
@@ -207,7 +211,8 @@ if (values.metric) {
     if (!pass) process.exitCode = 1;
   }
 } else {
-  console.log(`scout answer eval, ${values.split} split: ${rows.length} cases (${answerable.length} answerable, ${rows.filter((r) => r.c.lead).length} with a lead, ${rows.filter((r) => r.c.expect === null).length} unrelated)\n`);
+  const unrelated = rows.filter((r) => r.c.expect === null && !r.c.lead).length;
+  console.log(`scout answer eval, ${values.split} split: ${rows.length} cases (${answerable.length} answerable, ${unrelated} with no fitting story, ${rows.filter((r) => r.c.lead).length} with a lead)\n`);
   for (const r of rows) {
     const ok = r.got === r.c.expect && r.coherent && r.traceable && r.verbatim && r.hasMatch !== false && r.withinLimit !== false && r.tight !== false;
     console.log(`${ok ? "ok  " : "MISS"}  [${r.c.bank}${r.c.lead ? "+lead" : ""}] ${r.c.q}  ->  ${r.got ?? "(no draft)"}${ok ? "" : `  (expected ${r.c.expect ?? "no draft"}${r.c.expect && r.candidates.includes(r.c.expect) ? ", listed as an alternative" : ""}${r.coherent ? "" : ", incoherent"}${r.hasMatch === false ? ", draft has no matched word" : ""}${r.withinLimit === false ? ", over the word limit" : ""}${r.tight === false ? ", longer than needed at a tight limit" : ""}${r.result === false ? " (result left out)" : ""}${r.verbatim ? "" : ", not verbatim"})`}`);

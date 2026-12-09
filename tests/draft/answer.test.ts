@@ -251,9 +251,10 @@ I wrote a diff harness that compared every nightly export with the previous one,
     expect(tight?.checks.find((c) => c.id === "word-limit")?.passed).toBe(false);
   });
 
-  it("does not treat a mid-sentence 'that' as leaning on the sentence before", () => {
-    expect(standsAlone("I wrote a harness that compared exports.")).toBe(true);
+  it("treats any 'that' as possibly leaning on the sentence before, since no list of verbs is complete", () => {
+    expect(standsAlone("I wrote a harness that compared exports.")).toBe(false);
     expect(standsAlone("That cut errors by half.")).toBe(false);
+    expect(standsAlone("I wrote a harness to compare exports.")).toBe(true);
   });
 
   it("flags a story picked on its title alone as weak", () => {
@@ -274,12 +275,37 @@ I wrote a diff harness that compared every nightly export with the previous one,
   });
 });
 
+describe("round-10 review fixes", () => {
+  const bank = `## Refunds
+
+Refunds were taking ten days and customers kept chasing us. I mapped every step and found two approvals nobody needed. I took that to our operations lead with the numbers. We rolled that out in March, and refunds now take three days.
+
+## Pop-up shop
+
+I ran a weekend pop-up shop staffed by 12 volunteers. My manager asked me to plan it.
+`;
+
+  it("never opens a draft on 'I took that...' or 'We rolled that out...', at any limit", () => {
+    for (const maxWords of [90, 40, 30, 20]) {
+      const a = draftAnswer(bank, "How have you sped up refunds?", { maxWords, bannedWords: [] });
+      expect(a?.text.startsWith("I took that")).toBe(false);
+      expect(a?.text.startsWith("We rolled that")).toBe(false);
+    }
+  });
+
+  it("does not treat 'manager' as the same word as 'managed'", () => {
+    expect(wordsMatch("managed", "manager")).toBe(false);
+    expect(wordsMatch("managed", "manage")).toBe(true);
+    expect(selectStories(parseStoryBank(bank), "Have you managed volunteers?")?.picks[0]?.story.title).toBe("Pop-up shop");
+  });
+});
+
 describe("round-9 review fixes", () => {
   it("treats 'that' as pointing back when it ends a clause or follows a question word or verb", () => {
     expect(standsAlone("My manager asked me to shorten that.")).toBe(false);
     expect(standsAlone("Finance wanted me to find out why that kept happening.")).toBe(false);
     expect(standsAlone("Because of that, we moved.")).toBe(false);
-    expect(standsAlone("I wrote a harness that compared exports.")).toBe(true);
+    expect(standsAlone("I wrote a harness that compared exports.")).toBe(false);
   });
 
   it("never opens a draft on a sentence that points back with 'that'", () => {

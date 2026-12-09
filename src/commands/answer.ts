@@ -36,7 +36,8 @@ story in the file, so put your strongest one first.
 It is a suggestion. The output names the words that matched, says when only one did (or
 only the story's title), and lists up to two other stories that also matched;
 --story "<title>" drafts from the one you choose. Exit code 0 means a draft was
-printed, 1 means no draft (or a lead was not found).
+printed, 1 means no draft (or a lead was not found), 2 means a bad option (such as an
+unknown --story) or a story bank that cannot be read.
 
 Nothing is invented: every sentence is your own, and the usual copy checks run on the
 result. Nothing is sent.
@@ -110,7 +111,7 @@ export const answerCommand: Command = async (args, ctx) => {
     if (kind === "hard-moment") {
       err(io, "scout answer: that asks about a hard moment (a mistake, a failure, a disagreement or a difficult person), and none of your stories is about one. scout only copies what you wrote, so this one is yours to write. If one of your stories does answer it, name it with --story \"<title>\".");
     } else if (kind === "view") {
-      err(io, "scout answer: that reads as a question about a view, a habit or a plan, not something you did, and no story contains two of its words. scout only copies what you did, so this one is yours to write. If one of your stories does answer it, name it with --story \"<title>\".");
+      err(io, "scout answer: that reads as a practical question, a view, a habit or a plan rather than something you did, and no story contains two of its words. scout only copies what you did, so this one is yours to write. If one of your stories does answer it, name it with --story \"<title>\".");
     } else {
       err(io, "scout answer: no story in your story bank shares a word (or a related word) with that question, so there is nothing honest to draft. If one of your stories does answer it, name it with --story \"<title>\".");
     }

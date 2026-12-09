@@ -147,7 +147,8 @@ const RELATED: readonly (readonly string[])[] = [
 ];
 
 /** Endings that change a word's form but not its topic. Anything else ("flow" in "workflow") is a different word. */
-const ENDINGS = new Set(["", "s", "es", "d", "ed", "ing", "er", "ers", "ment", "ments", "ly", "ion", "ions", "ation", "ations", "e", "ure", "ures"]);
+// "er" and "ers" are left out on purpose: "manager" is a person, "managed" an action.
+const ENDINGS = new Set(["", "s", "es", "d", "ed", "ing", "ment", "ments", "ly", "ion", "ions", "ation", "ations", "e", "ure", "ures"]);
 
 /**
  * Two words match when equal, or when they share a stem and each differs from it only by a known ending:
@@ -276,14 +277,10 @@ const HAS_NUMBER = /\d/;
  * story's earlier sentences. A story's first sentence is always allowed: it is where the user starts.
  */
 const REFERS_BACK = [
-  /\b(?:it|its|this|these|those|they|them|their|he|she|his|her|him)\b/i,
-  // "That" leans back at the start, when it ends a clause ("asked me to shorten that.") or after a preposition
-  // ("because of that"); elsewhere it is usually "a harness that compared...".
-  /^that\b/i,
-  /\bthat\s*[.,;:!?]/i,
-  /\b(?:of|on|for|with|about|from|after|before|like) that\b/i,
-  // ...and after a question word or a verb, where it is a pronoun: "find out why that kept happening".
-  /\b(?:why|how|what|when|where|whether|because|if|is|was|were|do|did|does|fix|fixed|shorten|change|stop|solve|handle|improve|reduce|address|tackle|explain|understand) that\b/i,
+  // "that" counts wherever it is. It is often harmless ("a harness that compared..."), but it can point back after
+  // almost any verb ("I took that to finance", "we rolled that out"), and no list of verbs is ever complete. A
+  // sentence with "that" can still be drafted, just never as the first sentence of a run that starts mid-story.
+  /\b(?:it|its|this|that|these|those|they|them|their|he|she|his|her|him)\b/i,
   /\balso\b/i,
   /^(?:then|after that|afterwards|as a result|so|but|and|still|again|later|meanwhile|next|finally)\b/i,
   /^the (?:new|same|change|changes|result|results|effect|rest|fix|move|outcome|switch)\b/i,
@@ -385,6 +382,19 @@ const MAX_ALTERNATIVES = 2;
 const TITLE_BONUS = 4;
 
 /**
+ * Which of two runs of sentences to draft. A run within the word limit always beats one over it. Among runs that
+ * fit, the higher score wins; among runs that do not, the shorter wins (then the higher score), so a tight limit
+ * is missed by as little as possible.
+ */
+function betterRun(a: { run: string[]; score: number; fits: boolean }, b: { run: string[]; score: number; fits: boolean }): boolean {
+  if (a.fits !== b.fits) return a.fits;
+  if (a.fits) return a.score > b.score;
+  const aWords = countWords(a.run.join(" "));
+  const bWords = countWords(b.run.join(" "));
+  return aWords < bWords || (aWords === bWords && a.score > b.score);
+}
+
+/**
  * Picks the one story that best matches the question, then up to 4 consecutive sentences of it.
  *
  * - The question decides. `context` (a lead's title and description) only re-ranks stories that already
@@ -482,13 +492,8 @@ export function selectStories(
     if (anyMatch && !run.some((_, i) => matches[start + i])) continue;
     // A small pull toward the story's last sentence, which is usually its result.
     const total = run.reduce((sum, text) => sum + sentenceScore(text), 0) + (start + run.length === s.length ? 2 : 0);
-    // A run within the word limit always beats one over it. Among runs that fit, the higher score wins; among
-    // runs that do not, the shortest wins, so a tight limit is missed by as little as possible.
-    const better = best.score < 0
-      || (fits(run) && !best.fits)
-      || (fits(run) && best.fits && total > best.score)
-      || (!fits(run) && !best.fits && (countWords(run.join(" ")) < countWords(best.run.join(" ")) || (countWords(run.join(" ")) === countWords(best.run.join(" ")) && total > best.score)));
-    if (better) best = { run, score: total, fits: fits(run) };
+    const candidate = { run, score: total, fits: fits(run) };
+    if (best.score < 0 || betterRun(candidate, best)) best = candidate;
   }
   if (best.score < 0) {
     // Every matching sentence is more than three sentences after a place a run can start: take the run from the
