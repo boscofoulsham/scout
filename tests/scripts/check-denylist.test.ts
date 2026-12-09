@@ -17,6 +17,11 @@ describe("denylist", () => {
     expect(hits).toEqual([{ file: "a.md", line: 2, entry: 1 }]);
   });
 
+  it("matches whole terms only", () => {
+    expect(scan([{ path: "d.md", text: "sam samplewood and sam sample" }], ["sam sample"])).toHaveLength(1);
+    expect(scan([{ path: "e.md", text: "sam samplewood" }], ["sam sample"])).toHaveLength(0);
+  });
+
   it("matches across folded whitespace", () => {
     expect(scan([{ path: "c.md", text: "Kestrel   Health" }], ["kestrel health"])).toHaveLength(1);
   });

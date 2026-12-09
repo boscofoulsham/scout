@@ -28,15 +28,18 @@ export interface Hit {
   entry: number;
 }
 
+const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Whole-term matching: "sam sample" must not match inside "sam samplewood". */
 export function scan(files: { path: string; text: string }[], terms: string[]): Hit[] {
-  const folded = terms.map(fold);
+  const patterns = terms.map((t) => (t ? new RegExp(`(?<![a-z0-9])${escape(fold(t))}(?![a-z0-9])`) : null));
   const hits: Hit[] = [];
   for (const f of files) {
     const lines = f.text.split("\n");
     lines.forEach((l, i) => {
       const fl = fold(l);
-      folded.forEach((t, k) => {
-        if (t && fl.includes(t)) hits.push({ file: f.path, line: i + 1, entry: k + 1 });
+      patterns.forEach((re, k) => {
+        if (re?.test(fl)) hits.push({ file: f.path, line: i + 1, entry: k + 1 });
       });
     });
   }
