@@ -81,9 +81,24 @@ function overlap(words: Set<string>, text: string): number {
 const HAS_NUMBER = /\d/;
 
 /**
+ * A sentence that leans on an earlier one ("It cut...", "Repricing those accounts...", "The team used it")
+ * reads wrongly once the sentence before it is gone, so it may only follow its own story's earlier sentences.
+ */
+const REFERS_BACK = /\b(?:it|its|this|that|these|those|they|them|their|he|she|his|her)\b/i;
+
+export function standsAlone(sentence: string): boolean {
+  return !REFERS_BACK.test(sentence);
+}
+
+/** The second story must share at least this many content words with the query to be worth a sentence. */
+const SECOND_STORY_MIN_OVERLAP = 2;
+
+/**
  * Picks the 1 or 2 stories whose words best overlap the query, then 2 to 4 of their sentences. The
- * strongest story gives up to 2 sentences (3 if alone), the second gives 1; numbers break ties because
- * a figure is what makes an answer concrete. Returns null when no story shares a word with the query.
+ * strongest story gives a run of up to 3 consecutive sentences that starts with one that stands alone, so
+ * every "it" and "those" still points where the user meant. A second story adds its first stand-alone
+ * sentence, and only when it shares at least two words with the query. Numbers break ties because a figure
+ * is what makes an answer concrete. Returns null when no story shares a word with the query.
  */
 export function selectStories(stories: Story[], query: string): { story: Story; sentences: string[] }[] | null {
   const words = contentWords(query);
@@ -92,20 +107,24 @@ export function selectStories(stories: Story[], query: string): { story: Story; 
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .slice(0, 2);
-  if (ranked.length === 0) return null;
-
-  const pickFrom = (story: Story, count: number): string[] => {
-    const best = story.sentences
-      .map((text, index) => ({ text, index, score: overlap(words, text) * 2 + (HAS_NUMBER.test(text) ? 1 : 0) }))
-      .sort((a, b) => b.score - a.score || a.index - b.index)
-      .slice(0, count)
-      .sort((a, b) => a.index - b.index);
-    return best.map((b) => b.text);
-  };
   const [first, second] = ranked;
   if (!first) return null;
-  const picks = [{ story: first.story, sentences: pickFrom(first.story, second ? 2 : 3) }];
-  if (second) picks.push({ story: second.story, sentences: pickFrom(second.story, 1) });
+
+  const sentenceScore = (text: string) => overlap(words, text) * 2 + (HAS_NUMBER.test(text) ? 1 : 0);
+  const run = (story: Story, length: number): string[] => {
+    const s = story.sentences;
+    let best = { start: 0, score: -1 };
+    for (let start = 0; start < s.length; start++) {
+      if (start > 0 && !standsAlone(s[start] ?? "")) continue;
+      const score = s.slice(start, start + length).reduce((sum, text) => sum + sentenceScore(text), 0);
+      if (score > best.score) best = { start, score };
+    }
+    return s.slice(best.start, best.start + length);
+  };
+
+  const picks = [{ story: first.story, sentences: run(first.story, 3) }];
+  const opener = second && second.score >= SECOND_STORY_MIN_OVERLAP ? second.story.sentences.find(standsAlone) : undefined;
+  if (second && opener) picks.push({ story: second.story, sentences: [opener] });
   return picks;
 }
 

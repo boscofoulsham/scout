@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { draftAnswer, numbersIn, numbersTraceable, parseStoryBank, selectStories } from "../../src/draft/answer.ts";
+import { draftAnswer, numbersIn, numbersTraceable, parseStoryBank, selectStories, standsAlone } from "../../src/draft/answer.ts";
 
 const BANK = `# Intro that belongs to no story
 
@@ -48,6 +49,53 @@ describe("selectStories", () => {
 
   it("returns null when nothing overlaps", () => {
     expect(selectStories(stories, "Why do you like astronomy?")).toBeNull();
+  });
+});
+
+describe("answers read as one coherent story", () => {
+  const example = readFileSync(new URL("../../examples/jobs/story-bank.md", import.meta.url), "utf8");
+  const exampleStories = parseStoryBank(example);
+  const questions = [
+    "How have you used pricing to grow revenue?",
+    "Tell us about a time you reduced costs",
+    "Describe a time you fixed a slow onboarding process",
+    "Give an example of building reporting for leadership",
+    "Tell us about contracts you renegotiated and the revenue impact",
+    "What did the leadership team use every week?",
+  ];
+
+  it("flags sentences that lean on an earlier one", () => {
+    expect(standsAlone("I built the pricing model for the 2025 renewal round.")).toBe(true);
+    expect(standsAlone("It covered 120 customer contracts.")).toBe(false);
+    expect(standsAlone("Repricing those accounts added £210k of annual revenue.")).toBe(false);
+    expect(standsAlone("The leadership team used it in every weekly review for 18 months.")).toBe(false);
+  });
+
+  it.each(questions)("never borrows a sentence that refers back into another story: %s", (q) => {
+    const picks = selectStories(exampleStories, q) ?? [];
+    for (const [i, pick] of picks.entries()) {
+      const all = pick.story.sentences;
+      const at = all.indexOf(pick.sentences[0] ?? "");
+      // Consecutive within the story, so every "it" and "those" still has its antecedent.
+      expect(all.slice(at, at + pick.sentences.length)).toEqual(pick.sentences);
+      if (at > 0 || i > 0) expect(standsAlone(pick.sentences[0] ?? "")).toBe(true);
+    }
+  });
+
+  it("keeps the pricing answer about pricing and keeps the sentence 'those accounts' points at", () => {
+    const a = draftAnswer(example, "How have you used pricing to grow revenue?", OPTS);
+    expect(a?.stories).toEqual(["Pricing model"]);
+    expect(a?.text).toContain("found 14 accounts");
+    expect(a?.text).toContain("£210k");
+    expect(a?.text).not.toContain("leadership team");
+  });
+
+  it("adds a second story only when it shares at least two words with the question", () => {
+    const one = selectStories(exampleStories, "How have you used pricing to grow revenue?");
+    expect(one).toHaveLength(1);
+    const two = selectStories(exampleStories, "Tell us about renegotiated carrier contracts and customer contracts pricing");
+    expect(two?.length).toBe(2);
+    expect(standsAlone(two?.[1]?.sentences[0] ?? "")).toBe(true);
   });
 });
 
