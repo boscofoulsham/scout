@@ -327,3 +327,18 @@ describe("digests", () => {
     expect(() => store().writeDigest(P, digest("../../etc/x"), "x")).toThrow(/not YYYY-MM-DD/);
   });
 });
+
+describe("seen entries that carry their own label", () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "scout-seen-label-"));
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("writes the title and company even before the lead is saved", () => {
+    const s = fileStore(dir, () => new Date("2026-12-09T08:00:00Z"));
+    s.addSeen("jobs", [{ leadId: "ashby:kestrel-health-demo:1", aliases: [], outcome: "surfaced", at: "2026-12-09T08:00:00Z", title: "Product Analyst", company: "Kestrel Health" }]);
+    const md = readFileSync(join(dir, "jobs", "seen.md"), "utf8");
+    expect(md).toContain("surfaced: Product Analyst at Kestrel Health (ashby:kestrel-health-demo:1)");
+  });
+});

@@ -5,23 +5,20 @@ import { makeLead, makePipeline, makeSignal, makeWarmLead } from "../fixtures/dr
 const now = new Date("2026-12-09T07:00:00Z");
 
 describe("draftFor application-note", () => {
-  it("writes a short note that names the role and one reason, and passes every check", () => {
+  it("writes a short note that names the role and one line about you, and passes every check", () => {
     const d = draftFor(makeLead(), makePipeline(), "application-note", now);
     expect(d.kind).toBe("application-note");
     expect(d.createdAt).toBe("2026-12-09T07:00:00.000Z");
     expect(d.text).toBe(
-      "Hi Kestrel Health team, I'd like to be considered for the Product Analyst role. What caught my eye: Health tech product, Remote friendly. Data analyst with three years in health tech and a bias for plain dashboards.\nThanks, Sam",
+      "Hi Kestrel Health team, I'd love to be considered for the Product Analyst role. Data analyst with three years in health tech and a bias for plain dashboards.\nThanks, Sam",
     );
     expect(d.checks.every((c) => c.passed)).toBe(true);
     expect(d.wordCount).toBe(d.text.split(/\s+/).length);
   });
 
-  it("falls back to the rule's own reason when the config gives no description", () => {
-    const pipeline = makePipeline({
-      criteria: { prefer: [{ id: "health", weight: 30, when: { field: "text", any: ["health"] } }] },
-    });
-    const d = draftFor(makeLead(), pipeline, "application-note", now);
-    expect(d.text).toContain('What caught my eye: text mentions "health"');
+  it("keeps the reasons out of application notes (they are in the digest)", () => {
+    const d = draftFor(makeLead(), makePipeline(), "application-note", now);
+    expect(d.text).not.toContain("caught my eye");
   });
 
   it("omits the reason when nothing matched, instead of inventing one", () => {
@@ -145,7 +142,7 @@ describe("no invented facts", () => {
     ]
       .join(" ")
       .toLowerCase();
-    const fixed = new Set("hi team i'd like to be considered for the role what caught my eye".split(" "));
+    const fixed = new Set("hi team i'd like love to be considered for the role what caught my eye".split(" "));
     const words = draftFor(lead, pipeline, "application-note", now)
       .text.toLowerCase()
       .replace(/[^a-z' \n]/g, " ")

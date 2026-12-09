@@ -397,7 +397,14 @@ async function runSteps(
   // 12. Save. The seen list goes first: if a later save fails, nothing is surfaced twice.
   store.addSeen(
     name,
-    fresh.map((l) => ({ leadId: l.id, aliases: leadAliases(l).filter((a) => a !== l.id), ...seenOutcome(l.score), at: nowIso })),
+    fresh.map((l) => ({
+      leadId: l.id,
+      aliases: leadAliases(l).filter((a) => a !== l.id),
+      ...seenOutcome(l.score),
+      at: nowIso,
+      title: l.title,
+      company: l.company,
+    })),
   );
   store.saveWatchlist(name, companies);
   store.saveLeads(name, [...leads].sort((a, b) => a.id.localeCompare(b.id)));

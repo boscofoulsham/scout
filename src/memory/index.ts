@@ -190,6 +190,7 @@ function sameThing(a: SeenEntry, b: SeenEntry): boolean {
 /** Title and company for a seen line: from the lead when saved, else recovered from the fuzzy alias. */
 function labelFor(entry: SeenEntry, lead: Lead | undefined): { title: string; company: string } | undefined {
   if (lead) return { title: lead.title, company: lead.company };
+  if (entry.title && entry.company) return { title: entry.title, company: entry.company };
   for (const key of [entry.leadId, ...entry.aliases]) {
     const m = /^fuzzy:(.+)\|(.+)$/.exec(key);
     if (m?.[1] && m[2]) return { title: m[2], company: m[1] };

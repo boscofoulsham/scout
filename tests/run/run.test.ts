@@ -143,7 +143,7 @@ describe("runPipelineWith: dedupe, seen list and closures", () => {
     const h = harness({ sources: [ASHBY] });
     const first = await h.run({ at: T0, fetch: { "kestrel-ashby": { items: [posting("4411")] } } });
     expect(first.newLeadIds).toHaveLength(1);
-    expect(h.store.loadSeen(h.name)).toEqual([
+    expect(h.store.loadSeen(h.name)).toMatchObject([
       { leadId: "ashby:kestrel-health-demo:4411", aliases: [expect.stringMatching(/^url:/)], outcome: "surfaced", at: T0 },
     ]);
 

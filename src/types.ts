@@ -226,6 +226,9 @@ export interface SeenEntry {
   outcome: "surfaced" | "approved" | "applied" | "rejected" | "near-miss" | "logged";
   reason?: string;
   at: string;
+  /** Shown in seen.md; optional so hand-written and older entries still load. */
+  title?: string;
+  company?: string;
 }
 
 export interface RunRecord {

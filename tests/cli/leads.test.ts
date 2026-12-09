@@ -20,7 +20,7 @@ describe("scout approve", () => {
     expect(updated?.stage).toBe("approved");
     expect(updated?.stageHistory.at(-1)).toEqual({ stage: "approved", at: NOW.toISOString() });
     expect(store.leads[1]?.stage).toBe("found");
-    expect(store.seen).toEqual([{ leadId: updated?.id, aliases: ["fuzzy:kestrel health|product analyst"], outcome: "approved", at: NOW.toISOString() }]);
+    expect(store.seen).toMatchObject([{ leadId: updated?.id, aliases: ["fuzzy:kestrel health|product analyst"], outcome: "approved", at: NOW.toISOString() }]);
     expect(h.stdout()).toContain("Kestrel Health: Product Analyst is now approved");
   });
 

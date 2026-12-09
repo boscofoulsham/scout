@@ -168,15 +168,11 @@ function outreachText(lead: Lead, pipeline: Pipeline, now: Date): string {
 
 function applicationText(lead: Lead, pipeline: Pipeline): string {
   const title = plain(lead.title);
-  const ask = title ? `I'd like to be considered for the ${title} role.` : "I'd like to be considered for this role.";
+  // Short on purpose: the ask, one line about you, your name. Why it fits is in the digest, not the note.
+  const ask = title ? `I'd love to be considered for the ${title} role.` : "I'd love to be considered for this role.";
   const sign = signOff(pipeline);
   const profile = sentence(firstSentence(pipeline.profile.summary));
-  const reason = reasonLine(lead, pipeline);
-  return fitParts(
-    (withProfile, withReason) =>
-      withSignOff(join([`Hi ${addressee(lead)},`, ask, withReason ? reason : "", withProfile ? profile : ""]), sign),
-    pipeline.drafts.max_words,
-  );
+  return fitParts((withProfile) => withSignOff(join([`Hi ${addressee(lead)},`, ask, withProfile ? profile : ""]), sign), pipeline.drafts.max_words);
 }
 
 /** Fills {name}, {company}, {title}, {reason}, {sign_off}, {profile}, {round} in one pass, so a value is never expanded twice. */

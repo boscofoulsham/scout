@@ -157,7 +157,7 @@ describe("findLead", () => {
 
 describe("seenFromDecision", () => {
   it("builds an entry with a fuzzy alias and the reason", () => {
-    expect(seenFromDecision(makeLead(), "rejected", "too junior", "2026-12-09T10:00:00.000Z")).toEqual({
+    expect(seenFromDecision(makeLead(), "rejected", "too junior", "2026-12-09T10:00:00.000Z")).toMatchObject({
       leadId: "ashby:kestrel-health-demo:4411",
       aliases: ["fuzzy:kestrel health|product analyst"],
       outcome: "rejected",

@@ -101,7 +101,7 @@ function only(matches: Lead[], query: string): Lead {
 
 /** A seen-list entry for a decision on a lead; the fuzzy alias lets hand-written lines match it later. */
 export function seenFromDecision(lead: Lead, outcome: SeenEntry["outcome"], reason: string | undefined, at: string): SeenEntry {
-  const entry: SeenEntry = { leadId: lead.id, aliases: [fuzzyKeyForLead(lead)], outcome, at };
+  const entry: SeenEntry = { leadId: lead.id, aliases: [fuzzyKeyForLead(lead)], outcome, at, title: lead.title, company: lead.company };
   if (reason) entry.reason = reason;
   return entry;
 }
