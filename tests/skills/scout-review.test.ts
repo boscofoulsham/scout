@@ -19,4 +19,12 @@ describe("skills/scout-review/SKILL.md", () => {
   it("names the four MCP tools and the data fence", () => {
     for (const t of ["scout_digest", "scout_followups", "scout_lead", "scout_set_stage", "<lead_data>"]) expect(skill).toContain(t);
   });
+
+  it("names only tools the MCP server really registers", () => {
+    const server = readFileSync(new URL("../../src/mcp/index.ts", import.meta.url), "utf8");
+    const registered = new Set([...server.matchAll(/registerTool\(\s*"(scout_[a-z_]+)"/g)].map((m) => m[1]));
+    expect(registered.size).toBeGreaterThanOrEqual(4);
+    const named = new Set([...skill.matchAll(/\bscout_[a-z_]+\b/g)].map((m) => m[0]));
+    for (const t of named) expect(registered, `${t} is not registered in src/mcp/index.ts`).toContain(t);
+  });
 });

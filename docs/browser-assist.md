@@ -16,14 +16,14 @@ Do not pass the whole lead description as instructions. Pass it only if the agen
 ## Steps
 
 1. Run `scout digest` or the `scout-review` skill and approve the lead yourself. Decide you want to apply before any agent touches a form.
-2. Open the lead with `scout lead` (or `scout_lead`) and copy the apply URL and the approved draft into your task prompt.
+2. Copy the lead's apply link and id from its digest entry (or call `scout_lead` over MCP), and put the link and the approved draft into your task prompt.
 3. Start the agent on a fresh browser profile, or a tab with no other sessions you care about. Sign in yourself if the site needs it.
 4. Tell the agent to open the URL and list the form fields it can see, without typing yet.
 5. Review the list. Remove any field you do not want filled (diversity questions, salary expectations, referral fields).
 6. Let the agent fill the fields one at a time from your fixed details and the approved draft. Upload the CV from the path you gave.
 7. Ask it to stop at the review step and report what it entered in each field.
 8. Read every field in the page yourself. Edit anything wrong.
-9. Press submit yourself. Then record it with `scout stage <lead> applied` so follow-ups start counting.
+9. Press submit yourself. Then record it with `scout stage <lead-id> applied --pipeline <file>` so follow-ups start counting.
 
 ## Safety
 

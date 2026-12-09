@@ -1,0 +1,8 @@
+{
+  "_note": "Gates for scout answer on the held-out test split (test.json), written before the first run and not changed after it. dev.json is the only set looked at while tuning.",
+  "story_accuracy": { "min": 0.85, "about": "answerable questions whose first story is the one a person would pick" },
+  "abstain_accuracy": { "min": 0.9, "about": "unrelated questions that correctly get no draft" },
+  "coherence": { "min": 1, "about": "drafts where every sentence follows the ones it leans on, within one story" },
+  "numbers_traceable": { "min": 1, "about": "drafts whose every figure appears in the story bank" },
+  "lead_keeps_question": { "min": 1, "about": "with a distracting lead attached, the question still picks the story" }
+}

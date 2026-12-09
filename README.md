@@ -267,7 +267,7 @@ Every result that carries lead text puts it inside one `<lead_data id="...">` bl
 
 Optional, and none of them change what scout does by default.
 
-- **Story bank.** Point a pipeline at a markdown file of achievements with `story_bank:` and run `scout answer --pipeline examples/jobs/pipeline.yml --question "..."`. It copies the best-matching sentences from your own stories and checks that every number in the draft appears in the file. Example: [`examples/jobs/story-bank.md`](examples/jobs/story-bank.md).
+- **Story bank.** Point a pipeline at a markdown file of achievements (one `## heading` per story) with `story_bank:` and run `scout answer --pipeline examples/jobs/pipeline.yml --question "..."`. It copies 1 to 4 consecutive sentences from the story that best matches the question, so every claim and figure is one you wrote; it never rewrites or adds. Matching is on shared words plus short lists of related words, not meaning: a question that shares nothing with any story gets no draft, and a general one ("your biggest achievement") gets the first story in the file. Its accuracy is measured in [`evals/answers`](evals/answers). Example: [`examples/jobs/story-bank.md`](examples/jobs/story-bank.md).
 - **Browser assist.** [`docs/browser-assist.md`](docs/browser-assist.md) describes how to pre-fill an application form with a browser agent from a lead and its drafts, with you pressing submit.
 - **Review skill.** [`skills/scout-review`](skills/scout-review/README.md) is a Claude Agent Skill that walks your digest and follow-ups one lead at a time over MCP and records a decision only when you say so.
 

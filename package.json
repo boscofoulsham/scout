@@ -23,7 +23,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && npm test",
-    "eval": "node evals/run.ts --split test"
+    "eval": "node evals/run.ts --split test",
+    "eval:answers": "node evals/answers/run.ts --split test"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

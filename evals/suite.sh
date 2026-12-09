@@ -3,6 +3,7 @@
 #   metric:<name>    one gated metric from the labelled test split (evals/run.ts, evals/thresholds.json)
 #   floor:<name>     one metric against its regression floor (evals/floors.json)
 #   demo:<pipeline>  a full replayed run of an example pipeline, printing its digest
+#   answers:<name>   one gate of the scout answer eval on its held-out split (evals/answers)
 set -eu
 cd "$(dirname "$0")/.."
 case "$MARKSCHEME_INPUT" in
@@ -11,6 +12,9 @@ case "$MARKSCHEME_INPUT" in
     ;;
   floor:*)
     exec node evals/run.ts --split test --floor "${MARKSCHEME_INPUT#floor:}"
+    ;;
+  answers:*)
+    exec node evals/answers/run.ts --split test --metric "${MARKSCHEME_INPUT#answers:}"
     ;;
   demo:*)
     name="${MARKSCHEME_INPUT#demo:}"

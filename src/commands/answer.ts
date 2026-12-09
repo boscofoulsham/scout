@@ -3,7 +3,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { ConfigError } from "../config/load.ts";
-import { draftAnswer } from "../draft/answer.ts";
+import { draftAnswer, parseStoryBank } from "../draft/answer.ts";
 import { findLead } from "../pipeline/index.ts";
 import type { Lead } from "../types.ts";
 import { singleLine, stripControls } from "../util/text.ts";
@@ -12,14 +12,24 @@ import { COMMON_OPTIONS, EXIT_FAIL, EXIT_OK, UsageError, err, openSession, out, 
 export const ANSWER_HELP = `Usage: scout answer --pipeline <file> --question "..." [options]
 
 Draft an answer to an application question from the story bank named by the pipeline's
-story_bank key. The draft is 2 to 4 sentences copied from the 1 or 2 stories that best match
-the question. Every number must appear in the story bank, and the usual copy checks run.
-Nothing is invented and nothing is sent.
+story_bank key (a markdown file with one "## heading" per story). The draft is 1 to 4
+sentences copied, in order, from the 1 or 2 stories that best match the question.
+
+Matching is on shared words, plus short lists of related words (cost and saving, data and
+model, teams and handoffs). It is not a reading of meaning. A question that shares nothing
+with any story gets no draft. A general question such as "your biggest achievement" uses
+the story that best fits --lead, or else the first story in the file, so put your strongest
+one first.
+
+Nothing is invented: every sentence is your own, and the usual copy checks run on the
+result. Nothing is sent.
 
 Options:
   --pipeline <file>   The pipeline (required)
   --question <text>   The application question (required)
-  --lead <id>         A lead whose title and description help pick the stories
+  --lead <id>         A lead whose title and description break ties between stories that
+                      match the question, or pick one for a general question. It never
+                      overrides the question's own words.
   --state <dir>       State folder (default .scout), used to find the lead
   --help              Show this help
 `;
@@ -54,7 +64,11 @@ export const answerCommand: Command = async (args, ctx) => {
     throw new ConfigError(`cannot read story bank ${pipeline.story_bank}`);
   }
 
-  let query = question;
+  if (parseStoryBank(bank).length === 0) {
+    throw new ConfigError(`story bank ${pipeline.story_bank} has no stories. Start each story with a "## heading" line and put its sentences under it.`);
+  }
+
+  let context = "";
   if (values.lead) {
     let lead: Lead;
     try {
@@ -63,18 +77,20 @@ export const answerCommand: Command = async (args, ctx) => {
       err(io, `scout: ${singleLine((e as Error).message)}`);
       return EXIT_FAIL;
     }
-    query = `${question} ${lead.title} ${lead.description}`;
+    context = `${lead.title} ${lead.description}`;
     out(io, `Lead: ${singleLine(lead.company)}: ${singleLine(lead.title)} (${singleLine(lead.id)})`);
   }
-  const answer = draftAnswer(bank, query, { maxWords: pipeline.drafts.max_words, bannedWords: pipeline.drafts.banned_words });
+  const answer = draftAnswer(bank, question, { maxWords: pipeline.drafts.max_words, bannedWords: pipeline.drafts.banned_words }, context);
   if (!answer) {
-    err(io, "scout answer: no story in your story bank shares a word with that question, so there is nothing honest to draft.");
+    err(io, "scout answer: no story in your story bank shares a word (or a related word) with that question, so there is nothing honest to draft. Rephrase it with words your stories use, or add a story.");
     return EXIT_FAIL;
   }
   out(io, "Draft:");
   for (const line of stripControls(answer.text).split("\n")) out(io, `  | ${line}`);
   out(io);
   out(io, `Stories used: ${answer.stories.join("; ")}`);
+  if (answer.fallback === "lead") out(io, "The question is a general one with no words to match, so this is the story that best fits the lead.");
+  if (answer.fallback === "first-story") out(io, "The question is a general one with no words to match, so this is the first story in your bank.");
   out(io, "Checks:");
   for (const c of answer.checks) out(io, `  ${c.passed ? "pass" : "FAIL"}  ${c.id}: ${c.detail}`);
   out(io);

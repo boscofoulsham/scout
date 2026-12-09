@@ -145,6 +145,46 @@ cases:
         value: '"pass":true'
       - type: exit-code
         value: 0
+  - id: answers-story-accuracy
+    input: answers:story_accuracy
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: answers-abstain-accuracy
+    input: answers:abstain_accuracy
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: answers-coherence
+    input: answers:coherence
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: answers-numbers-traceable
+    input: answers:numbers_traceable
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: answers-lead-keeps-question
+    input: answers:lead_keeps_question
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
   - id: demo-jobs
     input: demo:jobs
     assert:

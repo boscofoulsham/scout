@@ -14,7 +14,7 @@ describe("scout answer", () => {
     expect(h.stdout()).toContain("Nothing was sent.");
   });
 
-  it("uses the lead's title and description to pick stories", async () => {
+  it("uses the lead to pick a story for a general question, and says so", async () => {
     const h = harness();
     const store = memoryStore(tempDir(), {
       leads: [lead({ title: "Pricing Analyst", description: "Own the pricing model and revenue." })],
@@ -24,6 +24,27 @@ describe("scout answer", () => {
     expect(h.stdout()).toContain("Lead: Kestrel Health: Pricing Analyst");
     expect(h.stdout()).toContain("Stories used: Pricing model");
     expect(h.stdout()).toContain("£210k");
+    expect(h.stdout()).toContain("best fits the lead");
+  });
+
+  it("keeps answering the question when the lead points elsewhere", async () => {
+    const h = harness();
+    const store = memoryStore(tempDir(), {
+      leads: [lead({ title: "Pricing Analyst", description: "Own the pricing model, reporting and revenue." })],
+    });
+    expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "How have you saved money on carrier contracts?", "--lead", "ashby:kestrel"], { fileStore: () => store })).toBe(0);
+    expect(h.stdout()).toContain("Stories used: Supplier review");
+  });
+
+  it("explains a story bank with no ## headings instead of claiming nothing matched", async () => {
+    const h = harness();
+    const dir = tempDir();
+    const { writeFileSync, readFileSync } = await import("node:fs");
+    writeFileSync(`${dir}/flat.md`, "I saved £86k on carrier contracts.\n");
+    writeFileSync(`${dir}/p.yml`, readFileSync(WITH_BANK, "utf8").replace("story-bank.md", "flat.md"));
+    expect(await h.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "carrier contracts"])).toBe(2);
+    expect(h.stderr()).toContain("has no stories");
+    expect(h.stderr()).toContain("## heading");
   });
 
   it("fails when the lead is unknown", async () => {

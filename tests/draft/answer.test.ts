@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { draftAnswer, numbersIn, numbersTraceable, parseStoryBank, selectStories, standsAlone } from "../../src/draft/answer.ts";
+import { draftAnswer, numbersIn, numbersTraceable, parseStoryBank, selectStories, standsAlone, wordsMatch } from "../../src/draft/answer.ts";
 
 const BANK = `# Intro that belongs to no story
 
@@ -37,18 +37,59 @@ describe("selectStories", () => {
   const stories = parseStoryBank(BANK);
 
   it("picks the story whose words overlap the question most", () => {
-    const picks = selectStories(stories, "Tell us about a time you improved revenue with pricing");
+    const picks = selectStories(stories, "Tell us about a time you improved revenue with pricing")?.picks;
     expect(picks?.[0]?.story.title).toBe("Pricing model");
   });
 
-  it("uses lead text appended to the question and at most two stories", () => {
-    const picks = selectStories(stories, "Describe a result. Reporting pack carrier contracts");
+  it("uses at most two stories, the second only when it matches well", () => {
+    const picks = selectStories(stories, "Describe a result. Reporting pack carrier contracts renegotiated")?.picks;
     expect(picks?.map((p) => p.story.title)).toEqual(["Reporting pack", "Supplier review"]);
     expect(picks?.[1]?.sentences).toHaveLength(1);
   });
 
+  it("lets a lead break ties but never replace the question", () => {
+    const question = "How have you saved money?";
+    const lead = "Pricing analyst. Reporting pack, weekly reporting, pricing and revenue for 40 staff.";
+    expect(selectStories(stories, question, lead)?.picks[0]?.story.title).toBe("Supplier review");
+    expect(selectStories(stories, "Why astronomy?", lead)).toBeNull();
+  });
+
+  it("answers a general question from the first story and says so", () => {
+    const s = selectStories(stories, "What is your biggest achievement?");
+    expect(s?.fallback).toBe("first-story");
+    expect(s?.picks[0]?.story.title).toBe("Reporting pack");
+    expect(selectStories(stories, "What is your notice period?")).toBeNull();
+  });
+
+  it("does not answer from a single coincidental short word", () => {
+    const bank = parseStoryBank("## Events\n\nI booked 3,000 badge scans at 5 trade shows.\n");
+    expect(selectStories(bank, "What is your favourite book?")).toBeNull();
+    expect(selectStories(bank, "Have you run a conference or event?")?.picks[0]?.story.title).toBe("Events");
+  });
+
   it("returns null when nothing overlaps", () => {
     expect(selectStories(stories, "Why do you like astronomy?")).toBeNull();
+  });
+});
+
+describe("wordsMatch", () => {
+  it("matches endings but not a short word inside a longer one", () => {
+    expect(wordsMatch("process", "processes")).toBe(true);
+    expect(wordsMatch("improve", "improvement")).toBe(true);
+    expect(wordsMatch("save", "saved")).toBe(true);
+    expect(wordsMatch("team", "teams")).toBe(true);
+    expect(wordsMatch("work", "workflow")).toBe(false);
+    expect(wordsMatch("book", "bookings")).toBe(false);
+    expect(wordsMatch("data", "date")).toBe(false);
+  });
+});
+
+describe("parseStoryBank list items", () => {
+  it("reads numbered lists as sentences without their numbers", () => {
+    const [story] = parseStoryBank("## Hiring\n\n1. Ran 40 interviews for the engineering team.\n2) Built a scorecard.\n");
+    expect(story?.sentences).toEqual(["Ran 40 interviews for the engineering team.", "Built a scorecard."]);
+    const a = draftAnswer("## Hiring\n\n1. Ran 40 interviews for the engineering team.\n2. Built a scorecard.\n", "How many interviews did you run?", OPTS);
+    expect(a?.text).toBe("Ran 40 interviews for the engineering team. Built a scorecard.");
   });
 });
 
@@ -69,10 +110,12 @@ describe("answers read as one coherent story", () => {
     expect(standsAlone("It covered 120 customer contracts.")).toBe(false);
     expect(standsAlone("Repricing those accounts added £210k of annual revenue.")).toBe(false);
     expect(standsAlone("The leadership team used it in every weekly review for 18 months.")).toBe(false);
+    expect(standsAlone("The new process cut picking errors by 40%.")).toBe(false);
+    expect(standsAlone("Errors in returns also fell.")).toBe(false);
   });
 
   it.each(questions)("never borrows a sentence that refers back into another story: %s", (q) => {
-    const picks = selectStories(exampleStories, q) ?? [];
+    const picks = selectStories(exampleStories, q)?.picks ?? [];
     for (const [i, pick] of picks.entries()) {
       const all = pick.story.sentences;
       const at = all.indexOf(pick.sentences[0] ?? "");
@@ -90,10 +133,10 @@ describe("answers read as one coherent story", () => {
     expect(a?.text).not.toContain("leadership team");
   });
 
-  it("adds a second story only when it shares at least two words with the question", () => {
-    const one = selectStories(exampleStories, "How have you used pricing to grow revenue?");
+  it("adds a second story only when it matches the question well", () => {
+    const one = selectStories(exampleStories, "How have you used pricing to grow revenue?")?.picks;
     expect(one).toHaveLength(1);
-    const two = selectStories(exampleStories, "Tell us about renegotiated carrier contracts and customer contracts pricing");
+    const two = selectStories(exampleStories, "Tell us about renegotiated carrier contracts and customer contracts pricing")?.picks;
     expect(two?.length).toBe(2);
     expect(standsAlone(two?.[1]?.sentences[0] ?? "")).toBe(true);
   });

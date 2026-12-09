@@ -1,0 +1,91 @@
+// Eval for `scout answer`: does the question pick the story a person would, does an unrelated question get
+// no draft, and does every draft read in order with every figure traceable? Deterministic, no API key.
+//
+//   node evals/answers/run.ts                     report every held-out test case and every gate
+//   node evals/answers/run.ts --split dev         the dev set, the only one looked at while tuning
+//   node evals/answers/run.ts --metric coherence  one gate on the test set as JSON (used by evals/suite.sh)
+import { readFileSync } from "node:fs";
+import { parseArgs } from "node:util";
+import { draftAnswer, parseStoryBank, selectStories, standsAlone } from "../../src/draft/answer.ts";
+
+interface Case {
+  bank: string;
+  q: string;
+  expect: string | null;
+  context?: string;
+  lead?: boolean;
+}
+interface Gate {
+  min: number;
+  about: string;
+}
+
+const { values } = parseArgs({ options: { metric: { type: "string" }, split: { type: "string", default: "test" } } });
+if (values.split !== "dev" && values.split !== "test") throw new Error("--split is dev or test");
+const here = (p: string) => new URL(p, import.meta.url);
+const spec = JSON.parse(readFileSync(here(`${values.split}.json`), "utf8")) as { banks: Record<string, string>; cases: Case[] };
+const gates = JSON.parse(readFileSync(here("thresholds.json"), "utf8")) as Record<string, Gate | string>;
+const banks = Object.fromEntries(Object.entries(spec.banks).map(([k, p]) => [k, readFileSync(here(p), "utf8")]));
+const OPTS = { maxWords: 120, bannedWords: [] };
+
+interface Row {
+  c: Case;
+  got: string | null;
+  coherent: boolean;
+  traceable: boolean;
+}
+
+const rows: Row[] = spec.cases.map((c) => {
+  const bank = banks[c.bank] ?? "";
+  const selection = selectStories(parseStoryBank(bank), c.q, c.context ?? "");
+  const answer = draftAnswer(bank, c.q, OPTS, c.context ?? "");
+  let coherent = true;
+  for (const [i, pick] of (selection?.picks ?? []).entries()) {
+    const all = pick.story.sentences;
+    const at = all.indexOf(pick.sentences[0] ?? "");
+    if (at < 0 || all.slice(at, at + pick.sentences.length).join("\n") !== pick.sentences.join("\n")) coherent = false;
+    if ((at > 0 || i > 0) && !standsAlone(pick.sentences[0] ?? "")) coherent = false;
+  }
+  const traceable = answer ? answer.checks.find((k) => k.id === "numbers-traceable")?.passed === true : true;
+  return { c, got: answer?.stories[0] ?? null, coherent, traceable };
+});
+
+const ratio = (xs: Row[], ok: (r: Row) => boolean) => (xs.length ? Math.round((xs.filter(ok).length / xs.length) * 1000) / 1000 : 1);
+const answerable = rows.filter((r) => r.c.expect !== null && !r.c.lead);
+const drafted = rows.filter((r) => r.got !== null);
+const metrics: Record<string, number> = {
+  story_accuracy: ratio(answerable, (r) => r.got === r.c.expect),
+  abstain_accuracy: ratio(rows.filter((r) => r.c.expect === null), (r) => r.got === null),
+  coherence: ratio(drafted, (r) => r.coherent),
+  numbers_traceable: ratio(drafted, (r) => r.traceable),
+  lead_keeps_question: ratio(rows.filter((r) => r.c.lead), (r) => r.got === r.c.expect),
+};
+
+if (values.metric) {
+  const gate = gates[values.metric];
+  const value = metrics[values.metric];
+  if (typeof gate !== "object" || value === undefined) {
+    console.error(`unknown metric: ${values.metric}`);
+    process.exitCode = 2;
+  } else {
+    const pass = value >= gate.min;
+    console.log(JSON.stringify({ metric: values.metric, kind: "gate", value, min: gate.min, pass }));
+    if (!pass) process.exitCode = 1;
+  }
+} else {
+  console.log(`scout answer eval, ${values.split} split: ${rows.length} cases (${answerable.length} answerable, ${rows.filter((r) => r.c.lead).length} with a lead, ${rows.filter((r) => r.c.expect === null).length} unrelated)\n`);
+  for (const r of rows) {
+    const ok = r.got === r.c.expect && r.coherent && r.traceable;
+    console.log(`${ok ? "ok  " : "MISS"}  [${r.c.bank}${r.c.lead ? "+lead" : ""}] ${r.c.q}  ->  ${r.got ?? "(no draft)"}${ok ? "" : `  (expected ${r.c.expect ?? "no draft"})`}`);
+  }
+  console.log("");
+  let failed = false;
+  for (const [name, gate] of Object.entries(gates)) {
+    if (typeof gate !== "object") continue;
+    const value = metrics[name] ?? 0;
+    const pass = value >= gate.min;
+    failed ||= !pass;
+    console.log(`${pass ? "PASS" : "FAIL"}  ${name.padEnd(20)} ${String(value).padStart(6)}  (gate >= ${gate.min})  ${gate.about}`);
+  }
+  if (failed) process.exitCode = 1;
+}
