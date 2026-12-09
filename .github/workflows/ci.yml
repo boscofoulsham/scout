@@ -50,6 +50,22 @@ jobs:
             node src/cli.ts run "examples/$p/pipeline.yml" --replay --state "$RUNNER_TEMP/state" --now 2026-12-09T07:00:00Z
           done
 
+  action:
+    name: GitHub Action (runs action.yml on a real runner)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Run the example pipeline through the composite action
+        uses: ./
+        with:
+          pipelines: examples/jobs/pipeline.yml
+          state: .scout-action-state
+          args: --replay --now 2026-12-09T07:00:00Z --no-notify
+      - name: The action wrote a digest with fits in it
+        run: grep -q "## New fits" .scout-action-state/jobs/digests/2026-12-09.md
+
   style:
     name: No em dashes
     runs-on: ubuntu-latest
