@@ -62,7 +62,9 @@ export function defaultDeps(): CliDeps {
     now: () => new Date(),
     loadPipeline,
     fileStore,
-    liveHttp,
+    // Intranet careers pages or a feed on your own network need SCOUT_ALLOW_PRIVATE_NETWORK=1;
+    // by default scout refuses private, loopback and link-local addresses, redirects included.
+    liveHttp: (opts = {}) => liveHttp({ allowPrivate: process.env.SCOUT_ALLOW_PRIVATE_NETWORK === "1", ...opts }),
     replayHttp,
     recordingHttp,
     modelFromEnv,
