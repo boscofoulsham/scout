@@ -1,0 +1,12 @@
+{
+  "fit_precision": { "min": 0.8 },
+  "fit_recall": { "min": 0.7 },
+  "label_accuracy": { "min": 0.7 },
+  "extraction_accuracy": { "min": 0.85 },
+  "dedupe_precision": { "min": 0.95 },
+  "dedupe_recall": { "min": 0.85 },
+  "copy_check_pass_rate": { "min": 0.95 },
+  "lookback_correctness": { "min": 1 },
+  "closed_role_detection": { "min": 1 },
+  "closed_role_false_closures": { "max": 0 }
+}

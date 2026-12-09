@@ -1,0 +1,126 @@
+# scout's own eval suite, run by markscheme in CI (.github/workflows/eval.yml).
+# Every case is deterministic and needs no API key. Gates are in evals/thresholds.json.
+version: 1
+name: scout
+threshold: 1
+run:
+  command: sh suite.sh
+  timeout_ms: 120000
+
+cases:
+  - id: fit-precision
+    input: metric:fit_precision
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: fit-recall
+    input: metric:fit_recall
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: label-accuracy
+    input: metric:label_accuracy
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: extraction-accuracy
+    input: metric:extraction_accuracy
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: dedupe-precision
+    input: metric:dedupe_precision
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: dedupe-recall
+    input: metric:dedupe_recall
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: copy-check-pass-rate
+    input: metric:copy_check_pass_rate
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: lookback-correctness
+    input: metric:lookback_correctness
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: closed-role-detection
+    input: metric:closed_role_detection
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: closed-role-false-closures
+    input: metric:closed_role_false_closures
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: demo-jobs
+    input: demo:jobs
+    assert:
+      - type: contains
+        value: "## New fits"
+      - type: not-regex
+        value: /\u2014/
+      - type: exit-code
+        value: 0
+  - id: demo-sales-prospects
+    input: demo:sales-prospects
+    assert:
+      - type: contains
+        value: "# sales-prospects"
+      - type: not-regex
+        value: /\u2014/
+      - type: exit-code
+        value: 0
+  - id: demo-fundraising
+    input: demo:fundraising
+    assert:
+      - type: contains
+        value: "# fundraising"
+      - type: not-regex
+        value: /\u2014/
+      - type: exit-code
+        value: 0
+  - id: demo-partnerships
+    input: demo:partnerships
+    assert:
+      - type: contains
+        value: "# partnerships"
+      - type: not-regex
+        value: /\u2014/
+      - type: exit-code
+        value: 0

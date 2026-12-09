@@ -1,0 +1,22 @@
+#!/bin/sh
+# Dispatcher for evals/markscheme.yml. markscheme passes each case's input in MARKSCHEME_INPUT:
+#   metric:<name>    one gated metric from the labelled test split (evals/run.ts)
+#   demo:<pipeline>  a full replayed run of an example pipeline, printing its digest
+set -eu
+cd "$(dirname "$0")/.."
+case "$MARKSCHEME_INPUT" in
+  metric:*)
+    exec node evals/run.ts --split test --metric "${MARKSCHEME_INPUT#metric:}"
+    ;;
+  demo:*)
+    name="${MARKSCHEME_INPUT#demo:}"
+    state="$(mktemp -d)"
+    node src/cli.ts run "examples/$name/pipeline.yml" --replay --state "$state" --now 2026-12-09T07:00:00Z --no-notify >/dev/null
+    cat "$state/$name/digests/"*.md
+    rm -rf "$state"
+    ;;
+  *)
+    echo "unknown input: $MARKSCHEME_INPUT" >&2
+    exit 2
+    ;;
+esac

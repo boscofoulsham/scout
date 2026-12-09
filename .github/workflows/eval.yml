@@ -1,0 +1,32 @@
+name: Eval
+
+# Runs scout's own eval suite (evals/markscheme.yml) with markscheme and publishes the score badge.
+# Deterministic: no API key needed.
+on:
+  push:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.x"
+          cache: npm
+      - run: npm ci
+      - name: Full eval report
+        run: node evals/run.ts --split test
+      - uses: boscofoulsham/markscheme@v1
+        with:
+          working-directory: evals
+          config: markscheme.yml
+          publish-badge: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          artifact-name: scout-eval
