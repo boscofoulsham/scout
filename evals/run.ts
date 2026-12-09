@@ -2,13 +2,17 @@
 // scout's own eval suite. Runs the real extraction, scoring, dedupe and drafting code over the
 // labelled fictional dataset in evals/data, plus the multi-run scenarios in evals/scenarios.
 //
-//   node evals/run.ts --split test            human-readable report, exit 1 if any gate fails
+//   node evals/run.ts --split test            human-readable report, exit 1 if any gate or floor fails
 //   node evals/run.ts --split test --json     full results as JSON
 //   node evals/run.ts --split test --metric fit_precision
-//                                             one JSON line {metric, value, min, pass}; used by markscheme
+//                                             one JSON line {metric, value, min, pass} for its gate; used by markscheme
+//   node evals/run.ts --split test --floor fit_precision
+//                                             the same for its regression floor
 //
-// Gates live in evals/thresholds.json and were set before the first full run. A metric with nothing
-// to measure (a zero denominator) is null, shown as "n/a", and fails any gate on it.
+// Two sets of bounds. Gates (evals/thresholds.json) were set before the first full run and are never
+// moved. Regression floors (evals/floors.json) sit a little below the scores the code has reached on
+// both splits, so a change that loses ground fails CI even while it still clears the gates. A metric
+// with nothing to measure (a zero denominator) is null, shown as "n/a", and fails any bound on it.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -18,6 +22,7 @@ import { loadPipeline } from "../src/config/load.ts";
 import { copyChecks, draftFor } from "../src/draft/index.ts";
 import { dedupe, normalise } from "../src/dedupe/index.ts";
 import { extract } from "../src/extract/index.ts";
+import { extractionText } from "../src/run/index.ts";
 import { scoreLead } from "../src/score/index.ts";
 import {
   EXTRACTION_FIELDS,
@@ -72,6 +77,8 @@ export interface Metrics {
   lookback_correctness: Ratio;
   closed_role_detection: Ratio;
   closed_role_false_closures: number;
+  /** Share of the cross-source scenarios (one role from several sources) that end as one lead. */
+  cross_source_dedupe: Ratio;
   confusion: Record<string, Record<string, number>>;
   per_pipeline: Record<string, { cases: number; fit_precision: Ratio; fit_recall: Ratio; label_accuracy: Ratio }>;
 }
@@ -151,7 +158,8 @@ export async function evaluate(split: string): Promise<{ metrics: Metrics; resul
     const leads: Lead[] = [];
     for (const c of cases) {
       const lead = normalise(c.item, pipeline.name, pipeline.kind);
-      const extraction: Extraction = extract(lead.description, { title: lead.title, location: lead.location });
+      // The same text the run extracts from, so the eval measures what production does.
+      const extraction: Extraction = extract(extractionText(lead), { title: lead.title, location: lead.location });
       lead.extraction = extraction;
       const score = scoreLead(lead, pipeline.criteria);
       lead.score = score;
@@ -235,6 +243,7 @@ export async function evaluate(split: string): Promise<{ metrics: Metrics; resul
     lookback_correctness: ratio(scen.lookback.passed, scen.lookback.total),
     closed_role_detection: ratio(scen.closedRole.passed, scen.closedRole.total),
     closed_role_false_closures: scen.closedRole.falseClosures,
+    cross_source_dedupe: ratio(scen.crossSourceDedupe.passed, scen.crossSourceDedupe.total),
     confusion,
     per_pipeline: Object.fromEntries(
       PIPELINES.map((p) => [p, fitStats(results.filter((r) => r.pipeline === p))]),
@@ -248,8 +257,12 @@ export interface Gate {
   max?: number;
 }
 
-export function loadGates(): Record<string, Gate> {
-  return JSON.parse(readFileSync(join(here, "thresholds.json"), "utf8")) as Record<string, Gate>;
+/** Which file a bound comes from: a pre-registered gate or a regression floor. */
+export type BoundKind = "gate" | "floor";
+const BOUND_FILES: Record<BoundKind, string> = { gate: "thresholds.json", floor: "floors.json" };
+
+export function loadBounds(kind: BoundKind): Record<string, Gate> {
+  return JSON.parse(readFileSync(join(here, BOUND_FILES[kind]), "utf8")) as Record<string, Gate>;
 }
 
 /** What a gate's line says besides its key, where the key alone would mislead. */
@@ -266,11 +279,11 @@ export interface GateResult {
   reason?: string;
 }
 
-/** A gated metric with nothing to measure fails: a gate nobody can check must not read as passed. */
-export function checkGate(metrics: Metrics, name: string, gate: Gate): GateResult {
+/** A bounded metric with nothing to measure fails: a bound nobody can check must not read as passed. */
+export function checkGate(metrics: Metrics, name: string, gate: Gate, kind: BoundKind = "gate"): GateResult {
   if (!Object.hasOwn(metrics, name)) throw new Error(`unknown metric ${name}`);
   const value = (metrics as unknown as Record<string, unknown>)[name];
-  if (value === null) return { value: null, pass: false, reason: `${name} is not applicable on this split (nothing to measure), so its gate cannot pass` };
+  if (value === null) return { value: null, pass: false, reason: `${name} is not applicable on this split (nothing to measure), so its ${kind} cannot pass` };
   if (typeof value !== "number") throw new Error(`metric ${name} is not a number`);
   const pass = (gate.min === undefined || value >= gate.min) && (gate.max === undefined || value <= gate.max);
   return { value, pass };
@@ -278,19 +291,32 @@ export function checkGate(metrics: Metrics, name: string, gate: Gate): GateResul
 
 const shown = (v: Ratio): string => (v === null ? "n/a" : String(v));
 
-function report(metrics: Metrics, results: CaseResult[], gates: Record<string, Gate>): string {
+export type Bounds = Record<BoundKind, Record<string, Gate>>;
+
+/** Whether every gate and every floor passes. */
+export function allBoundsPass(metrics: Metrics, bounds: Bounds): boolean {
+  return (Object.keys(bounds) as BoundKind[]).every((kind) => Object.entries(bounds[kind]).every(([n, g]) => checkGate(metrics, n, g, kind).pass));
+}
+
+function boundLines(metrics: Metrics, kind: BoundKind, bounds: Record<string, Gate>, notes: string[]): string[] {
+  return Object.entries(bounds).map(([name, gate]) => {
+    const { value, pass, reason } = checkGate(metrics, name, gate, kind);
+    const bound = gate.min !== undefined ? `>= ${gate.min}` : `<= ${gate.max}`;
+    const description = kind === "gate" ? GATE_DESCRIPTIONS[name] : undefined;
+    if (reason) notes.push(`  ${reason}`);
+    return `${pass ? "PASS" : "FAIL"}  ${name.padEnd(28)} ${shown(value).padStart(6)}  (${kind} ${bound})${description ? `  ${description}` : ""}`;
+  });
+}
+
+function report(metrics: Metrics, results: CaseResult[], bounds: Bounds): string {
   const lines: string[] = [];
   lines.push(`scout eval, split "${metrics.split}", ${metrics.cases} labelled leads across ${PIPELINES.length} pipelines`);
-  lines.push("");
   const notes: string[] = [];
-  for (const [name, gate] of Object.entries(gates)) {
-    const { value, pass, reason } = checkGate(metrics, name, gate);
-    const bound = gate.min !== undefined ? `>= ${gate.min}` : `<= ${gate.max}`;
-    const description = GATE_DESCRIPTIONS[name];
-    lines.push(`${pass ? "PASS" : "FAIL"}  ${name.padEnd(28)} ${shown(value).padStart(6)}  (gate ${bound})${description ? `  ${description}` : ""}`);
-    if (reason) notes.push(`  ${reason}`);
-  }
-  if (notes.length) lines.push("", "Gates with nothing to measure:", ...notes);
+  lines.push("", "Gates, set before the first full run (evals/thresholds.json):");
+  lines.push(...boundLines(metrics, "gate", bounds.gate, notes));
+  lines.push("", "Regression floors, just below the scores reached (evals/floors.json):");
+  lines.push(...boundLines(metrics, "floor", bounds.floor, notes));
+  if (notes.length) lines.push("", "Bounds with nothing to measure:", ...notes);
   lines.push("", "Extraction accuracy by field:");
   for (const [f, v] of Object.entries(metrics.extraction_by_field)) lines.push(`  ${f.padEnd(18)} ${shown(v)}`);
   lines.push("", "Per pipeline (fit precision / fit recall / label accuracy):");
@@ -313,6 +339,7 @@ async function main(): Promise<number> {
       split: { type: "string", default: "test" },
       json: { type: "boolean", default: false },
       metric: { type: "string" },
+      floor: { type: "string" },
       save: { type: "boolean", default: false },
     },
   });
@@ -321,17 +348,23 @@ async function main(): Promise<number> {
     console.error('--split must be "dev" or "test"');
     return 2;
   }
-  const gates = loadGates();
+  if (values.metric && values.floor) {
+    console.error("give --metric or --floor, not both");
+    return 2;
+  }
+  const bounds: Bounds = { gate: loadBounds("gate"), floor: loadBounds("floor") };
   const { metrics, results } = await evaluate(split);
 
-  if (values.metric) {
-    const gate = gates[values.metric];
+  const one: [BoundKind, string] | undefined = values.metric ? ["gate", values.metric] : values.floor ? ["floor", values.floor] : undefined;
+  if (one) {
+    const [kind, metric] = one;
+    const gate = bounds[kind][metric];
     if (!gate) {
-      console.error(`no gate for ${values.metric} in evals/thresholds.json`);
+      console.error(`no ${kind} for ${metric} in evals/${BOUND_FILES[kind]}`);
       return 2;
     }
-    const { value, pass, reason } = checkGate(metrics, values.metric, gate);
-    console.log(JSON.stringify({ metric: values.metric, value, ...gate, pass, ...(reason ? { reason } : {}) }));
+    const { value, pass, reason } = checkGate(metrics, metric, gate, kind);
+    console.log(JSON.stringify({ metric, kind, value, ...gate, pass, ...(reason ? { reason } : {}) }));
     if (reason) console.error(reason);
     return pass ? 0 : 1;
   }
@@ -339,9 +372,8 @@ async function main(): Promise<number> {
     mkdirSync(join(here, "results"), { recursive: true });
     writeFileSync(join(here, "results", `${split}.json`), JSON.stringify({ metrics, results }, null, 2) + "\n");
   }
-  console.log(values.json ? JSON.stringify({ metrics, results }, null, 2) : report(metrics, results, gates));
-  const allPass = Object.entries(gates).every(([n, g]) => checkGate(metrics, n, g).pass);
-  return allPass ? 0 : 1;
+  console.log(values.json ? JSON.stringify({ metrics, results }, null, 2) : report(metrics, results, bounds));
+  return allBoundsPass(metrics, bounds) ? 0 : 1;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

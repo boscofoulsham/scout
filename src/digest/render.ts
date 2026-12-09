@@ -55,7 +55,6 @@ function quote(text: string): string[] {
     .map((l) => (l ? `> ${escapeDraftLine(l)}` : ">"));
 }
 
-
 function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }

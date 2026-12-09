@@ -14,6 +14,7 @@ import {
 import { buildDigest, renderDigestMarkdown } from "../digest/index.ts";
 import { draftFor, followUpDraft } from "../draft/index.ts";
 import { extract } from "../extract/index.ts";
+import { fuzzyKeyForLead } from "../memory/index.ts";
 import { dueFollowUps } from "../pipeline/index.ts";
 import { scoreLead, scoreWithModel } from "../score/index.ts";
 import { buildSource } from "../sources/index.ts";
@@ -35,8 +36,10 @@ import type {
   WatchCompany,
 } from "../types.ts";
 import { proposeFromSignals, syncWatchlist } from "../watchlist/index.ts";
+import { mergeLeadsForSave, mergeWatchlistForSave } from "./save.ts";
 import { verifyLeads } from "./verify.ts";
 
+export { mergeDrafts, mergeLeadsForSave, mergeWatchlistForSave } from "./save.ts";
 export { CLOSED_PHRASES, DEFAULT_MAX_HTTP_CHECKS, verifyLeads } from "./verify.ts";
 
 const DAY_MS = 86_400_000;
@@ -215,6 +218,11 @@ function configBoard(cfg: SourceConfig): string | undefined {
   return "board" in cfg ? boardKey(cfg.type, cfg.board) : undefined;
 }
 
+/** The text extraction reads for a lead: the title (it often carries seniority or location), then the description. */
+export function extractionText(lead: Pick<Lead, "title" | "description">): string {
+  return `${lead.title}\n${lead.description}`;
+}
+
 /** "Warm, no role yet": one company lead per newly proposed signal company with no open role. */
 function warmLeads(proposals: WatchCompany[], signals: Signal[], leads: Lead[], pipeline: Pipeline, nowIso: string): Lead[] {
   const withOpenRole = new Set(leads.filter((l) => l.status === "open" && !l.signal).map((l) => l.companyKey));
@@ -342,7 +350,8 @@ async function runSteps(
   const nowIso = run.startedAt;
 
   // 2. Watchlist sync.
-  const synced = await m.syncWatchlist(pipeline.watchlist, store.loadWatchlist(name), ctx);
+  const loadedWatchlist = store.loadWatchlist(name);
+  const synced = await m.syncWatchlist(pipeline.watchlist, structuredClone(loadedWatchlist), ctx);
   let companies = synced.companies;
   const warnings = [...synced.warnings];
 
@@ -387,9 +396,14 @@ async function runSteps(
     ctx.log(`${lead.id}: listed again, reopened`);
   }
 
-  // 6. Seen list, as loadSeen reads it from seen.md (the authority: a line deleted there counts).
-  const seenKeys = new Set(store.loadSeen(name).flatMap((e) => [e.leadId, ...e.aliases]));
-  const onSeenList = (l: Lead): boolean => leadAliases(l).some((a) => seenKeys.has(a));
+  // 6. Seen list, as loadSeen reads it from seen.md (the authority: a line deleted or added there counts).
+  const seen = store.loadSeen(name);
+  const seenKeys = new Set(seen.flatMap((e) => [e.leadId, ...e.aliases]));
+  // A line written by hand without an id has the fuzzy key of its title and company as its leadId, so
+  // the lead's fuzzy key is looked up among leadIds only. Lines with an id carry the same key as an
+  // alias; matching on that would hide a different posting with the same title at the same company.
+  const seenIds = new Set(seen.map((e) => e.leadId));
+  const onSeenList = (l: Lead): boolean => leadAliases(l).some((a) => seenKeys.has(a)) || seenIds.has(fuzzyKeyForLead(l));
   const newLeads = newIds.map((id) => byId.get(id)).filter((l): l is Lead => l !== undefined);
   const freshNew = newLeads.filter((l) => !onSeenList(l));
 
@@ -420,7 +434,7 @@ async function runSteps(
   // 8 and 9. Extract and score new leads, and resurfaced ones that never got a score; others keep theirs.
   if (pipeline.criteria.model?.enabled && !model) ctx.log(`${name}: model scoring is enabled but no model is configured; skipped`);
   for (const lead of [...newLeads, ...resurfaced.filter((l) => !l.score)]) {
-    lead.extraction = m.extract([lead.title, lead.description].join("\n"), { title: lead.title, location: lead.location });
+    lead.extraction = m.extract(extractionText(lead), { title: lead.title, location: lead.location });
     lead.score = await scoreOne(lead, pipeline, model, m, warnings);
   }
 
@@ -466,7 +480,9 @@ async function runSteps(
   });
   const digestPath = store.writeDigest(name, digest, m.renderDigestMarkdown(digest));
 
-  // 12. Save. The seen list goes first: if a later save fails, nothing is surfaced twice.
+  // 12. Save. The seen list goes first: if a later save fails, nothing is surfaced twice. addSeen
+  // re-reads seen.md before it appends, and leads and the watchlist are re-read and merged, so a stage
+  // change or approval made while the run was fetching is kept, not overwritten.
   store.addSeen(
     name,
     fresh.map((l) => ({
@@ -478,8 +494,9 @@ async function runSteps(
       company: l.company,
     })),
   );
-  store.saveWatchlist(name, companies);
-  store.saveLeads(name, [...leads].sort((a, b) => a.id.localeCompare(b.id)));
+  store.saveWatchlist(name, mergeWatchlistForSave(companies, loadedWatchlist, store.loadWatchlist(name)));
+  const toSave = mergeLeadsForSave(leads, knownIds, store.loadLeads(name));
+  store.saveLeads(name, toSave.sort((a, b) => a.id.localeCompare(b.id)));
 
   return { digest, digestPath, newLeadIds: fresh.map((l) => l.id), closedLeadIds: closed.map((l) => l.id), warnings };
 }

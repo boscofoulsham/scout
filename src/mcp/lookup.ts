@@ -2,8 +2,8 @@
 // isError results without exceptions crossing the protocol boundary.
 
 import type { LoadedPipeline } from "../config/load.ts";
+import { matchLeads, tierRank } from "../pipeline/index.ts";
 import type { Lead, Store } from "../types.ts";
-import { shortId } from "../util/id.ts";
 import { singleLine } from "../util/text.ts";
 
 export type Found<T> = { ok: true; value: T } | { ok: false; message: string };
@@ -34,12 +34,18 @@ export interface LeadMatch {
   lead: Lead;
 }
 
-/** Finds one lead by exact id, then by the 7-character handle the digest prints, then by unique id prefix. */
+/**
+ * Finds one lead with the CLI's rules (matchLeads in src/pipeline), applied to each pipeline. The one
+ * thing added here spans pipelines: the closest kind of match wins wherever it is, so an exact id in
+ * one pipeline beats a title match in another, and equal matches in two pipelines are ambiguous.
+ */
 export function findLead(store: Store, pipelines: LoadedPipeline[], id: string): Found<LeadMatch> {
-  const all: LeadMatch[] = pipelines.flatMap((loaded) => store.loadLeads(loaded.pipeline.name).map((lead) => ({ loaded, lead })));
-  const exact = all.filter((m) => m.lead.id === id);
-  const byHandle = exact.length > 0 ? [] : all.filter((m) => shortId(m.lead.id) === id.toLowerCase());
-  const matches = exact.length > 0 ? exact : byHandle.length > 0 ? byHandle : all.filter((m) => m.lead.id.startsWith(id));
+  const perPipeline = pipelines.flatMap((loaded) => {
+    const match = matchLeads(store.loadLeads(loaded.pipeline.name), id);
+    return match ? [{ loaded, ...match }] : [];
+  });
+  const best = Math.min(...perPipeline.map((p) => tierRank(p.tier)));
+  const matches: LeadMatch[] = perPipeline.filter((p) => tierRank(p.tier) === best).flatMap((p) => p.leads.map((lead) => ({ loaded: p.loaded, lead })));
   const [first] = matches;
   if (!first) return fail(`No lead matches "${singleLine(id)}". Use scout_search to find ids.`);
   if (matches.length > 1) {

@@ -1,0 +1,9 @@
+{
+  "fit_precision": { "min": 0.85 },
+  "fit_recall": { "min": 0.85 },
+  "label_accuracy": { "min": 0.9 },
+  "extraction_accuracy": { "min": 0.95 },
+  "dedupe_precision": { "min": 0.95 },
+  "dedupe_recall": { "min": 0.87 },
+  "cross_source_dedupe": { "min": 1 }
+}

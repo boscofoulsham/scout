@@ -1,12 +1,16 @@
 #!/bin/sh
 # Dispatcher for evals/markscheme.yml. markscheme passes each case's input in MARKSCHEME_INPUT:
-#   metric:<name>    one gated metric from the labelled test split (evals/run.ts)
+#   metric:<name>    one gated metric from the labelled test split (evals/run.ts, evals/thresholds.json)
+#   floor:<name>     one metric against its regression floor (evals/floors.json)
 #   demo:<pipeline>  a full replayed run of an example pipeline, printing its digest
 set -eu
 cd "$(dirname "$0")/.."
 case "$MARKSCHEME_INPUT" in
   metric:*)
     exec node evals/run.ts --split test --metric "${MARKSCHEME_INPUT#metric:}"
+    ;;
+  floor:*)
+    exec node evals/run.ts --split test --floor "${MARKSCHEME_INPUT#floor:}"
     ;;
   demo:*)
     name="${MARKSCHEME_INPUT#demo:}"
