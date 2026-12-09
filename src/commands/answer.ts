@@ -12,12 +12,14 @@ import { COMMON_OPTIONS, EXIT_FAIL, EXIT_OK, UsageError, err, openSession, out, 
 export const ANSWER_HELP = `Usage: scout answer --pipeline <file> --question "..." [options]
 
 Draft an answer to an application question from the story bank named by the pipeline's
-story_bank key (a markdown file with one "## heading" per story). The draft is 1 to 4
-sentences copied, in order, from the 1 or 2 stories that best match the question.
+story_bank key (a markdown file with one "## heading" per story). The draft is 1 to 3
+consecutive sentences copied from the one story that best matches the question, and the
+output names the words that matched.
 
 Matching is on shared words, plus short lists of related words (cost and saving, data and
 model, teams and handoffs). It is not a reading of meaning. A question that shares nothing
-with any story gets no draft. A general question such as "your biggest achievement" uses
+with any story gets no draft, and so does a question about a view or a plan ("your
+leadership style", "how would you...") unless a story matches it strongly. A general question such as "your biggest achievement" uses
 the story that best fits --lead, or else the first story in the file, so put your strongest
 one first.
 
@@ -88,7 +90,9 @@ export const answerCommand: Command = async (args, ctx) => {
   out(io, "Draft:");
   for (const line of stripControls(answer.text).split("\n")) out(io, `  | ${line}`);
   out(io);
-  out(io, `Stories used: ${answer.stories.join("; ")}`);
+  out(io, `Story used: ${answer.stories.join("; ")}`);
+  if (answer.matched.length) out(io, `Matched on: ${answer.matched.map((m) => singleLine(m)).join(", ")}`);
+  if (answer.weak) out(io, "Only one word of the question matched, so check this is the story you mean.");
   if (answer.fallback === "lead") out(io, "The question is a general one with no words to match, so this is the story that best fits the lead.");
   if (answer.fallback === "first-story") out(io, "The question is a general one with no words to match, so this is the first story in your bank.");
   out(io, "Checks:");

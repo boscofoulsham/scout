@@ -16,7 +16,7 @@ Review today's scout leads with the user, one at a time. This skill needs scout'
 
 ## Steps
 
-1. Call `scout_digest` for the pipeline (ask which one if the tool says several exist). Tell the user how many fits, stretches and warm leads it lists, and say you will go one at a time.
+1. Call `scout_digest` for the pipeline (ask which one if the tool says several exist). Tell the user how many new fits, stretches and warm companies ("Warm, no role yet") it lists, and say you will go one at a time.
 2. Call `scout_followups` and note how many nudges are due. Review new leads first, then follow-ups, unless the user prefers otherwise.
 3. For each lead, in digest order, call `scout_lead` with its id. Give a short summary in your own words: title, company, why it scored as it did (the matched rules), anything the extracted fields flag as uncertain, and the draft text.
 4. Ask one question: approve, reject (with a short reason if they have one), edit the draft, or skip. Then stop and wait.

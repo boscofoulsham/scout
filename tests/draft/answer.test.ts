@@ -41,10 +41,10 @@ describe("selectStories", () => {
     expect(picks?.[0]?.story.title).toBe("Pricing model");
   });
 
-  it("uses at most two stories, the second only when it matches well", () => {
+  it("answers from one story only", () => {
     const picks = selectStories(stories, "Describe a result. Reporting pack carrier contracts renegotiated")?.picks;
-    expect(picks?.map((p) => p.story.title)).toEqual(["Reporting pack", "Supplier review"]);
-    expect(picks?.[1]?.sentences).toHaveLength(1);
+    expect(picks).toHaveLength(1);
+    expect(picks?.[0]?.story.title).toBe("Reporting pack");
   });
 
   it("lets a lead break ties but never replace the question", () => {
@@ -81,6 +81,53 @@ describe("wordsMatch", () => {
     expect(wordsMatch("work", "workflow")).toBe(false);
     expect(wordsMatch("book", "bookings")).toBe(false);
     expect(wordsMatch("data", "date")).toBe(false);
+    expect(wordsMatch("worked", "workflow")).toBe(false);
+    expect(wordsMatch("career", "careful")).toBe(false);
+    expect(wordsMatch("general", "generate")).toBe(false);
+    expect(wordsMatch("parted", "partner")).toBe(false);
+    expect(wordsMatch("recruitment", "recruiting")).toBe(true);
+    expect(wordsMatch("improve", "improving")).toBe(true);
+  });
+});
+
+describe("questions that do not fit a story bank", () => {
+  const stories = parseStoryBank(readFileSync(new URL("../../examples/jobs/story-bank.md", import.meta.url), "utf8"));
+
+  it.each([
+    "How would you approach your first 90 days in this role?",
+    "Describe a situation where you had to deal with a difficult stakeholder.",
+    "Tell us about your leadership style.",
+    "Tell us about a time you worked under pressure to a tight deadline.",
+    "How do you handle conflict in a team?",
+  ])("gets no draft: %s", (q) => {
+    expect(selectStories(stories, q)).toBeNull();
+  });
+
+  it("still answers a view question that a story matches strongly", () => {
+    expect(selectStories(stories, "What is your style when you renegotiate carrier contracts?")?.picks[0]?.story.title).toBe("Supplier cost review");
+  });
+
+  it("treats 'most impactful' as a general question", () => {
+    expect(selectStories(stories, "What's the most impactful thing you've done?")?.fallback).toBe("first-story");
+  });
+});
+
+describe("words most stories share", () => {
+  const ward = parseStoryBank(`## Sepsis screening
+
+Sepsis screening on the ward was missed for 1 in 5 patients. I introduced a screening tool on the ward. Missed screens fell to 1 in 50.
+
+## Agency spend
+
+Cut agency spend by £1.5m across the ward and two others. I built a bank of 40 nurses to cover shifts.
+
+## Falls
+
+Falls on the ward were the highest in the hospital. I set up hourly rounding on the ward. Falls dropped by 30%.
+`);
+
+  it("count for less, so the story about the question wins over the one set in the same place", () => {
+    expect(selectStories(ward, "How have you reduced costs on your ward?")?.picks[0]?.story.title).toBe("Agency spend");
   });
 });
 
@@ -133,14 +180,13 @@ describe("answers read as one coherent story", () => {
     expect(a?.text).not.toContain("leadership team");
   });
 
-  it("adds a second story only when it matches the question well", () => {
-    const one = selectStories(exampleStories, "How have you used pricing to grow revenue?")?.picks;
-    expect(one).toHaveLength(1);
-    const two = selectStories(exampleStories, "Tell us about renegotiated carrier contracts and customer contracts pricing")?.picks;
-    expect(two?.length).toBe(2);
-    expect(standsAlone(two?.[1]?.sentences[0] ?? "")).toBe(true);
-  });
-});
+  it("names what matched and flags a one-word match", () => {
+    const strong = selectStories(exampleStories, "Tell us about renegotiated carrier contracts");
+    expect(strong?.matched).toEqual(expect.arrayContaining(["carrier", "renegotiated"]));
+    expect(strong?.weak).toBe(false);
+    const weak = selectStories(exampleStories, "Tell us about your spreadsheets");
+    expect(weak?.weak).toBe(true);
+  });});
 
 describe("numbersTraceable", () => {
   it("passes when every number, percentage and money amount is in the bank", () => {
@@ -158,6 +204,10 @@ describe("numbersTraceable", () => {
   it("does not let 12 pass because the bank says 120 or 6 pass inside 16", () => {
     expect(numbersTraceable("12 people", "There were 120 people.").passed).toBe(false);
     expect(numbersTraceable("6 people", "There were 16 people.").passed).toBe(false);
+  });
+
+  it("does not keep a trailing comma on a figure", () => {
+    expect(numbersIn("In Q3 2025, we grew 3,000 users, then 12.")).toEqual(["3", "2025", "3,000", "12"]);
   });
 
   it("finds percentages and money in numbersIn", () => {

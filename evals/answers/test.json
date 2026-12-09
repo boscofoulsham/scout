@@ -1,45 +1,314 @@
 {
-  "_note": "Held-out test set, written before any tuning on dev.json and not looked at while tuning. Gates in thresholds.json apply to this set. expect is the story a careful person would answer from, or null when no story fits.",
+  "_note": "Held-out test set, written before any tuning on dev.json and not looked at while tuning. Gates in thresholds.json apply to this set. expect is the story a careful person would answer from, or null when no story fits. The cases after the first 35 were added in round 3 of review, written before that round's changes were run, and are equally held out.",
   "banks": {
     "jobs": "../../examples/jobs/story-bank.md",
     "sales": "bank-sales.md",
-    "ops": "bank-ops.md"
+    "ops": "bank-ops.md",
+    "teaching": "bank-teaching.md"
   },
   "cases": [
-    { "bank": "ops", "q": "Tell us about a complex project you delivered on time.", "expect": "Warehouse move" },
-    { "bank": "ops", "q": "Describe a logistics or warehouse change you led.", "expect": "Warehouse move" },
-    { "bank": "ops", "q": "How have you reduced errors in an operation?", "expect": "Warehouse move" },
-    { "bank": "ops", "q": "How have you hired and built a team?", "expect": "Hiring plan" },
-    { "bank": "ops", "q": "Tell us about improving recruitment or interviews.", "expect": "Hiring plan" },
-    { "bank": "ops", "q": "How did you reduce staff attrition?", "expect": "Hiring plan" },
-    { "bank": "ops", "q": "Have you supported a fundraise?", "expect": "Fundraising data room" },
-    { "bank": "ops", "q": "Tell us about working with investors.", "expect": "Fundraising data room" },
-    { "bank": "ops", "q": "Describe a financial model you built.", "expect": "Fundraising data room" },
-    { "bank": "ops", "q": "How have you improved customer support?", "expect": "Customer support queue" },
-    { "bank": "ops", "q": "Tell us about a time you improved customer satisfaction.", "expect": "Customer support queue" },
-    { "bank": "ops", "q": "How have you cut response times?", "expect": "Customer support queue" },
-    { "bank": "ops", "q": "Tell us about compliance or security work.", "expect": "Security audit" },
-    { "bank": "ops", "q": "Have you led an audit?", "expect": "Security audit" },
-    { "bank": "ops", "q": "Describe writing policies for a company.", "expect": "Security audit" },
-    { "bank": "ops", "q": "What is your greatest accomplishment?", "expect": "Warehouse move" },
-    { "bank": "jobs", "q": "Describe a time you found a problem in pricing.", "expect": "Pricing model" },
-    { "bank": "jobs", "q": "How have you made reporting faster?", "expect": "Weekly performance pack" },
-    { "bank": "jobs", "q": "Tell us about a time you renegotiated contracts.", "expect": "Supplier cost review" },
-    { "bank": "jobs", "q": "How have you coordinated sales, support and engineering?", "expect": "Onboarding backlog" },
-    { "bank": "sales", "q": "How have you grown revenue through partners?", "expect": "Partner channel launch" },
-    { "bank": "sales", "q": "Tell us about a conference or trade show you ran.", "expect": "Trade show programme" },
-    { "bank": "sales", "q": "How have you helped new hires succeed?", "expect": "Mentoring new reps" },
-    { "bank": "sales", "q": "Describe how you closed a large deal.", "expect": "Enterprise pipeline rebuild" },
-    { "bank": "ops", "q": "How have you saved money?", "context": "Head of People. Own hiring, interviews and attrition for a growing team.", "expect": null, "lead": true },
-    { "bank": "ops", "q": "How have you improved customer support?", "context": "Operations Lead. Run our warehouse and logistics, reduce picking errors.", "expect": "Customer support queue", "lead": true },
-    { "bank": "jobs", "q": "Tell us about a time you renegotiated contracts.", "context": "Onboarding Manager. Fix onboarding handoffs between sales and engineering.", "expect": "Supplier cost review", "lead": true },
-    { "bank": "ops", "q": "Why are you interested in this company?", "expect": null },
-    { "bank": "ops", "q": "What are your salary expectations?", "expect": null },
-    { "bank": "ops", "q": "Do you have a driving licence?", "expect": null },
-    { "bank": "ops", "q": "What is your preferred pronoun?", "expect": null },
-    { "bank": "jobs", "q": "When can you start?", "expect": null },
-    { "bank": "jobs", "q": "Please share a link to your portfolio.", "expect": null },
-    { "bank": "sales", "q": "Which city are you based in?", "expect": null },
-    { "bank": "sales", "q": "What motivates you outside work?", "expect": null }
+    {
+      "bank": "ops",
+      "q": "Tell us about a complex project you delivered on time.",
+      "expect": "Warehouse move"
+    },
+    {
+      "bank": "ops",
+      "q": "Describe a logistics or warehouse change you led.",
+      "expect": "Warehouse move"
+    },
+    {
+      "bank": "ops",
+      "q": "How have you reduced errors in an operation?",
+      "expect": "Warehouse move"
+    },
+    {
+      "bank": "ops",
+      "q": "How have you hired and built a team?",
+      "expect": "Hiring plan"
+    },
+    {
+      "bank": "ops",
+      "q": "Tell us about improving recruitment or interviews.",
+      "expect": "Hiring plan"
+    },
+    {
+      "bank": "ops",
+      "q": "How did you reduce staff attrition?",
+      "expect": "Hiring plan"
+    },
+    {
+      "bank": "ops",
+      "q": "Have you supported a fundraise?",
+      "expect": "Fundraising data room"
+    },
+    {
+      "bank": "ops",
+      "q": "Tell us about working with investors.",
+      "expect": "Fundraising data room"
+    },
+    {
+      "bank": "ops",
+      "q": "Describe a financial model you built.",
+      "expect": "Fundraising data room"
+    },
+    {
+      "bank": "ops",
+      "q": "How have you improved customer support?",
+      "expect": "Customer support queue"
+    },
+    {
+      "bank": "ops",
+      "q": "Tell us about a time you improved customer satisfaction.",
+      "expect": "Customer support queue"
+    },
+    {
+      "bank": "ops",
+      "q": "How have you cut response times?",
+      "expect": "Customer support queue"
+    },
+    {
+      "bank": "ops",
+      "q": "Tell us about compliance or security work.",
+      "expect": "Security audit"
+    },
+    {
+      "bank": "ops",
+      "q": "Have you led an audit?",
+      "expect": "Security audit"
+    },
+    {
+      "bank": "ops",
+      "q": "Describe writing policies for a company.",
+      "expect": "Security audit"
+    },
+    {
+      "bank": "ops",
+      "q": "What is your greatest accomplishment?",
+      "expect": "Warehouse move"
+    },
+    {
+      "bank": "jobs",
+      "q": "Describe a time you found a problem in pricing.",
+      "expect": "Pricing model"
+    },
+    {
+      "bank": "jobs",
+      "q": "How have you made reporting faster?",
+      "expect": "Weekly performance pack"
+    },
+    {
+      "bank": "jobs",
+      "q": "Tell us about a time you renegotiated contracts.",
+      "expect": "Supplier cost review"
+    },
+    {
+      "bank": "jobs",
+      "q": "How have you coordinated sales, support and engineering?",
+      "expect": "Onboarding backlog"
+    },
+    {
+      "bank": "sales",
+      "q": "How have you grown revenue through partners?",
+      "expect": "Partner channel launch"
+    },
+    {
+      "bank": "sales",
+      "q": "Tell us about a conference or trade show you ran.",
+      "expect": "Trade show programme"
+    },
+    {
+      "bank": "sales",
+      "q": "How have you helped new hires succeed?",
+      "expect": "Mentoring new reps"
+    },
+    {
+      "bank": "sales",
+      "q": "Describe how you closed a large deal.",
+      "expect": "Enterprise pipeline rebuild"
+    },
+    {
+      "bank": "ops",
+      "q": "How have you saved money?",
+      "context": "Head of People. Own hiring, interviews and attrition for a growing team.",
+      "expect": null,
+      "lead": true
+    },
+    {
+      "bank": "ops",
+      "q": "How have you improved customer support?",
+      "context": "Operations Lead. Run our warehouse and logistics, reduce picking errors.",
+      "expect": "Customer support queue",
+      "lead": true
+    },
+    {
+      "bank": "jobs",
+      "q": "Tell us about a time you renegotiated contracts.",
+      "context": "Onboarding Manager. Fix onboarding handoffs between sales and engineering.",
+      "expect": "Supplier cost review",
+      "lead": true
+    },
+    {
+      "bank": "ops",
+      "q": "Why are you interested in this company?",
+      "expect": null
+    },
+    {
+      "bank": "ops",
+      "q": "What are your salary expectations?",
+      "expect": null
+    },
+    {
+      "bank": "ops",
+      "q": "Do you have a driving licence?",
+      "expect": null
+    },
+    {
+      "bank": "ops",
+      "q": "What is your preferred pronoun?",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "When can you start?",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "Please share a link to your portfolio.",
+      "expect": null
+    },
+    {
+      "bank": "sales",
+      "q": "Which city are you based in?",
+      "expect": null
+    },
+    {
+      "bank": "sales",
+      "q": "What motivates you outside work?",
+      "expect": null
+    },
+    {
+      "bank": "teaching",
+      "q": "How have you improved pupils' reading?",
+      "expect": "Reading intervention"
+    },
+    {
+      "bank": "teaching",
+      "q": "Tell us about supporting pupils who were falling behind.",
+      "expect": "Reading intervention"
+    },
+    {
+      "bank": "teaching",
+      "q": "Describe designing a new curriculum or scheme of work.",
+      "expect": "Curriculum rewrite"
+    },
+    {
+      "bank": "teaching",
+      "q": "How have you raised exam results?",
+      "expect": "Curriculum rewrite"
+    },
+    {
+      "bank": "teaching",
+      "q": "How have you trained other teachers?",
+      "expect": "Curriculum rewrite"
+    },
+    {
+      "bank": "teaching",
+      "q": "How do you engage with parents?",
+      "expect": "Parent engagement"
+    },
+    {
+      "bank": "teaching",
+      "q": "Tell us about improving attendance.",
+      "expect": "Parent engagement"
+    },
+    {
+      "bank": "teaching",
+      "q": "Have you managed a budget?",
+      "expect": "School trip budget"
+    },
+    {
+      "bank": "teaching",
+      "q": "Tell us about a time you saved money.",
+      "expect": "School trip budget"
+    },
+    {
+      "bank": "teaching",
+      "q": "What is your proudest achievement?",
+      "expect": "Reading intervention"
+    },
+    {
+      "bank": "ops",
+      "q": "How have you onboarded new starters into a growing team?",
+      "expect": "Hiring plan"
+    },
+    {
+      "bank": "sales",
+      "q": "Tell us about a time you won back unhappy customers.",
+      "expect": "Churn rescue"
+    },
+    {
+      "bank": "teaching",
+      "q": "How have you saved money?",
+      "context": "Head of English. Lead reading and literacy across Year 7.",
+      "expect": "School trip budget",
+      "lead": true
+    },
+    {
+      "bank": "teaching",
+      "q": "Describe your teaching philosophy.",
+      "expect": null
+    },
+    {
+      "bank": "teaching",
+      "q": "How would you handle a disruptive class?",
+      "expect": null
+    },
+    {
+      "bank": "teaching",
+      "q": "What would you do in your first term here?",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "Describe a situation where you had to deal with a difficult colleague.",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "What is your leadership style?",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "How do you prioritise when everything is urgent?",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "Tell us about a mistake you made and what you learned.",
+      "expect": null
+    },
+    {
+      "bank": "ops",
+      "q": "How do you handle conflict in a team?",
+      "expect": null
+    },
+    {
+      "bank": "ops",
+      "q": "What does good company culture mean to you?",
+      "expect": null
+    },
+    {
+      "bank": "sales",
+      "q": "How would you approach your first 30 days in this role?",
+      "expect": null
+    },
+    {
+      "bank": "sales",
+      "q": "What is your management style?",
+      "expect": null
+    }
   ]
 }

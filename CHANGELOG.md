@@ -4,7 +4,7 @@
 
 Optional extras; nothing changes for existing pipelines.
 
-- `scout answer`: drafts an application answer from your own story bank (`story_bank:` in the pipeline). It copies 1 to 4 consecutive sentences from the best-matching story and never writes new ones. Matching is on words plus short lists of related words, and a question that matches nothing gets no draft. A lead can break ties but never overrides the question. Measured by a new eval ([`evals/answers`](evals/answers)) with a held-out split: story accuracy 0.875, and every unrelated question gets no draft.
+- `scout answer`: drafts an application answer from your own story bank (`story_bank:` in the pipeline). It copies 1 to 3 consecutive sentences from the best-matching story, names the words that matched, and never writes new text. Matching is on words plus short lists of related words. Questions that match nothing, or that ask for a view or a plan without a strong match, get no draft. A lead can break ties but never overrides the question. Measured by a new eval ([`evals/answers`](evals/answers)) on a held-out split of 59 questions: the right story 0.944 of the time, and no draft for all 20 unrelated questions in it.
 - `docs/browser-assist.md`: how to pre-fill an application form with a browser agent, with you checking every field and pressing submit.
 - `skills/scout-review`: a Claude Agent Skill that walks the digest and follow-ups one lead at a time over MCP and records a decision only on your explicit answer.
 

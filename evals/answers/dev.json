@@ -1,43 +1,215 @@
 {
-  "_note": "Labelled before the first run. expect is the story title a careful person would answer from, or null when no story fits. context is a lead's title and description that should not change the pick.",
+  "_note": "Labelled before the first run. expect is the story title a careful person would answer from, or null when no story fits. context is a lead's title and description that should not change the pick. Cases after the first 34 come from the round-2 reviewer's reports, so they count as seen.",
   "banks": {
     "jobs": "../../examples/jobs/story-bank.md",
     "sales": "bank-sales.md"
   },
   "cases": [
-    { "bank": "jobs", "q": "Tell us about a time you reduced costs.", "expect": "Supplier cost review" },
-    { "bank": "jobs", "q": "Describe a negotiation with a supplier.", "expect": "Supplier cost review" },
-    { "bank": "jobs", "q": "How have you saved money for a business?", "expect": "Supplier cost review" },
-    { "bank": "jobs", "q": "How have you used pricing to grow revenue?", "expect": "Pricing model" },
-    { "bank": "jobs", "q": "Give an example of using data to drive a decision.", "expect": "Pricing model" },
-    { "bank": "jobs", "q": "Tell us about a model or analysis you built.", "expect": "Pricing model" },
-    { "bank": "jobs", "q": "Describe a time you improved a process.", "expect": "Onboarding backlog" },
-    { "bank": "jobs", "q": "Tell us about a time you worked across teams.", "expect": "Onboarding backlog" },
-    { "bank": "jobs", "q": "How did you speed up customer onboarding?", "expect": "Onboarding backlog" },
-    { "bank": "jobs", "q": "Give an example of building reporting for leadership.", "expect": "Weekly performance pack" },
-    { "bank": "jobs", "q": "Tell us about automating a manual spreadsheet task.", "expect": "Weekly performance pack" },
-    { "bank": "jobs", "q": "What is your biggest achievement?", "expect": "Weekly performance pack" },
-    { "bank": "jobs", "q": "How have you saved money for a business?", "context": "Pricing Analyst. Own pricing and revenue analysis for our customer contracts.", "expect": "Supplier cost review", "lead": true },
-    { "bank": "jobs", "q": "Describe a time you improved a process.", "context": "Revenue Operations. Build dashboards and reporting for leadership and pricing.", "expect": "Onboarding backlog", "lead": true },
-    { "bank": "sales", "q": "Tell us about the biggest deal or pipeline you have managed.", "expect": "Enterprise pipeline rebuild" },
-    { "bank": "sales", "q": "How do you forecast and qualify opportunities?", "expect": "Enterprise pipeline rebuild" },
-    { "bank": "sales", "q": "Have you built a partner or reseller channel?", "expect": "Partner channel launch" },
-    { "bank": "sales", "q": "Tell us about launching in a new market.", "expect": "Partner channel launch" },
-    { "bank": "sales", "q": "How have you reduced customer churn?", "expect": "Churn rescue" },
-    { "bank": "sales", "q": "Describe a time you kept an at-risk account.", "expect": "Churn rescue" },
-    { "bank": "sales", "q": "How have you generated leads through events?", "expect": "Trade show programme" },
-    { "bank": "sales", "q": "Tell us about a marketing budget you managed.", "expect": "Trade show programme" },
-    { "bank": "sales", "q": "How have you coached or mentored other people?", "expect": "Mentoring new reps" },
-    { "bank": "sales", "q": "Tell us about developing a team.", "expect": "Mentoring new reps" },
-    { "bank": "sales", "q": "What are you most proud of?", "expect": "Enterprise pipeline rebuild" },
-    { "bank": "sales", "q": "How have you reduced customer churn?", "context": "Partnerships Manager. Grow our reseller channel and partner revenue in the Nordics.", "expect": "Churn rescue", "lead": true },
-    { "bank": "jobs", "q": "Why do you want to join us?", "expect": null },
-    { "bank": "jobs", "q": "What languages do you speak?", "expect": null },
-    { "bank": "jobs", "q": "Are you eligible to work in the UK?", "expect": null },
-    { "bank": "jobs", "q": "What is your notice period?", "expect": null },
-    { "bank": "sales", "q": "What is your favourite book?", "expect": null },
-    { "bank": "sales", "q": "Where do you see yourself in five years?", "expect": null },
-    { "bank": "sales", "q": "Do you need visa sponsorship?", "expect": null },
-    { "bank": "sales", "q": "How did you hear about this role?", "expect": null }
+    {
+      "bank": "jobs",
+      "q": "Tell us about a time you reduced costs.",
+      "expect": "Supplier cost review"
+    },
+    {
+      "bank": "jobs",
+      "q": "Describe a negotiation with a supplier.",
+      "expect": "Supplier cost review"
+    },
+    {
+      "bank": "jobs",
+      "q": "How have you saved money for a business?",
+      "expect": "Supplier cost review"
+    },
+    {
+      "bank": "jobs",
+      "q": "How have you used pricing to grow revenue?",
+      "expect": "Pricing model"
+    },
+    {
+      "bank": "jobs",
+      "q": "Give an example of using data to drive a decision.",
+      "expect": "Pricing model"
+    },
+    {
+      "bank": "jobs",
+      "q": "Tell us about a model or analysis you built.",
+      "expect": "Pricing model"
+    },
+    {
+      "bank": "jobs",
+      "q": "Describe a time you improved a process.",
+      "expect": "Onboarding backlog"
+    },
+    {
+      "bank": "jobs",
+      "q": "Tell us about a time you worked across teams.",
+      "expect": "Onboarding backlog"
+    },
+    {
+      "bank": "jobs",
+      "q": "How did you speed up customer onboarding?",
+      "expect": "Onboarding backlog"
+    },
+    {
+      "bank": "jobs",
+      "q": "Give an example of building reporting for leadership.",
+      "expect": "Weekly performance pack"
+    },
+    {
+      "bank": "jobs",
+      "q": "Tell us about automating a manual spreadsheet task.",
+      "expect": "Weekly performance pack"
+    },
+    {
+      "bank": "jobs",
+      "q": "What is your biggest achievement?",
+      "expect": "Weekly performance pack"
+    },
+    {
+      "bank": "jobs",
+      "q": "How have you saved money for a business?",
+      "context": "Pricing Analyst. Own pricing and revenue analysis for our customer contracts.",
+      "expect": "Supplier cost review",
+      "lead": true
+    },
+    {
+      "bank": "jobs",
+      "q": "Describe a time you improved a process.",
+      "context": "Revenue Operations. Build dashboards and reporting for leadership and pricing.",
+      "expect": "Onboarding backlog",
+      "lead": true
+    },
+    {
+      "bank": "sales",
+      "q": "Tell us about the biggest deal or pipeline you have managed.",
+      "expect": "Enterprise pipeline rebuild"
+    },
+    {
+      "bank": "sales",
+      "q": "How do you forecast and qualify opportunities?",
+      "expect": "Enterprise pipeline rebuild"
+    },
+    {
+      "bank": "sales",
+      "q": "Have you built a partner or reseller channel?",
+      "expect": "Partner channel launch"
+    },
+    {
+      "bank": "sales",
+      "q": "Tell us about launching in a new market.",
+      "expect": "Partner channel launch"
+    },
+    {
+      "bank": "sales",
+      "q": "How have you reduced customer churn?",
+      "expect": "Churn rescue"
+    },
+    {
+      "bank": "sales",
+      "q": "Describe a time you kept an at-risk account.",
+      "expect": "Churn rescue"
+    },
+    {
+      "bank": "sales",
+      "q": "How have you generated leads through events?",
+      "expect": "Trade show programme"
+    },
+    {
+      "bank": "sales",
+      "q": "Tell us about a marketing budget you managed.",
+      "expect": "Trade show programme"
+    },
+    {
+      "bank": "sales",
+      "q": "How have you coached or mentored other people?",
+      "expect": "Mentoring new reps"
+    },
+    {
+      "bank": "sales",
+      "q": "Tell us about developing a team.",
+      "expect": "Mentoring new reps"
+    },
+    {
+      "bank": "sales",
+      "q": "What are you most proud of?",
+      "expect": "Enterprise pipeline rebuild"
+    },
+    {
+      "bank": "sales",
+      "q": "How have you reduced customer churn?",
+      "context": "Partnerships Manager. Grow our reseller channel and partner revenue in the Nordics.",
+      "expect": "Churn rescue",
+      "lead": true
+    },
+    {
+      "bank": "jobs",
+      "q": "Why do you want to join us?",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "What languages do you speak?",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "Are you eligible to work in the UK?",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "What is your notice period?",
+      "expect": null
+    },
+    {
+      "bank": "sales",
+      "q": "What is your favourite book?",
+      "expect": null
+    },
+    {
+      "bank": "sales",
+      "q": "Where do you see yourself in five years?",
+      "expect": null
+    },
+    {
+      "bank": "sales",
+      "q": "Do you need visa sponsorship?",
+      "expect": null
+    },
+    {
+      "bank": "sales",
+      "q": "How did you hear about this role?",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "How would you approach your first 90 days in this role?",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "Describe a situation where you had to deal with a difficult stakeholder.",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "Tell us about your leadership style.",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "Tell us about a time you worked under pressure to a tight deadline.",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "What's the most impactful thing you've done?",
+      "expect": "Weekly performance pack"
+    },
+    {
+      "bank": "jobs",
+      "q": "Tell us about a time you improved data quality.",
+      "expect": null
+    }
   ]
 }

@@ -8,7 +8,8 @@ describe("scout answer", () => {
     const h = harness();
     expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "Tell us how you saved money on suppliers"])).toBe(0);
     expect(h.stdout()).toContain("Saved £86k over twelve months.");
-    expect(h.stdout()).toContain("Stories used: Supplier review");
+    expect(h.stdout()).toContain("Story used: Supplier review");
+    expect(h.stdout()).toContain("Matched on: ");
     expect(h.stdout()).toContain("pass  numbers-traceable");
     expect(h.stdout()).toContain("pass  word-limit");
     expect(h.stdout()).toContain("Nothing was sent.");
@@ -22,7 +23,7 @@ describe("scout answer", () => {
     const code = await h.run(["answer", "--pipeline", WITH_BANK, "--question", "Describe a result you are proud of", "--lead", "ashby:kestrel"], { fileStore: () => store });
     expect(code).toBe(0);
     expect(h.stdout()).toContain("Lead: Kestrel Health: Pricing Analyst");
-    expect(h.stdout()).toContain("Stories used: Pricing model");
+    expect(h.stdout()).toContain("Story used: Pricing model");
     expect(h.stdout()).toContain("£210k");
     expect(h.stdout()).toContain("best fits the lead");
   });
@@ -33,7 +34,7 @@ describe("scout answer", () => {
       leads: [lead({ title: "Pricing Analyst", description: "Own the pricing model, reporting and revenue." })],
     });
     expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "How have you saved money on carrier contracts?", "--lead", "ashby:kestrel"], { fileStore: () => store })).toBe(0);
-    expect(h.stdout()).toContain("Stories used: Supplier review");
+    expect(h.stdout()).toContain("Story used: Supplier review");
   });
 
   it("explains a story bank with no ## headings instead of claiming nothing matched", async () => {
