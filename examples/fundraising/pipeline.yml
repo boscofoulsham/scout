@@ -27,6 +27,8 @@ sources:
     type: funding-rss
     url: https://funding-news.example/feed.xml
     keywords: [leads, led, co-led, seed, pre-seed, series a]
+    # Each round with a named lead investor becomes a lead for that investor.
+    emit: investors
 
   # Investor blogs and portfolio posts. "company" means each entry names an organisation.
   - id: investor-blogs
