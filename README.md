@@ -53,7 +53,7 @@ Every line says why. The number is the share of your preference weight a lead ea
 | Listings show up late on aggregators | Funding signals propose newly funded companies for the watchlist (you approve each one), and scout then polls their boards directly at the source. |
 | The same role arrives from several sources | Cross-source dedupe. One role reported by an ATS, a feed and your CSV is one lead with three sources. |
 | Closed roles linger | Open leads are re-verified every run (a fully read board closes what it no longer lists; other postings get up to 50 page checks per run) and closed with the date. |
-| Four noisy alerts a day | One ranked daily digest. Instant alerts only above a score you set. |
+| Four noisy alerts a day | One ranked daily digest. Instant alerts only at or above a score you set. |
 | Nothing tracks what happens after you apply | Stages and follow-up nudges, drafted when a lead has been quiet too long. |
 | No evidence of what works | Outcome analytics: Wilson 95% intervals and the sample size beside every rate. |
 | Fixed fields get mis-scored | [Structured extraction](docs/extraction.md). Every field (pay, equity, years asked, office days, stage, headcount) carries the snippet that justifies it. |
@@ -165,7 +165,7 @@ PASS  closed_role_detection             1  (gate >= 1)
 PASS  closed_role_false_closures        0  (gate <= 0)
 ```
 
-Seven of the 125 test leads are misclassified, and the full run lists each one. Per pipeline, fit precision runs from 0.818 (partnerships) to 1 (jobs). Run the command and read the whole report.
+Seven of the 125 test leads are misclassified, and the full run lists each one. Per pipeline, fit precision runs from 0.818 (partnerships) to 1 (jobs and sales-prospects). Run the command and read the whole report.
 
 **The dataset.** About 200 fictional leads across the four pipelines: 75 in a `dev` split I tuned against, 125 in a `test` split I report. A separate set of agents labelled them from the written criteria, without seeing the scoring or extraction code. The thresholds in `evals/thresholds.json` were set before the first full run. The multi-run scenarios (a skipped day, a closed role, the same role from three sources) are in `evals/scenarios`.
 

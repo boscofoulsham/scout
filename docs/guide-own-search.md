@@ -53,7 +53,7 @@ scout run pipelines/jobs.yml --state state
 
 ```text
 pipelines/jobs.yml is valid.
-jobs tracks role leads from 2 sources (1 watchlist, 1 csv) and a watchlist of 0 companies. Criteria: 1 must-have (1 hard), 1 exclusion, 2 preferences; fit from 70, stretch from 45, near-miss from 30; model scoring off. The first run looks back 7 days; follow-ups after 7 days (up to 2); notifications go to stdout, instantly above 90.
+jobs tracks role leads from 2 sources (1 watchlist, 1 csv) and a watchlist of 0 companies. Criteria: 1 must-have (1 hard), 1 exclusion, 2 preferences; fit from 70, stretch from 45, near-miss from 30; model scoring off. The first run looks back 7 days; follow-ups after 7 days (up to 2); notifications go to stdout, instantly at 90 or above.
 ```
 
 ```text
@@ -204,7 +204,7 @@ An invalid file exits with code 2 and says which key is wrong. This is the valid
 
 ```text
 pipelines/jobs.yml is valid.
-jobs tracks role leads from 2 sources (1 watchlist, 1 csv) and a watchlist of 3 companies. Criteria: 3 must-haves (2 hard), 2 exclusions, 5 preferences; fit from 70, stretch from 45, near-miss from 30; model scoring off. The first run looks back 7 days; follow-ups after 7 days (up to 2); notifications go to stdout, instantly above 90.
+jobs tracks role leads from 2 sources (1 watchlist, 1 csv) and a watchlist of 3 companies. Criteria: 3 must-haves (2 hard), 2 exclusions, 5 preferences; fit from 70, stretch from 45, near-miss from 30; model scoring off. The first run looks back 7 days; follow-ups after 7 days (up to 2); notifications go to stdout, instantly at 90 or above.
 ```
 
 ## 5. Add your roles and the companies you want to watch
@@ -468,7 +468,7 @@ Things worth knowing:
 - GitHub can delay or drop scheduled runs when it is busy. That is safe: the lookback always starts at the last completed run.
 - In a public repository GitHub switches scheduled workflows off after 60 days without activity. Another reason to keep it private.
 - Two runs never overlap (the workflow has a `concurrency` group), because both would try to commit the state folder.
-- To get a message instead of reading the folder, add a channel under `notify.channels` in the pipeline: a webhook (Slack, Discord or ntfy) whose URL you keep in a repository secret and name with `url_env`, or a GitHub issue. Instant alerts only fire for leads scoring above `notify.instant_above` (90 by default). Everything else waits for the digest.
+- To get a message instead of reading the folder, add a channel under `notify.channels` in the pipeline: a webhook (Slack, Discord or ntfy) whose URL you keep in a repository secret and name with `url_env`, or a GitHub issue. Instant alerts only fire for leads scoring at or above `notify.instant_above` (90 by default). Everything else waits for the digest.
 
 ### cron or launchd
 

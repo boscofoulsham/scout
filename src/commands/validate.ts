@@ -24,7 +24,7 @@ export function summarisePipeline(p: Pipeline): string {
     `Criteria: ${plural(c.must.length, "must-have")} (${hard} hard), ${plural(c.exclude.length, "exclusion")}, ${plural(c.prefer.length, "preference")};`,
     `fit from ${c.thresholds.fit}, stretch from ${c.thresholds.stretch}, near-miss from ${c.thresholds.near_miss}; ${model}.`,
     `The first run looks back ${plural(p.lookback.first_run_days, "day")}; follow-ups after ${plural(p.follow_up.after_days, "day")} (up to ${p.follow_up.max_nudges});`,
-    `notifications go to ${channels || "nowhere"}, instantly above ${p.notify.instant_above}.`,
+    `notifications go to ${channels || "nowhere"}, instantly at ${p.notify.instant_above} or above.`,
   ].join(" ");
 }
 
