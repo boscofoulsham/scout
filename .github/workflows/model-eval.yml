@@ -1,0 +1,26 @@
+name: Model eval
+
+# Measures the optional model adjustment against rules alone on the held-out test split.
+# Costs a little money, so it runs only by hand or on an eval-run/** branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["eval-run/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  model-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.x"
+          cache: npm
+      - run: npm ci
+      - run: node evals/model-eval.ts --split test
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
