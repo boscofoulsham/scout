@@ -102,6 +102,11 @@ cases:
     assert:
       - type: contains
         value: "# sales-prospects"
+      - type: contains
+        value: "## Warm, no role yet"
+      # A draft blockquote inside the warm section, before the next section heading.
+      - type: regex
+        value: '/## Warm, no role yet\n(?:(?!\n## )[\s\S])*\n> Hi /'
       - type: not-regex
         value: /\u2014/
       - type: exit-code

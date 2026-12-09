@@ -225,11 +225,12 @@ function warmLeads(proposals: WatchCompany[], signals: Signal[], leads: Lead[], 
     if (!key || withOpenRole.has(key) || out.has(key)) continue;
     const signal = signals.find((s) => companyKey(s.company, s.companyDomain) === key);
     if (!signal) continue;
+    // The lead is the company; the headline already names it, so it is the description, not the title.
     const raw: RawItem = {
       sourceId: signal.sourceId,
       sourceType: SIGNAL_SOURCE_TYPE,
       url: signal.url,
-      title: `${signal.company}: ${signal.headline}`,
+      title: signal.company,
       company: signal.company,
       ...(signal.companyDomain ? { companyDomain: signal.companyDomain } : {}),
       description: signal.headline,
@@ -241,7 +242,10 @@ function warmLeads(proposals: WatchCompany[], signals: Signal[], leads: Lead[], 
   return [...out.values()];
 }
 
-function seenOutcome(score: Score | undefined): Pick<SeenEntry, "outcome" | "reason"> {
+function seenOutcome(lead: Lead): Pick<SeenEntry, "outcome" | "reason"> {
+  // A warm company is shown in the digest whatever the role criteria made of it.
+  if (lead.signal) return { outcome: "surfaced" };
+  const score = lead.score;
   switch (score?.classification) {
     case "fit":
     case "stretch":
@@ -266,10 +270,62 @@ async function scoreOne(lead: Lead, pipeline: Pipeline, model: ModelClient | nul
 
 function wantsDraft(lead: Lead, pipeline: Pipeline): boolean {
   if (!pipeline.drafts.enabled) return false;
-  const cls = lead.score?.classification;
   const wanted = pipeline.drafts.for as readonly string[];
-  if (lead.signal) return wanted.includes("warm") && cls !== "reject";
+  // Role criteria say nothing about a company with no role yet, so its class does not gate the draft.
+  if (lead.signal) return wanted.includes("warm");
+  const cls = lead.score?.classification;
   return (cls === "fit" || cls === "stretch") && wanted.includes(cls);
+}
+
+/** Any stage beyond "found" in the history was a human move, even if the lead was later put back. */
+function humanDecided(lead: Lead): boolean {
+  return lead.stage !== "found" || lead.stageHistory.some((e) => e.stage !== "found");
+}
+
+/** Stages at which nobody wants the posting checked: the human is done with it. */
+const SETTLED_STAGES: ReadonlySet<Lead["stage"]> = new Set(["rejected", "withdrawn"]);
+
+/**
+ * The run's counts. Every fetched item lands in exactly one of new, merged, known, duplicatesSkipped
+ * (on the seen list) and skipped (no URL or title), so they add up to fetched. Warm company leads come
+ * from signals, not items, and are counted only as warmNoRole; resurfaced leads are counted apart too.
+ * The class counts cover the role leads surfaced this run. known relies on dedupe's contract: an item
+ * that matches no lead always becomes a new one, so the items left over matched without a new source.
+ */
+function runCounts(r: {
+  fetched: number;
+  /** Items with a URL and a title, the ones dedupe saw. */
+  usable: number;
+  /** Leads the items created (dedupe's newIds for items). */
+  roleNew: number;
+  /** Items that added a new source to a lead already known. */
+  merged: number;
+  /** New leads from items or signals that are not on the seen list. */
+  freshNew: Lead[];
+  /** Everything surfaced: freshNew plus resurfaced leads. */
+  fresh: Lead[];
+  resurfaced: number;
+  closed: number;
+  warnings: number;
+}): Record<string, number> {
+  const newFromItems = r.freshNew.filter((l) => !l.signal).length;
+  const classes = r.fresh.filter((l) => !l.signal).map((l) => l.score?.classification);
+  return {
+    fetched: r.fetched,
+    new: newFromItems,
+    merged: r.merged,
+    known: r.usable - r.roleNew - r.merged,
+    duplicatesSkipped: r.roleNew - newFromItems,
+    skipped: r.fetched - r.usable,
+    resurfaced: r.resurfaced,
+    closed: r.closed,
+    fit: classes.filter((c) => c === "fit").length,
+    stretch: classes.filter((c) => c === "stretch").length,
+    nearMiss: classes.filter((c) => c === "near-miss").length,
+    reject: classes.filter((c) => c === "reject").length,
+    warmNoRole: r.fresh.filter((l) => l.signal).length,
+    warnings: r.warnings,
+  };
 }
 
 async function runSteps(
@@ -306,10 +362,11 @@ async function runSteps(
   const presentKeys = new Set(incoming.flatMap(leadAliases));
 
   // 5. Dedupe, then signals: proposals for the watchlist and warm company leads.
-  const roles = dedupe(incoming, store.loadLeads(name));
+  const stored = store.loadLeads(name);
+  const knownIds = new Set(stored.map((l) => l.id));
+  const roles = dedupe(incoming, stored);
   let leads = roles.leads;
   const newIds = [...roles.newIds];
-  let merged = roles.mergedCount;
   if (fetched.signals.length > 0 && (pipeline.signals.auto_add || pipeline.signals.warm_leads)) {
     const proposals = m.proposeFromSignals(fetched.signals, companies, pipeline.signals.match, now);
     if (pipeline.signals.auto_add) companies = [...companies, ...proposals];
@@ -317,7 +374,6 @@ async function runSteps(
       const warm = dedupe(warmLeads(proposals, fetched.signals, leads, pipeline, nowIso), leads);
       leads = warm.leads;
       newIds.push(...warm.newIds);
-      merged += warm.mergedCount;
     }
   }
   const byId = new Map(leads.map((l) => [l.id, l]));
@@ -331,14 +387,15 @@ async function runSteps(
     ctx.log(`${lead.id}: listed again, reopened`);
   }
 
-  // 6. Seen list.
+  // 6. Seen list, as loadSeen reads it from seen.md (the authority: a line deleted there counts).
   const seenKeys = new Set(store.loadSeen(name).flatMap((e) => [e.leadId, ...e.aliases]));
+  const onSeenList = (l: Lead): boolean => leadAliases(l).some((a) => seenKeys.has(a));
   const newLeads = newIds.map((id) => byId.get(id)).filter((l): l is Lead => l !== undefined);
-  const fresh = newLeads.filter((l) => !leadAliases(l).some((a) => seenKeys.has(a)));
+  const freshNew = newLeads.filter((l) => !onSeenList(l));
 
-  // 7. Re-verify every open lead.
+  // 7. Re-verify open leads, except those the human has rejected or withdrawn from.
   const results = await verifyLeads(
-    leads.filter((l) => l.status === "open"),
+    leads.filter((l) => l.status === "open" && !SETTLED_STAGES.has(l.stage)),
     { fetchedBoards: fetched.fetchedBoards, failedBoards: fetched.failedBoards, seenExternalKeys: presentKeys, ctx, maxHttpChecks: deps.maxHttpChecks },
   );
   const closed: Lead[] = [];
@@ -354,16 +411,23 @@ async function runSteps(
     }
   }
 
-  // 8 and 9. Extract and score new leads; known leads keep their scores.
+  // A known lead nobody has decided on, still open, whose seen line was deleted by hand surfaces again.
+  // Checked after verification so a posting that just closed is not surfaced.
+  const resurfaced = leads.filter((l) => knownIds.has(l.id) && l.status === "open" && !humanDecided(l) && !onSeenList(l));
+  for (const lead of resurfaced) ctx.log(`${lead.id}: not on the seen list, surfaced again`);
+  const fresh = [...freshNew, ...resurfaced];
+
+  // 8 and 9. Extract and score new leads, and resurfaced ones that never got a score; others keep theirs.
   if (pipeline.criteria.model?.enabled && !model) ctx.log(`${name}: model scoring is enabled but no model is configured; skipped`);
-  for (const lead of newLeads) {
+  for (const lead of [...newLeads, ...resurfaced.filter((l) => !l.score)]) {
     lead.extraction = m.extract([lead.title, lead.description].join("\n"), { title: lead.title, location: lead.location });
     lead.score = await scoreOne(lead, pipeline, model, m, warnings);
   }
 
-  // 10. Drafts for fresh leads, and follow-up nudges for leads gone quiet.
+  // 10. Drafts for fresh leads (a resurfaced lead keeps the draft it already has), and follow-up
+  // nudges for leads gone quiet.
   for (const lead of fresh) {
-    if (!wantsDraft(lead, pipeline)) continue;
+    if (!wantsDraft(lead, pipeline) || lead.drafts.some((d) => d.kind !== "follow-up")) continue;
     const kind = lead.signal || pipeline.kind !== "role" ? "outreach" : "application-note";
     lead.drafts.push(m.draftFor(lead, pipeline, kind, now));
   }
@@ -377,19 +441,17 @@ async function runSteps(
   }
 
   // 11. Digest.
-  const classes = fresh.map((l) => l.score?.classification);
-  const counts: Record<string, number> = {
+  const counts = runCounts({
     fetched: fetched.items.length,
-    new: fresh.length,
-    merged,
-    duplicatesSkipped: newLeads.length - fresh.length,
+    usable: incoming.length,
+    roleNew: roles.newIds.length,
+    merged: roles.mergedCount,
+    freshNew,
+    fresh,
+    resurfaced: resurfaced.length,
     closed: closed.length,
-    fit: classes.filter((c) => c === "fit").length,
-    stretch: classes.filter((c) => c === "stretch").length,
-    nearMiss: classes.filter((c) => c === "near-miss").length,
-    reject: classes.filter((c) => c === "reject").length,
     warnings: warnings.length,
-  };
+  });
   // Warnings are returned in the summary and carried by the digest; the caller prints them, once.
   const digest = m.buildDigest({
     pipeline,
@@ -410,7 +472,7 @@ async function runSteps(
     fresh.map((l) => ({
       leadId: l.id,
       aliases: leadAliases(l).filter((a) => a !== l.id),
-      ...seenOutcome(l.score),
+      ...seenOutcome(l),
       at: nowIso,
       title: l.title,
       company: l.company,

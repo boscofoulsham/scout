@@ -43,11 +43,18 @@ function httpFor(
   return { sources: live, outbound: live };
 }
 
-/** The counts a person cares about after a run, in reading order. */
-const SHOWN: [key: string, label: string][] = [
+/**
+ * The counts a person cares about after a run, in reading order. Fetched items split into merged,
+ * already known, on the seen list and skipped, plus the new leads in the line's opening count. The
+ * last flag hides a count while it is zero, for counts that are usually zero and only matter when not.
+ */
+const SHOWN: [key: string, label: string, hideZero?: boolean][] = [
   ["fetched", "fetched"],
   ["merged", "merged as duplicates"],
-  ["duplicatesSkipped", "already seen"],
+  ["known", "already known"],
+  ["duplicatesSkipped", "on the seen list"],
+  ["skipped", "skipped (no URL or title)", true],
+  ["resurfaced", "surfaced again (removed from the seen list)", true],
   ["fit", "fit"],
   ["stretch", "stretch"],
   ["nearMiss", "near-miss"],
@@ -57,7 +64,7 @@ const SHOWN: [key: string, label: string][] = [
 ];
 
 function countsLine(counts: Record<string, number>): string {
-  const parts = SHOWN.filter(([k]) => counts[k] !== undefined).map(([k, label]) => `${counts[k]} ${label}`);
+  const parts = SHOWN.filter(([k, , hideZero]) => counts[k] !== undefined && !(hideZero && counts[k] === 0)).map(([k, label]) => `${counts[k]} ${label}`);
   return parts.length ? parts.join(", ") : "no counts";
 }
 
