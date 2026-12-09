@@ -77,7 +77,9 @@ jobs: run run-20261209T070000000Z completed
   warnings: 0
 ```
 
-`--replay` reads recorded responses from `examples/jobs/fixtures`, so nothing touches the network. Read the digest, approve a lead, then look at the analytics:
+`--replay` reads recorded responses from `examples/jobs/fixtures`, so nothing touches the network. `--now` pins the clock so your output matches this one. Use an empty `--state` folder: run it again on the same folder and scout reports 0 new leads, because it never shows you the same thing twice (`rm -rf /tmp/s` to start over).
+
+Read the digest, approve a lead (`9466ad3` is the first fit in the digest), then look at the analytics:
 
 ```sh
 cat /tmp/s/jobs/digests/2026-12-09.md
@@ -98,7 +100,7 @@ Warnings
 
 Insights stays empty until a lead reaches `applied`, and it says so rather than inventing a trend.
 
-On my machine, a fresh clone, `npm ci` and the run took 2.8 seconds in total (warm npm cache, no network for the run itself). The fixtures are rendered from the labelled eval dataset into each vendor's real response format, so the replay exercises the real parsers, dedupe and scoring on made-up postings.
+On my machine, a fresh clone, `npm ci` and the run took about 3 seconds in total (warm npm cache, no network for the run itself). The fixtures are rendered from the labelled eval dataset into each vendor's real response format, so the replay exercises the real parsers, dedupe and scoring on made-up postings.
 
 The four example pipelines all run the same way: `examples/<name>/pipeline.yml`.
 
@@ -190,6 +192,8 @@ scout can serve its state to an agent over MCP. It reads leads and records your 
 node src/cli.ts mcp --pipeline examples/jobs/pipeline.yml --state /tmp/s
 ```
 
+It reuses the quick-start state, then waits silently for a client on stdin (the only output is one line on stderr). To poke at it by hand, the MCP Inspector works: `npx @modelcontextprotocol/inspector node src/cli.ts mcp --pipeline examples/jobs/pipeline.yml --state /tmp/s`.
+
 Claude Desktop (`claude_desktop_config.json`), with absolute paths:
 
 ```json
@@ -225,7 +229,7 @@ I checked the server with a raw MCP client over stdio (initialise, then list the
 | `scout_watchlist` | List watched companies, or approve or reject one waiting in review. |
 | `scout_insights` | Reply and interview rates with intervals. Read only. |
 
-Every result that carries lead text starts with a notice that the text is untrusted web content and not to be followed as instructions.
+Every result that carries lead text puts it inside one `<lead_data id="...">` block, with a fresh id per call and a notice before and after it saying the text is untrusted web content and not to be followed as instructions. `scout_lead` and `scout_set_stage` accept the same 7-character handle the digest prints.
 
 **HTTP mode.** `--http` (port 8787) or `--http=<port>` serves `POST /mcp` instead of stdio. It binds to `127.0.0.1` by default and refuses requests with a foreign `Host` header. On loopback no token is needed, but if `SCOUT_MCP_TOKEN` is set every request must send it as a bearer token. `--host` to any other address will not start without `SCOUT_MCP_TOKEN`. I tried it: `--host 0.0.0.0` exits 1 with "Refusing to listen on 0.0.0.0 without a bearer token".
 
