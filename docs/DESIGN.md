@@ -57,6 +57,7 @@ State lives in one folder per pipeline (default `.scout/<pipeline>/`, set with `
 
 | Module | Entry | Exports |
 |---|---|---|
+| util | `src/util/text.ts` | `htmlToText`, `decodeEntities`, `tidy`, `escapeRegExp`, `foldForMatch`, `clip` |
 | config | `src/config/load.ts`, `schema.ts` | `loadPipeline`, `parsePipeline`, `ConfigError`, `PipelineSchema` and types |
 | http | `src/http/index.ts` | `liveHttp`, `replayHttp`, `recordingHttp`, `fakeHttp`, `fixtureKey` |
 | model | `src/model/index.ts` | `modelFromEnv` (null without a key) |
