@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectLinearTime, repeatTo } from "../helpers/timing.ts";
 import { MAX_TAG_CHARS, anchorTagAttributes, anchors, jsonLdScripts } from "../../src/sources/html-scan.ts";
 import { parseCareersHtml } from "../../src/sources/careers-page.ts";
 
@@ -26,13 +27,6 @@ const meta = { pageUrl: "https://kestrelhealth.example/careers", company: "Kestr
 
 /** Adversarial pages: each repeats one fragment to about 1 MB with no structure to latch on to. */
 const HOSTILE = ["<a", "<a ", "<a>", "<a href=", '<a href="/jobs/x">', "</a", "<script", "<script>", '<script type="application/ld+json">', "<a<script>", '<a x="<a">'];
-const megabyte = (unit: string) => unit.repeat(Math.ceil(1_000_000 / unit.length));
-
-function elapsedMs(f: () => unknown): number {
-  const t = performance.now();
-  f();
-  return performance.now() - t;
-}
 
 describe("anchors", () => {
   it("finds exactly what the old anchor regex found, on many random pages", () => {
@@ -75,14 +69,12 @@ describe("anchorTagAttributes", () => {
 });
 
 describe("scanning hostile pages stays linear", () => {
-  it.each(HOSTILE)("1 MB of %j takes well under 2 s", (unit) => {
-    const html = megabyte(unit);
-    const ms = elapsedMs(() => {
+  it.each(HOSTILE)("1 MB of %j takes time in proportion to its size", (unit) => {
+    expectLinearTime((n) => repeatTo(unit, n), (html) => {
       Array.from(anchors(html));
       Array.from(anchorTagAttributes(html));
       jsonLdScripts(html);
       parseCareersHtml(html, meta);
     });
-    expect(ms).toBeLessThan(2000);
   });
 });

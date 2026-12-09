@@ -88,10 +88,7 @@ export interface RunDeps {
   maxHttpChecks?: number;
 }
 
-export async function runPipeline(
-  loaded: LoadedPipeline,
-  deps: { ctx: RunContext; store: Store; model?: ModelClient | null },
-): Promise<RunSummary> {
+export async function runPipeline(loaded: LoadedPipeline, deps: RunDeps): Promise<RunSummary> {
   return runPipelineWith(loaded, deps, defaultModules);
 }
 
@@ -150,9 +147,20 @@ interface Fetched {
   items: RawItem[];
   signals: Signal[];
   warnings: string[];
-  /** Boards that answered without warnings and listed at least one posting. */
+  /** Boards read in full, without warnings, that listed at least one posting: they can close leads. */
   fetchedBoards: Set<string>;
+  /** Boards that failed, warned or were read only in part: their missing postings prove nothing. */
   failedBoards: Set<string>;
+}
+
+/**
+ * Whether one board's result is complete enough to close leads that are missing from it. A partial
+ * board (cut at a size cap, a page failed) or any warning rules it out; so does an empty list, since
+ * an outage can look like a board with no roles.
+ */
+export function boardAuthority(r: SourceResult): "authoritative" | "failed" | "empty" {
+  if (r.partial || r.warnings.length > 0) return "failed";
+  return r.items.length > 0 ? "authoritative" : "empty";
 }
 
 async function fetchSource(source: Source, since: Date, ctx: RunContext): Promise<SourceResult> {
@@ -182,8 +190,9 @@ async function fetchAll(
     out.signals.push(...r.signals);
     out.warnings.push(...r.warnings);
     if (!board) return;
-    if (r.warnings.length > 0) out.failedBoards.add(board);
-    else if (r.items.length > 0) out.fetchedBoards.add(board);
+    const authority = boardAuthority(r);
+    if (authority === "failed") out.failedBoards.add(board);
+    else if (authority === "authoritative") out.fetchedBoards.add(board);
   };
   const sourceDeps = (watch: WatchCompany[]) => ({ pipelineDir: loaded.dir, watchlist: () => watch });
 
@@ -381,7 +390,7 @@ async function runSteps(
     reject: classes.filter((c) => c === "reject").length,
     warnings: warnings.length,
   };
-  for (const w of warnings) ctx.log(`warning: ${w}`);
+  // Warnings are returned in the summary and carried by the digest; the caller prints them, once.
   const digest = m.buildDigest({
     pipeline,
     runId: run.runId,
@@ -391,6 +400,7 @@ async function runSteps(
     followUps,
     pendingWatchlist: companies.filter((c) => c.status === "pending-review"),
     counts,
+    warnings,
   });
   const digestPath = store.writeDigest(name, digest, m.renderDigestMarkdown(digest));
 

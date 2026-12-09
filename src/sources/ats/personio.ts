@@ -1,17 +1,18 @@
 // Personio: GET {company}.jobs.personio.de/xml -> <workzag-jobs><position>...</position></workzag-jobs>.
 import type { RawItem } from "../../types.ts";
 import { ATS_ENDPOINTS } from "./endpoints.ts";
-import { asList, asRecords, compact, escapeHtml, html, isRecord, joinLocations, line, MAX_POSTINGS, str, textToHtml, toIso } from "./shared.ts";
-import type { BoardMeta } from "./shared.ts";
+import { asList, asRecords, capPostings, compact, escapeHtml, html, isRecord, joinLocations, line, str, textToHtml, toIso } from "./shared.ts";
+import type { BoardMeta, ParsedBoard } from "./shared.ts";
 import { parseXml } from "./xml.ts";
 
-export function parsePersonio(body: string, meta: BoardMeta): RawItem[] {
+export function parsePersonio(body: string, meta: BoardMeta): ParsedBoard {
   const doc = parseXml(body, "Personio XML");
   const root = doc["workzag-jobs"];
-  if (root === "") return [];
+  if (root === "") return { items: [], listed: 0 };
   if (!isRecord(root)) throw new Error("expected a workzag-jobs document");
   const items: RawItem[] = [];
-  for (const p of asRecords(root.position).slice(0, MAX_POSTINGS)) {
+  const { entries, listed } = capPostings(asRecords(root.position));
+  for (const p of entries) {
     const id = str(p.id);
     const title = line(p.name);
     if (id === undefined || title === undefined) continue;
@@ -45,7 +46,7 @@ export function parsePersonio(body: string, meta: BoardMeta): RawItem[] {
       ...(extra ? { extra } : {}),
     });
   }
-  return items;
+  return { items, listed };
 }
 
 /**

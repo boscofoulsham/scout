@@ -1,8 +1,8 @@
 // Deterministic stand-ins for the run's collaborators, shared by the scenario evals and tests/run.
 // Only src/run and src/dedupe run for real; everything else is scripted here.
 
-import { parsePipeline, type LoadedPipeline } from "../../src/config/load.ts";
-import type { RunModules } from "../../src/run/index.ts";
+import { parsePipeline, type LoadedPipeline } from "../../../src/config/load.ts";
+import type { RunModules } from "../../../src/run/index.ts";
 import type {
   Classification,
   Digest,
@@ -18,7 +18,7 @@ import type {
   Signal,
   Store,
   WatchCompany,
-} from "../../src/types.ts";
+} from "../../../src/types.ts";
 
 /** In-memory Store. Values are copied in and out so a run cannot change saved state by reference. */
 export function memoryStore(): Store & { digests: { path: string; digest: Digest; markdown: string }[] } {
@@ -75,6 +75,8 @@ export interface SourceScript {
   items?: (Omit<RawItem, "sourceId" | "sourceType" | "fetchedAt"> & { sourceType?: string })[];
   signals?: Signal[];
   warnings?: string[];
+  /** The source read only part of its board (see SourceResult.partial). */
+  partial?: boolean;
 }
 
 export interface RunScript {
@@ -173,6 +175,7 @@ export function createFakes(classify: (lead: Lead) => Classification = () => "fi
             items: (s.items ?? []).map((i) => ({ sourceId: cfg.id, sourceType, fetchedAt: script.at, ...i })),
             signals: s.signals ?? [],
             warnings: s.warnings ?? [],
+            ...(s.partial ? { partial: true } : {}),
           };
         },
       };

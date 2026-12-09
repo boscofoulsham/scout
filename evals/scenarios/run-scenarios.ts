@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { runPipelineWith } from "../../src/run/index.ts";
 import type { Lead, RunRecord, RunSummary } from "../../src/types.ts";
-import { createFakes, loadedPipeline, memoryStore, scriptedHttp } from "./fakes.ts";
+import { createFakes, loadedPipeline, memoryStore, scriptedHttp } from "../../tests/fixtures/run/fakes.ts";
 
 const iso = z.string().refine((s) => !Number.isNaN(Date.parse(s)), "an ISO 8601 time");
 

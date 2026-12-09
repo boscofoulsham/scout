@@ -1,5 +1,4 @@
-// Shared contracts for scout. Every module imports its types from here.
-// Builders: this file is owned by the lead. Ask for changes instead of editing it.
+// Shared types for scout: every module imports its types from here.
 //
 // Runs under Node >= 22.18 with native type stripping, so only erasable TypeScript is allowed
 // (no enums, no namespaces, no parameter properties).
@@ -217,6 +216,8 @@ export interface WatchCompany {
   reason?: string;
   status: "active" | "pending-review" | "rejected";
   discoveredAt?: string;
+  /** When board discovery last ran to a conclusion for this company. A company with no board is retried at most once a week. */
+  lastDiscoveryAt?: string;
   lastPolledAt?: string;
 }
 
@@ -331,6 +332,12 @@ export interface SourceResult {
   signals: Signal[];
   /** Non-fatal problems (one board 404s, a feed is malformed). A source never throws for these. */
   warnings: string[];
+  /**
+   * True when a board was read only in part (cut at a size cap, or a later page failed). Its items
+   * are real, but a posting missing from them may just not have been read, so the run never closes
+   * a lead for being absent from a partial board.
+   */
+  partial?: boolean;
 }
 
 export interface Source {

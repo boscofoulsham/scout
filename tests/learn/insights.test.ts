@@ -166,7 +166,7 @@ describe("insights", () => {
     const report = insights([other], "jobs-demo");
     expect(report.totalActedOn).toBe(0);
     expect(report.rows).toEqual([]);
-    expect(report.warnings).toEqual(["only 0 acted-on leads: too few outcomes to trust differences yet"]);
+    expect(report.warnings).toEqual(["no acted-on leads yet: nothing to compare"]);
   });
 });
 

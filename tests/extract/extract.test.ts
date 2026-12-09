@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectLinearTime, repeatTo } from "../helpers/timing.ts";
 import { extract } from "../../src/extract/index.ts";
 import { snippet } from "../../src/extract/evidence.ts";
 import { parseAmount } from "../../src/extract/numbers.ts";
@@ -117,19 +118,12 @@ describe("extract", () => {
     for (const f of EXTRACTION_FIELDS) expect(got[f]).toEqual({ value: null, evidence: null });
   });
 
-  it("stays fast on hostile input (no catastrophic backtracking)", () => {
-    const hostile = [
-      "£1 ".repeat(5000),
-      "1-1-1-1 years ".repeat(2000),
-      "team of team of ".repeat(3000),
-      `${"a ".repeat(20000)}remote`,
-      "Monday, ".repeat(5000),
-      `${"1,".repeat(10000)}000`,
-    ].join("\n");
-    const started = performance.now();
-    extract(hostile);
-    expect(performance.now() - started).toBeLessThan(2000);
-  });
+  it.each(["£1 ", "1-1-1-1 years ", "team of ", "a ", "Monday, ", "1,"])(
+    "takes time in proportion to the size of hostile input made of %j (no catastrophic backtracking)",
+    (unit) => {
+      expectLinearTime((n) => `${repeatTo(unit, n)}000 remote`, (text) => extract(text), 200_000);
+    },
+  );
 });
 
 describe("extractPay on 1 MB", () => {

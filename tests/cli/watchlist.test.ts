@@ -24,6 +24,14 @@ describe("scout watchlist", () => {
     expect(h.stdout()).toContain(`  ${watchHandle("Linden Labs")}  Linden Labs  [pending-review, signal]  no board yet  (raised a seed round (funding-news))`);
   });
 
+  it("shows when discovery last searched for a company that has no board", async () => {
+    const h = harness();
+    const boardless: WatchCompany = { name: "Heron Labs", origin: "config", status: "active", lastDiscoveryAt: "2026-12-09T07:00:00.000Z" };
+    const store = memoryStore(tempDir(), { watchlist: [boardless] });
+    expect(await h.run(["watchlist", ...P], { fileStore: () => store })).toBe(0);
+    expect(h.stdout()).toContain("Heron Labs  [active, config]  no board yet (last searched 2026-12-09)");
+  });
+
   it("approves a proposed company, ignoring case", async () => {
     const { h, store, deps } = setup();
     expect(await h.run(["watchlist", "approve", "linden labs", ...P], deps)).toBe(0);
@@ -51,8 +59,10 @@ describe("scout watchlist", () => {
     const calls: unknown[][] = [];
     const found: WatchCompany = { name: "Kestrel Health", origin: "config", status: "active", ats: "ashby", boardId: "kestrel-health-demo" };
     const live = sentinelHttp("live");
-    const sync: CliDeps["syncWatchlist"] = async (entries, cached, ctx) => {
+    const sync: CliDeps["syncWatchlist"] = async (entries, cached, ctx, opts) => {
       calls.push([entries, cached]);
+      // An explicit discover searches even for companies still waiting out their retry week.
+      expect(opts).toEqual({ retryNow: true });
       ctx.log("kestrelhealth.example: tried https://jobs.ashbyhq.com/kestrel-health-demo, found ashby board");
       ctx.log("lindenlabs.example: tried /careers, no board");
       expect(ctx.http).toBe(live);

@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { computeSince, runPipelineWith, type RunModules } from "../../src/run/index.ts";
+import { boardAuthority, computeSince, runPipelineWith, type RunModules } from "../../src/run/index.ts";
+import { ATS_ENDPOINTS } from "../../src/sources/ats/endpoints.ts";
+import { renderAtsResponse } from "../../src/sources/ats/render.ts";
+import { MAX_POSTINGS } from "../../src/sources/ats/shared.ts";
+import { buildSource } from "../../src/sources/index.ts";
+import { syncWatchlist } from "../../src/watchlist/index.ts";
 import type { Classification, Lead, ModelClient, RunRecord, RunState, Signal } from "../../src/types.ts";
-import { createFakes, loadedPipeline, memoryStore, scriptedHttp, type HttpRoute, type RunScript, type SourceScript } from "../../evals/scenarios/fakes.ts";
+import { createFakes, loadedPipeline, memoryStore, scriptedHttp, type HttpRoute, type RunScript, type SourceScript } from "../fixtures/run/fakes.ts";
 
 const DAY = 86_400_000;
 const T0 = "2026-12-06T07:00:00.000Z";
@@ -183,7 +188,71 @@ describe("runPipelineWith: dedupe, seen list and closures", () => {
     expect(summary.closedLeadIds).toEqual([]);
     expect(h.leads()[0]?.status).toBe("open");
     expect(summary.warnings).toEqual(["kestrel-ashby: HTTP 502"]);
-    expect(h.lines).toContain("warning: kestrel-ashby: HTTP 502");
+    expect(summary.digest.warnings).toEqual(["kestrel-ashby: HTTP 502"]);
+    // The caller prints the summary's warnings; logging them here too printed each one twice.
+    expect(h.lines.some((l) => l.includes("HTTP 502"))).toBe(false);
+  });
+
+  it("does not close a posting missing from a board that was read only in part", async () => {
+    const h = harness({ sources: [ASHBY] });
+    await h.run({ at: T0, fetch: { "kestrel-ashby": { items: [posting("4411"), posting("4412", "Product Designer")] } } });
+    const summary = await h.run({ at: T1, fetch: { "kestrel-ashby": { items: [posting("4412", "Product Designer")], partial: true } } });
+    expect(summary.closedLeadIds).toEqual([]);
+    expect(h.leads().map((l) => l.status)).toEqual(["open", "open"]);
+  });
+
+  it("keeps a lead beyond the posting cap open when the real adapter truncates its board", async () => {
+    const h = harness({ sources: [ASHBY] }, { modules: { buildSource } });
+    const board = (ids: string[]) => ({
+      [ATS_ENDPOINTS.ashby.listUrl("kestrel-health-demo")]: {
+        body: renderAtsResponse("ashby", "kestrel-health-demo", ids.map((id) => ({ ...posting(id), sourceId: "kestrel-ashby", sourceType: "ashby", fetchedAt: T0 }))),
+      },
+    });
+    await h.run({ at: T0 }, board(["4411", "4412"]));
+    // The second run's board is over the cap, and 4411 sits past it.
+    const filler = Array.from({ length: MAX_POSTINGS - 1 }, (_, i) => String(10_000 + i));
+    const summary = await h.run({ at: T1 }, board(["4412", ...filler, "4411"]));
+    expect(summary.closedLeadIds).toEqual([]);
+    expect(h.leads().find((l) => l.id === "ashby:kestrel-health-demo:4411")?.status).toBe("open");
+    expect(summary.warnings).toEqual([
+      `kestrel-ashby: ashby board kestrel-health-demo lists more than ${MAX_POSTINGS} postings; read the first ${MAX_POSTINGS}; postings missing from it are not treated as closed this run`,
+    ]);
+    // The same board read in full does close the missing posting.
+    const third = await h.run({ at: T2 }, board(["4412"]));
+    expect(third.closedLeadIds).toContain("ashby:kestrel-health-demo:4411");
+    // Five thousand new postings in one run take a couple of seconds; the default timeout is too tight under coverage.
+  }, 60_000);
+
+  it.each([
+    ["a configured board", { sources: [{ id: "harbour-tt", type: "teamtailor", board: "harbourlight-demo", company: "Harbourlight" }] }],
+    ["a watchlist company", { sources: [{ id: "harbour-tt", type: "watchlist" }], watchlist: [{ name: "Harbourlight", ats: "teamtailor", board: "harbourlight-demo" }] }],
+  ])("keeps a lead open when the Teamtailor page that would list it fails, for %s", async (_label, config) => {
+    const board = "harbourlight-demo";
+    // The real watchlist sync, so a watchlist company reaches the real adapter with its board.
+    const h = harness(config, { modules: { buildSource, syncWatchlist } });
+    const endpoint = ATS_ENDPOINTS.teamtailor;
+    const items = (from: number, count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        sourceId: "harbour-tt", sourceType: "teamtailor", externalId: `tt-${from + i}`, url: `https://${board}.teamtailor.com/jobs/${from + i}`,
+        title: `Role ${from + i}`, company: "Harbourlight", fetchedAt: T0,
+      }));
+    const page = (from: number, count: number) => ({ body: renderAtsResponse("teamtailor", board, items(from, count)) });
+    const nextPage = endpoint.paging?.pageUrl(board, 100) ?? "";
+    await h.run({ at: T0 }, { [endpoint.listUrl(board)]: page(1, 100), [nextPage]: page(101, 5) });
+    expect(h.leads()).toHaveLength(105);
+    const summary = await h.run({ at: T1 }, { [endpoint.listUrl(board)]: page(1, 100), [nextPage]: { status: 503 } });
+    expect(summary.closedLeadIds).toEqual([]);
+    expect(h.leads().every((l) => l.status === "open")).toBe(true);
+    expect(summary.warnings).toHaveLength(1);
+    expect(summary.warnings[0]).toContain("page at offset 100 failed");
+  });
+
+  it("treats a board as able to close leads only when it was read in full, cleanly, with postings", () => {
+    const item = { sourceId: "s", sourceType: "ashby", url: "https://jobs.ashbyhq.com/x-demo/1", title: "Analyst", company: "X", fetchedAt: T0 };
+    expect(boardAuthority({ items: [item], signals: [], warnings: [] })).toBe("authoritative");
+    expect(boardAuthority({ items: [item], signals: [], warnings: [], partial: true })).toBe("failed");
+    expect(boardAuthority({ items: [item], signals: [], warnings: ["x-demo: HTTP 500"] })).toBe("failed");
+    expect(boardAuthority({ items: [], signals: [], warnings: [] })).toBe("empty");
   });
 
   it("closes feed leads by URL check and leaves them open on a network error", async () => {
@@ -197,6 +266,19 @@ describe("runPipelineWith: dedupe, seen list and closures", () => {
       ["Data Engineer", "closed"],
       ["Sales Lead", "open"],
     ]);
+  });
+
+  it("passes maxHttpChecks through to verification", async () => {
+    const loaded = loadedPipeline({ sources: [FEED] });
+    const store = memoryStore();
+    const fakes = createFakes();
+    const urls = ["https://startupjobs.example/jobs/201", "https://startupjobs.example/jobs/202", "https://startupjobs.example/jobs/203"];
+    fakes.setRun({ at: T0, fetch: { "jobs-feed": { items: urls.map((u, i) => feedEntry(u, `Role ${i}`)) } } });
+    await runPipelineWith(loaded, { ctx: { now: () => new Date(T0), http: scriptedHttp({}), log: () => {} }, store }, fakes.modules);
+    fakes.setRun({ at: T1 });
+    const http = scriptedHttp(Object.fromEntries(urls.map((u) => [u, { status: 200, body: "<p>Role</p>" }])));
+    await runPipelineWith(loaded, { ctx: { now: () => new Date(T1), http, log: () => {} }, store, maxHttpChecks: 1 }, fakes.modules);
+    expect(http.calls).toHaveLength(1);
   });
 
   it("reopens a closed posting its board lists again", async () => {
