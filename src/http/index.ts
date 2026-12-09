@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HttpClient, HttpRequest, HttpResponse } from "../types.ts";
 import { VERSION } from "../version.ts";
+import { assertPublicHost, systemResolver, type Resolver } from "./address.ts";
 
 export const USER_AGENT = `scout/${VERSION} (+https://github.com/boscofoulsham/scout)`;
 
@@ -43,16 +44,22 @@ export function replayHttp(dir: string): HttpClient {
   };
 }
 
-/** Wraps a client and writes every response to dir as a fixture. Request headers are never stored. */
+/**
+ * Wraps a client and writes every response to dir as a fixture. Request headers are never stored.
+ * Only GET requests are recorded: a POST carries webhook URLs, model prompts or other private data,
+ * and must never land in a fixture folder that people commit.
+ */
 export function recordingHttp(inner: HttpClient, dir: string, now: () => Date = () => new Date()): HttpClient {
   return {
     async request(req) {
+      const method = req.method ?? "GET";
+      if (method !== "GET") throw new Error(`refusing to record a ${method} request to ${new URL(req.url).origin}: only GET responses are recorded`);
       const res = await inner.request(req);
       mkdirSync(dir, { recursive: true });
       const keep = ["content-type", "last-modified", "etag"];
       const headers = Object.fromEntries(Object.entries(res.headers).filter(([k]) => keep.includes(k)));
       const fx: Fixture = {
-        request: { method: req.method ?? "GET", url: req.url, ...(req.body ? { body: req.body } : {}) },
+        request: { method, url: req.url, ...(req.body ? { body: req.body } : {}) },
         response: { ...res, headers },
         recordedAt: now().toISOString(),
       };
@@ -68,43 +75,100 @@ export interface LiveHttpOptions {
   perHostIntervalMs?: number;
   /** Largest response body accepted, in bytes. Default 5 MB. */
   maxBytes?: number;
+  /**
+   * Allow requests to loopback, private, link-local and unique-local addresses. Default false:
+   * fetched pages decide where redirects go, and must not reach services on the local network.
+   */
+  allowPrivate?: boolean;
   fetchImpl?: typeof fetch;
+  /** Hostname to addresses, for the private-address check. Default: the system resolver. */
+  resolve?: Resolver;
   sleep?: (ms: number) => Promise<void>;
 }
 
-/** Real network client: identifies itself, rate-limits per host, times out, caps body size. */
+/** Most redirects followed for one GET. */
+export const MAX_REDIRECTS = 5;
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+
+/** Reads the body with a running byte count and stops reading as soon as it passes the limit. */
+async function readCapped(res: Response, maxBytes: number, url: string): Promise<Uint8Array> {
+  const tooBig = (size: string) => new Error(`response from ${url} is ${size}, over the ${maxBytes} byte limit`);
+  const declared = Number(res.headers.get("content-length") ?? "");
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await res.body?.cancel();
+    throw tooBig(`${declared} bytes`);
+  }
+  if (!res.body) return new Uint8Array(0);
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw tooBig(`more than ${maxBytes} bytes`);
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks, total);
+}
+
+/**
+ * Real network client: identifies itself, rate-limits per host, times out, caps body size, and
+ * refuses private addresses. GET and HEAD follow up to MAX_REDIRECTS redirects by hand, checking
+ * each hop and dropping the caller's headers (API keys among them) once the origin changes.
+ * Other methods never follow a redirect: the 3xx response is returned as it is.
+ */
 export function liveHttp(opts: LiveHttpOptions = {}): HttpClient {
   const timeoutMs = opts.timeoutMs ?? 20_000;
   const interval = opts.perHostIntervalMs ?? 1000;
   const maxBytes = opts.maxBytes ?? 5_000_000;
   const doFetch = opts.fetchImpl ?? fetch;
+  const resolve = opts.resolve ?? systemResolver;
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const nextSlot = new Map<string, number>();
 
+  async function waitTurn(host: string): Promise<void> {
+    const now = Date.now();
+    const slot = Math.max(now, nextSlot.get(host) ?? 0);
+    nextSlot.set(host, slot + interval);
+    if (slot > now) await sleep(slot - now);
+  }
+
   return {
     async request(req) {
-      const host = new URL(req.url).host;
-      const now = Date.now();
-      const slot = Math.max(now, nextSlot.get(host) ?? 0);
-      nextSlot.set(host, slot + interval);
-      if (slot > now) await sleep(slot - now);
-
-      const res = await doFetch(req.url, {
-        method: req.method ?? "GET",
-        headers: { "user-agent": USER_AGENT, accept: "application/json, application/xml, text/html;q=0.9, */*;q=0.8", ...req.headers },
-        body: req.body,
-        redirect: "follow",
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-      const buf = await res.arrayBuffer();
-      if (buf.byteLength > maxBytes) {
-        throw new Error(`response from ${req.url} is ${buf.byteLength} bytes, over the ${maxBytes} byte limit`);
+      const method = req.method ?? "GET";
+      const follows = method === "GET" || method === "HEAD";
+      const base = { "user-agent": USER_AGENT, accept: "application/json, application/xml, text/html;q=0.9, */*;q=0.8" };
+      let headers: Record<string, string> = { ...base, ...req.headers };
+      // One deadline for the whole exchange: every hop and the body read share it.
+      const signal = AbortSignal.timeout(timeoutMs);
+      let current = new URL(req.url);
+      let res: Response;
+      for (let hops = 0; ; hops++) {
+        if (current.protocol !== "http:" && current.protocol !== "https:") {
+          throw new Error(`refusing to fetch ${current.href}: only http and https are allowed`);
+        }
+        if (!opts.allowPrivate) await assertPublicHost(current, resolve);
+        await waitTurn(current.host);
+        res = await doFetch(current.href, { method, headers, body: req.body, redirect: "manual", signal });
+        const location = res.headers.get("location");
+        if (!follows || !REDIRECT_STATUSES.has(res.status) || !location) break;
+        await res.body?.cancel();
+        if (hops >= MAX_REDIRECTS) throw new Error(`too many redirects from ${req.url} (more than ${MAX_REDIRECTS})`);
+        const next = new URL(location, current);
+        if (next.origin !== current.origin) headers = { ...base };
+        current = next;
       }
-      const headers: Record<string, string> = {};
+      const buf = await readCapped(res, maxBytes, current.href);
+      const out: Record<string, string> = {};
       res.headers.forEach((v, k) => {
-        headers[k.toLowerCase()] = v;
+        out[k.toLowerCase()] = v;
       });
-      return { status: res.status, headers, body: new TextDecoder().decode(buf), url: res.url || req.url };
+      const finalUrl = current.href === new URL(req.url).href ? req.url : current.href;
+      return { status: res.status, headers: out, body: new TextDecoder().decode(buf), url: finalUrl };
     },
   };
 }
