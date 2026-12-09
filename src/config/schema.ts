@@ -294,6 +294,7 @@ export const PipelineSchema = z
         /** Which classifications get a draft. */
         for: z.array(z.enum(["fit", "stretch", "warm"])).default(["fit", "warm"]),
         max_words: z.number().int().min(10).max(400).default(120),
+        /** Your own writing rules. The digest shows them once as "Before you send: ..." above the first draft. */
         style_notes: z.array(z.string()).default([]),
         /** Words that fail the copy check (hype, filler). Defaults are added in src/draft. */
         banned_words: z.array(z.string()).default([]),

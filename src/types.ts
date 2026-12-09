@@ -287,6 +287,8 @@ export interface Digest {
   counts: Record<string, number>;
   /** Source problems from this run (a board that 404d, a feed that timed out), so a quiet digest is never mistaken for a quiet day. */
   warnings: string[];
+  /** The pipeline's drafts.style_notes, shown once above the first draft so the person editing sees their own rules. */
+  styleNotes?: string[];
 }
 
 /** Everything a pipeline run needs from the outside world, injected so tests and replay are deterministic. */

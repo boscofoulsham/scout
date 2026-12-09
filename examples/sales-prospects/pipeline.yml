@@ -75,8 +75,9 @@ signals:
 #   3. exactly one hard `must` fails              -> near-miss (if the score is
 #                                                    at least thresholds.near_miss)
 #   4. all hard musts pass                        -> fit, stretch or reject by score
-# A funding headline with no role in the title fails the role-signal must on
-# purpose: it lands as a near-miss, which is the "warm, no role yet" case.
+# A funding headline is a company signal, not a role. With warm_leads on, the
+# company appears in the digest under "Warm, no role yet" with a drafted
+# outreach note, and it is not scored against these criteria.
 criteria:
   must:
     - id: uk-based
