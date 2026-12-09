@@ -1,0 +1,111 @@
+# scout pipeline: sales prospecting.
+#
+# Everything below is fictional placeholder data. Replace it with your own, then check the file:
+#   npx github:boscofoulsham/scout validate pipelines/sales-prospects.yml
+#
+# scout watches public news for companies that fit your ideal customer, scores them against
+# the rules in "criteria" and drafts a first note. It never sends anything.
+
+version: 1
+name: sales-prospects
+kind: company
+description: Seed and Series A health software companies that may need a data platform.
+
+# Who you are. Drafts use this. FILL THIS IN before your first run.
+profile:
+  name: Sam Sample
+  summary: >-
+    I help small health software teams get their reporting data into one place.
+    Two customers so far, both at fewer than 50 people.
+  sign_off: Best, Sam
+
+sources:
+  # Funding news: a company that just raised is a company with a budget and a new plan.
+  - id: funding-news
+    type: funding-rss
+    url: https://news.example/funding.rss
+    keywords: [seed, series a, raises]
+
+  # Any feed whose entries each name a company (a launch list, a directory, a newsletter).
+  - id: launch-list
+    type: rss
+    url: https://launches.example/feed.xml
+    item_kind: company
+
+  # Prefer a spreadsheet? Export a CSV and map its columns (path is relative to this file):
+  # - id: my-list
+  #   type: csv
+  #   path: prospects.csv
+  #   mapping: { title: Company, company: Company, url: Website }
+
+# Companies you already follow. Optional.
+watchlist: []
+
+signals:
+  auto_add: true
+  warm_leads: true
+  match:
+    field: text
+    any: [health, clinical, patient, care]
+
+criteria:
+  must:
+    - id: right-sector
+      description: Health or care software.
+      when:
+        field: text
+        any: [health, clinical, patient, care, medical]
+  exclude:
+    - id: already-large
+      when:
+        field: text
+        any: [series c, series d, ipo, publicly listed]
+  prefer:
+    - id: recent-round
+      weight: 40
+      when:
+        field: text
+        any: [seed, series a, raises, funding]
+    - id: small-team
+      weight: 30
+      when:
+        field: extraction.headcount
+        lte: 100
+    - id: hiring-data
+      weight: 30
+      when:
+        field: text
+        any: [data engineer, analytics, reporting]
+  thresholds:
+    fit: 65
+    stretch: 40
+    near_miss: 25
+
+stages: [found, approved, applied, replied, interview, offer, rejected, withdrawn]
+# For sales, read the stages as: applied = contacted, replied = replied, interview = call booked, offer = won.
+
+lookback:
+  first_run_days: 14
+
+drafts:
+  enabled: true
+  for: [fit, warm]
+  max_words: 100
+  style_notes:
+    - Mention the funding news in one clause, then one specific way you can help.
+  banned_words: []
+
+digest:
+  dir: digests
+  max_items: 25
+  include_near_misses: false
+
+notify:
+  instant_above: 90
+  channels:
+    - type: stdout
+
+follow_up:
+  after_days: 5
+  stages: [applied, replied]
+  max_nudges: 2
