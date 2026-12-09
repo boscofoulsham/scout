@@ -161,7 +161,8 @@ export interface PipelineSession {
 export function openSession(ctx: Ctx, file: string | undefined, state: string | undefined, now = ctx.deps.now): PipelineSession {
   if (!file) throw new UsageError("needs --pipeline <file>");
   const loaded = ctx.deps.loadPipeline(resolve(ctx.io.cwd, file));
-  const store = ctx.deps.fileStore(stateRoot(ctx.io, state), now);
+  // One store per pipeline, so the pipeline's own digest folder is the one written and read back.
+  const store = ctx.deps.fileStore(stateRoot(ctx.io, state), now, { digestDir: loaded.pipeline.digest.dir });
   return { loaded, store };
 }
 

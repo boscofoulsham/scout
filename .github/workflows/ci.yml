@@ -4,6 +4,8 @@ on:
   push:
   pull_request:
 
+# Action references stay on major tags for readability. Pinning each to a full commit SHA is the
+# stricter option, as markscheme does.
 permissions:
   contents: read
 
@@ -17,6 +19,8 @@ jobs:
         node: ["22.x", "24.x"]
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
@@ -31,6 +35,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: "22.x"
@@ -49,6 +55,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Fail on U+2014 in tracked files
         run: |
           if git ls-files -z | LC_ALL=C xargs -0 grep -nIP '\xE2\x80\x94'; then
@@ -61,11 +69,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: "22.x"
       # The list lives in a repository secret, never in the repository. Forks and pull requests
       # from forks have no access to it, so there the check is skipped rather than failed.
-      - run: node scripts/check-denylist.ts
+      # Pushes to the upstream repository must have the list: --require fails if it is missing.
+      - run: node scripts/check-denylist.ts ${{ github.event_name == 'push' && github.repository == 'boscofoulsham/scout' && '--require' || '' }}
         env:
           SCOUT_DENYLIST: ${{ secrets.SCOUT_DENYLIST }}

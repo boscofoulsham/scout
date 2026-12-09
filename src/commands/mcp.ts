@@ -52,6 +52,8 @@ export const mcpCommand: Command = async (rawArgs, ctx) => {
   }
 
   const pipelines: LoadedPipeline[] = pipelineFiles(io.cwd, values.pipeline).map((f) => deps.loadPipeline(f));
+  // One store serves every pipeline here, and the server only reads digests (it resolves each
+  // pipeline's own digest.dir itself), so no digestDir is set: nothing in this process writes one.
   const store = deps.fileStore(stateRoot(io, values.state), deps.now);
   const makeServer = () => deps.createScoutMcpServer({ store, pipelines, now: deps.now });
 

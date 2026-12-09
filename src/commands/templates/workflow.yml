@@ -34,7 +34,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # The token is not left on disk while scout reads web content; the commit step passes it explicitly.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Run scout
         uses: boscofoulsham/scout@v1.0.0
@@ -51,6 +54,8 @@ jobs:
           # SCOUT_WEBHOOK_URL: ${{ secrets.SCOUT_WEBHOOK_URL }}
 
       - name: Commit state
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           git config user.name "scout-bot"
           git config user.email "scout-bot@users.noreply.github.com"
@@ -59,6 +64,7 @@ jobs:
             echo "No state changes to commit."
           else
             git commit -m "scout: update state"
-            git pull --rebase
-            git push
+            # Without stored credentials, pulling a private repository needs the token as well.
+            git pull --rebase "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_REF_NAME}"
+            git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD
           fi

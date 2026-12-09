@@ -5,3 +5,4 @@ coverage/
 .scout-local/
 .traces/
 .denylist
+.scout/
