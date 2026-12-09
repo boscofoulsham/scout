@@ -23,10 +23,13 @@ export interface StoryAnswer {
   checks: CopyCheckResult[];
 }
 
+/** Without a word limit (only in direct calls; the command always has one), a draft is at most this many sentences. */
 const MAX_SENTENCES = 4;
+/** Pull toward a run that ends on the story's last sentence, usually its result: worth more than a figure, less than a matching sentence. */
+const RESULT_BONUS = 12;
 const MIN_SENTENCES = 1;
 const STOPWORDS = new Set(
-  "about after also and any are because been but can did does for from had has have how into its not our out that the their them then there these they this those was were what when where which who why will with would you your tell time describe give example share walk through most more much very really some each every ever one two three four five first last year years month months see yourself need like get got make made use used using new went go going take took put without within above beyond below under over around just only even still quite well better best good great lot lots thing things way ways someone something people person situation".split(" "),
+  "about after also and any are because been but can did does for from had has have how into its not our out that the their them then there these they this those was were what when where which who why will with would you your tell time describe give example share walk through most more much very really some each every ever one two three four five first last year years month months see yourself need like get got work worked working make made use used using new went go going take took put without within above beyond below under over around just only even still quite well better best good great lot lots thing things way ways someone something people person situation".split(" "),
 );
 
 /** Reads `## heading` sections. Text before the first heading (the file's own intro) belongs to no story. */
@@ -138,7 +141,7 @@ const RELATED: readonly (readonly string[])[] = [
   ["process", "workflow", "handoff", "checklist", "procedure", "operations", "backlog"],
   ["team", "colleague", "between", "stakeholder", "department", "together", "collaborate", "collaboration", "cross"],
   ["customer", "client", "account", "user"],
-  ["improve", "improvement", "faster", "reduce", "fell", "efficiency", "speed", "quicker", "shorter", "lower", "cut"],
+  // No group for "improve": "cut", "fell" and "faster" end almost every story, so "improved X" would meet them all.
   ["negotiate", "negotiation", "renegotiate", "contract", "supplier", "vendor", "carrier"],
   ["lead", "leadership", "manage", "manager", "ownership", "owned"],
   ["event", "conference", "trade show", "expo", "stand", "booth", "meetup"],
@@ -306,7 +309,8 @@ const MIN_SCORE = 3;
  *   "values") when no story uses the word. "Describe a time you predicted failures" is a real question if a
  *   story is about failures; "Tell us about a time you disagreed with your manager" is a trick one if none
  *   is. With "your" in front ("your biggest failure"), or as something "you" did ("a time you failed", "a time
- *   you made a mistake"), they always ask about the user, not a story's topic.
+ *   you made a mistake"), they ask about the user, not a story's topic, and are answered only from a story the
+ *   user titled as a hard moment ("Failed product launch").
  * - Hypothetical framing ("would", "could"), which an achievement never needs.
  * - Present framing ("How do you...", "Why do you...", "Are you...") with no sign of a past example ("Have
  *   you", "a time", "an example", "Tell us about") and not a general "your biggest achievement" question.
@@ -334,7 +338,9 @@ export function viewKind(question: string, stories: Story[] = []): "hard-moment"
 
 /** True when the question asks for a view, habit or plan. `stories` lets a story's own topic count as fair game. */
 export function asksForView(question: string, stories: Story[] = []): boolean {
-  if (VIEW_WORDS.test(question) || HYPOTHETICAL.test(question) || YOUR_HARD_PART.test(question)) return true;
+  if (VIEW_WORDS.test(question) || HYPOTHETICAL.test(question)) return true;
+  // "a time you failed" is the user's own failure: answerable only from a story the user titled as one.
+  if (YOUR_HARD_PART.test(question) && !hasHardMomentStory(stories)) return true;
   const storyWords = stories.flatMap((st) => [...contentWords(`${st.title} ${st.sentences.join(" ")}`)]);
   for (const m of question.matchAll(HARD_PARTS)) {
     const word = foldForMatch(m[1] ?? "");
@@ -342,6 +348,13 @@ export function asksForView(question: string, stories: Story[] = []): boolean {
   }
   // "What is your biggest achievement?" is present tense but asks for something done.
   return PRESENT_FRAME.test(question) && !PAST_FRAME.test(question) && !GENERIC_QUESTION.test(question);
+}
+
+/** A title that says the story is about the user's own hard moment: "Failed product launch", "A mistake I learned from". */
+const HARD_MOMENT_TITLE = /\b(?:failed|failure of|mistakes?|setbacks?|went wrong|lessons? learned|what i learned)\b/i;
+
+export function hasHardMomentStory(stories: Story[]): boolean {
+  return stories.some((st) => HARD_MOMENT_TITLE.test(st.title));
 }
 
 /** The story the user named: its exact title, or else the first whose title starts with the name, ignoring case and accents. */
@@ -395,7 +408,7 @@ function betterRun(a: { run: string[]; score: number; fits: boolean }, b: { run:
 }
 
 /**
- * Picks the one story that best matches the question, then up to 4 consecutive sentences of it.
+ * Picks the one story that best matches the question, then as many consecutive sentences of it as fit the word limit.
  *
  * - The question decides. `context` (a lead's title and description) only re-ranks stories that already
  *   match the question, so adding a lead never makes the answer stop answering the question.
@@ -475,33 +488,23 @@ export function selectStories(
   // and the word-limit check reports it.
   const matches = s.map((text) => hits(q, text).length > 0);
   const anyMatch = !chosen && !fallback ? matches.some(Boolean) : false;
-  const fit = (start: number): string[] => {
-    let run = s.slice(start, start + MAX_SENTENCES);
-    while (opts.maxWords !== undefined && run.length > MIN_SENTENCES && countWords(run.join(" ")) > opts.maxWords) {
-      const shorter = run.slice(0, -1);
-      if (anyMatch && !shorter.some((_, i) => matches[start + i])) break;
-      run = shorter;
-    }
-    return run;
-  };
   const fits = (run: string[]) => opts.maxWords === undefined || countWords(run.join(" ")) <= opts.maxWords;
-  let best: { run: string[]; score: number; fits: boolean } = { run: [], score: -1, fits: false };
+  // Every run of consecutive sentences is a candidate if it starts at the story's first sentence or one that
+  // stands alone and, when the story has a matching sentence, contains one. With a word limit a run can be any
+  // length; without one it is at most MAX_SENTENCES. betterRun picks between them: the run that fits and scores
+  // highest (more matching sentences, figures, and the story's last sentence, which is usually its result), or,
+  // when none fits, the shortest.
+  let best: { run: string[]; score: number; fits: boolean } = { run: s.slice(0, 1), score: -1, fits: fits(s.slice(0, 1)) };
   for (let start = 0; start < s.length; start++) {
     if (start > 0 && !standsAlone(s[start] ?? "")) continue;
-    const run = fit(start);
-    if (anyMatch && !run.some((_, i) => matches[start + i])) continue;
-    // A small pull toward the story's last sentence, which is usually its result.
-    const total = run.reduce((sum, text) => sum + sentenceScore(text), 0) + (start + run.length === s.length ? 2 : 0);
-    const candidate = { run, score: total, fits: fits(run) };
-    if (best.score < 0 || betterRun(candidate, best)) best = candidate;
-  }
-  if (best.score < 0) {
-    // Every matching sentence is more than three sentences after a place a run can start: take the run from the
-    // nearest such place through the first matching sentence, so nothing it leans on is lost.
-    const hit = Math.max(0, matches.indexOf(true));
-    let start = hit;
-    while (start > 0 && !standsAlone(s[start] ?? "")) start--;
-    best = { run: s.slice(start, hit + 1), score: 0, fits: false };
+    const longest = opts.maxWords === undefined ? Math.min(s.length, start + MAX_SENTENCES) : s.length;
+    for (let end = start + 1; end <= longest; end++) {
+      const run = s.slice(start, end);
+      if (anyMatch && !matches.slice(start, end).some(Boolean)) continue;
+      const total = run.reduce((sum, text) => sum + sentenceScore(text), 0) + (end === s.length ? RESULT_BONUS : 0);
+      const candidate = { run, score: total, fits: fits(run) };
+      if (best.score < 0 || betterRun(candidate, best)) best = candidate;
+    }
   }
   const sentences = best.run;
   // What the user will read: matches in the drafted sentences, then question words found only in the title

@@ -76,7 +76,7 @@ function coherentPick(story: Story, sentences: string[]): boolean {
 
 /**
  * At a tight limit, the draft must fit whenever some run that contains a match could, and otherwise be no longer
- * than the shortest such run. A run starts at a story's first sentence or one that stands alone and is 1 to 4
+ * than the shortest such run. A run starts at a story's first sentence or one that stands alone and is any
  * sentences long; it contains a match when it has a question word or one of the draft's matched story words.
  */
 function tightOk(question: string, bank: string, context: string, maxWords: number): boolean | null {
@@ -93,7 +93,7 @@ function tightOk(question: string, bank: string, context: string, maxWords: numb
   const runs: string[] = [];
   for (let start = 0; start < sentences.length; start++) {
     if (start > 0 && pointsBack(sentences[start] ?? "")) continue;
-    for (let len = 1; len <= 4 && start + len <= sentences.length; len++) {
+    for (let len = 1; start + len <= sentences.length; len++) {
       const run = sentences.slice(start, start + len).join(" ");
       if (hasMatch(run)) runs.push(run);
     }

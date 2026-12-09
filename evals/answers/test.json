@@ -1,5 +1,5 @@
 {
-  "_note": "Held-out test set, written before any tuning on dev.json and not looked at while tuning. Gates in thresholds.json apply to this set. expect is the story a careful person would answer from, or null when no story fits. The cases after the first 35 were added in round 3 of review, written before that round's changes were run, and are equally held out. Round 4 added the research and hospitality banks and their cases (wrapped bullets, abbreviations, short plurals, views asked in new ways), written before round 4's changes were run. Round 5 added the engineering bank and trick questions (weakness, failure, success as a view), written before round 5's changes were run. Round 6 added the finance bank (long sentences, Ltd. and e.g. mid-sentence, an identifier with underscores, a story about a failure) and its cases, written before round 6's changes were run. From round 6 the eval drafts with the example pipeline's 90-word limit. Round 7 added behavioural questions no story fits, worded unlike the reviewers' ones, written before round 7's changes were run. Round 8 added the STAR bank (bold and italic labels, a sentence starting with code), written before round 8's changes were run. Round 9 added a four-part STAR bank and a three-story bank, written before round 9's changes were run; from round 9 the tight-limit gate drafts at 40 and 20 words too. Round 10 added a STAR bank whose later lines point back with 'that', and past-tense hard-moment questions, written before round 10's changes were run; from round 10 coherence is checked at the 40-word limit too, by a check written separately from the drafter. Round 11 added a prose bank that points back with 'that' after many verbs, and a 'managed'/'manager' trap, written before round 11's changes were run.",
+  "_note": "Held-out test set, written before any tuning on dev.json and not looked at while tuning. Gates in thresholds.json apply to this set. expect is the story a careful person would answer from, or null when no story fits. The cases after the first 35 were added in round 3 of review, written before that round's changes were run, and are equally held out. Round 4 added the research and hospitality banks and their cases (wrapped bullets, abbreviations, short plurals, views asked in new ways), written before round 4's changes were run. Round 5 added the engineering bank and trick questions (weakness, failure, success as a view), written before round 5's changes were run. Round 6 added the finance bank (long sentences, Ltd. and e.g. mid-sentence, an identifier with underscores, a story about a failure) and its cases, written before round 6's changes were run. From round 6 the eval drafts with the example pipeline's 90-word limit. Round 7 added behavioural questions no story fits, worded unlike the reviewers' ones, written before round 7's changes were run. Round 8 added the STAR bank (bold and italic labels, a sentence starting with code), written before round 8's changes were run. Round 9 added a four-part STAR bank and a three-story bank, written before round 9's changes were run; from round 9 the tight-limit gate drafts at 40 and 20 words too. Round 10 added a STAR bank whose later lines point back with 'that', and past-tense hard-moment questions, written before round 10's changes were run; from round 10 coherence is checked at the 40-word limit too, by a check written separately from the drafter. Round 11 added a prose bank that points back with 'that' after many verbs, and a 'managed'/'manager' trap, written before round 11's changes were run. Round 12 added a bank of five-to-seven-sentence stories, one titled as a failure, written before round 12's changes were run, and relabelled one case (see its note).",
   "banks": {
     "jobs": "../../examples/jobs/story-bank.md",
     "sales": "bank-sales.md",
@@ -13,7 +13,8 @@
     "star4": "bank-star4.md",
     "small": "bank-small.md",
     "star5": "bank-star5.md",
-    "prosethat": "bank-prose-that.md"
+    "prosethat": "bank-prose-that.md",
+    "long": "bank-long.md"
   },
   "cases": [
     {
@@ -782,7 +783,8 @@
     {
       "bank": "finance",
       "q": "Tell us about a time you failed.",
-      "expect": null
+      "expect": "Failed system rollout",
+      "note": "Relabelled in round 12, before round 12's changes were run: the finance bank has a story titled 'Failed system rollout' about a rollout the user led that failed, which is a fair answer to 'a time you failed'. Round 10 labelled it no draft. Disclosed in evals/answers/README.md."
     },
     {
       "bank": "prosethat",
@@ -808,6 +810,41 @@
       "bank": "prosethat",
       "q": "Tell us about removing unnecessary approvals.",
       "expect": "Refunds process"
+    },
+    {
+      "bank": "long",
+      "q": "Describe a time you saved a team time.",
+      "expect": "Reporting overhaul"
+    },
+    {
+      "bank": "long",
+      "q": "How have you simplified a reporting process?",
+      "expect": "Reporting overhaul"
+    },
+    {
+      "bank": "long",
+      "q": "Tell us about a time you failed and what you learned.",
+      "expect": "Failed product launch"
+    },
+    {
+      "bank": "long",
+      "q": "Tell us about relaunching a product.",
+      "expect": "Failed product launch"
+    },
+    {
+      "bank": "long",
+      "q": "Have you worked with volunteers?",
+      "expect": "Food bank volunteers"
+    },
+    {
+      "bank": "long",
+      "q": "Have you worked with a charity?",
+      "expect": null
+    },
+    {
+      "bank": "long",
+      "q": "Tell us about a time you made a mistake with a customer.",
+      "expect": null
     }
   ]
 }

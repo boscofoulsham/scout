@@ -12,9 +12,10 @@ import { COMMON_OPTIONS, EXIT_FAIL, EXIT_OK, UsageError, err, openSession, out, 
 export const ANSWER_HELP = `Usage: scout answer --pipeline <file> --question "..." [options]
 
 Draft an answer to an application question from the story bank named by the pipeline's
-story_bank key (a markdown file with one "## heading" per story). The draft is 1 to 4
+story_bank key (a markdown file with one "## heading" per story). The draft is
 consecutive sentences copied word for word from the one story that best matches the
-question, as many as fit the pipeline's word limit, always including one that matches.
+question: as many as fit the pipeline's word limit, always including one that matches,
+and ending on the story's last sentence (usually its result) when that fits.
 If the matching sentence, with any sentence before it that it leans on ("It cut..."), is
 over the limit, it is still drafted and the word-limit check says FAIL. A sentence is
 never cut at "e.g.", "Dr." or "Ltd.", so one may run on. When nothing fits, the
@@ -27,8 +28,8 @@ model, teams and handoffs). It is not a reading of meaning. A question that shar
 with any story gets no draft. So does a question that asks for a view, habit or plan
 rather than something you did ("your leadership style", "How do you...", "Why do you
 want...", "What would you...", "your biggest weakness"), unless a story contains two
-of its words, and so does a question about your own hard moments ("a time you failed",
-"a time you made a mistake", "a time you disagreed"). A word like "failure" or "culture" counts as a
+of its words. So does a question about your own hard moments ("a time you failed", "a
+time you made a mistake"), unless a story's title says it is one ("Failed launch"). A word like "failure" or "culture" counts as a
 story's topic, not a trick, when one of your stories uses it. A general question such
 as "your biggest achievement" uses the story that best fits --lead, or else the first
 story in the file, so put your strongest one first.
@@ -109,7 +110,7 @@ export const answerCommand: Command = async (args, ctx) => {
   if (!answer) {
     const kind = viewKind(question, stories);
     if (kind === "hard-moment") {
-      err(io, "scout answer: that asks about a hard moment (a mistake, a failure, a disagreement or a difficult person), and none of your stories is about one. scout only copies what you wrote, so this one is yours to write. If one of your stories does answer it, name it with --story \"<title>\".");
+      err(io, "scout answer: that asks about a hard moment (a mistake, a failure, a disagreement or a difficult person), and no story in your bank is titled as one (for example \"Failed product launch\"). scout only copies what you wrote, so this one is yours to write. If one of your stories does answer it, name it with --story \"<title>\".");
     } else if (kind === "view") {
       err(io, "scout answer: that reads as a practical question, a view, a habit or a plan rather than something you did, and no story contains two of its words. scout only copies what you did, so this one is yours to write. If one of your stories does answer it, name it with --story \"<title>\".");
     } else {

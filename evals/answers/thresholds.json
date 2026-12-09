@@ -41,7 +41,7 @@
     "about": "at 40 and 20 words, drafts that fit the limit whenever some run containing a match could, and otherwise are as short as the shortest such run (added in round 9, before its first run)"
   },
   "result_included": {
-    "min": 0.9,
-    "about": "drafts that include the story's last sentence (usually its result) whenever the whole story fits the 90-word limit (added in round 9, before its first run)"
+    "min": 1,
+    "about": "drafts that include the story's last sentence (usually its result) whenever the whole story fits the 90-word limit (added in round 9 with a minimum of 0.9; raised to 1 in round 12 before that round's first run, because 0.9 let a regression through)"
   }
 }

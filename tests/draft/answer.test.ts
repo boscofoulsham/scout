@@ -275,6 +275,34 @@ I wrote a diff harness that compared every nightly export with the previous one,
   });
 });
 
+describe("round-11 review fixes", () => {
+  const bank = `## Reporting overhaul
+
+Our monthly board pack took four people a full week to assemble. Most of the time went on copying numbers between six spreadsheets. I mapped where every figure came from and agreed one source for each with finance. I then built a single workbook fed by those sources. The pack now takes half a day, and nobody retypes a number.
+
+## Failed product launch
+
+I led the launch of a budgeting feature for small shops. Two weeks after launch, only 3% of shops had used it. We rebuilt setup and relaunched. Use rose to 31% within two months.
+`;
+
+  it("drafts as many sentences as fit and keeps the result of a five-sentence story", () => {
+    const a = draftAnswer(bank, "How have you simplified a reporting process?", { maxWords: 90, bannedWords: [] });
+    expect(a?.text).toContain("The pack now takes half a day");
+    expect(a?.text.split(/(?<=\.)\s+/).length).toBe(5);
+  });
+
+  it("answers 'a time you failed' from a story the user titled as a failure, and only then", () => {
+    expect(selectStories(parseStoryBank(bank), "Tell us about a time you failed and what you learned.")?.picks[0]?.story.title).toBe("Failed product launch");
+    const noFailure = parseStoryBank("## Failure prediction\n\nI predicted pump failures. Stops fell by 30%.\n");
+    expect(selectStories(noFailure, "Tell us about a time you failed.")).toBeNull();
+  });
+
+  it("ignores 'worked' as a framing verb", () => {
+    const stories = parseStoryBank("## Reporting\n\nI worked on the board pack. It took half a day.\n");
+    expect(selectStories(stories, "Have you worked with a charity?")).toBeNull();
+  });
+});
+
 describe("round-10 review fixes", () => {
   const bank = `## Refunds
 
