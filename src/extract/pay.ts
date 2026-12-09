@@ -4,11 +4,18 @@
 // 1. Tokenise every amount: optional currency prefix, number, optional k or million suffix,
 //    optional currency suffix ("£55k", "GBP 55", "60.000 €", "65k").
 // 2. Join two tokens separated by "-", "to" (or "and" after "between") into a range.
-// 3. Drop candidates that are not pay: millions, funding, revenue, budgets and allowances, counts
-//    of users or customers, and bare numbers with neither a currency nor a salary word nearby.
-// 4. Rank the rest: a salary word before it, a stated period, a range, a currency. Earliest wins ties.
-// 5. Read the period right after the amount ("per day", "/hour", "p.a."), then before it ("day rate").
+// 3. Drop candidates that are not pay: millions, funding, investors' cheques and tickets, fund
+//    sizes, revenue, budgets and allowances, counts of users or customers, and bare numbers with
+//    neither a currency nor a salary word nearby.
+// 4. Keep a currency amount only when something says it is compensation for a role: a salary word
+//    before it in the same sentence, a pay period or "plus equity" right after it, or a text that
+//    reads like a job posting ("the role", "you will", "we're hiring"). A deal announcement that
+//    says "writes first cheques of £500k" has none of these.
+// 5. Rank the rest: a salary word before it, a stated period, a range, a currency. Earliest wins ties.
+// 6. Read the period right after the amount ("per day", "/hour", "p.a."), then before it ("day rate").
 //    Without one, amounts of 10,000 or more are annual.
+//
+// A commission-only role ("no basic salary") has no pay, whatever its earnings examples say.
 
 import type { PayPeriod } from "../types.ts";
 import { after, before, hits, snippet, type Hit } from "./evidence.ts";
@@ -43,13 +50,15 @@ const MIN_ONLY = new RegExp(
 );
 
 const SALARY_WORD =
-  /\b(?:salary|salaries|pay|paying|paid|compensation|comp|base|OTE|package|remuneration|rate|wage|wages|earn|earnings|range|band)\b/gi;
-/** Words that, when they come after the last salary word before an amount, mean it is not pay. */
+  /\b(?:salary|salaries|salaire|gehalt|salario|pay|paying|paid|compensation|comp|base|OTE|package|remuneration|rate|wage|wages|earn|earnings|range|band)\b/gi;
+/** Salary words that cannot describe anything else; "range" and "rate" can ("a first cheque range of"). */
+const STRONG_SALARY_WORD = /\b(?:salary|salaries|salaire|gehalt|salario|pay|paying|paid|compensation|OTE|remuneration|wage|wages|earn|earnings)\b/gi;
+/** Words that, when they come after the last strong salary word before an amount, mean it is not pay. */
 const NOT_PAY_BEFORE =
-  /\b(?:raised|raise|raising|funding|funded|round|investment|invested|investors?|valuation|valued|revenue|turnover|ARR|MRR|GMV|grant|budget|allowance|stipend|bonus|bonuses|worth|prize|award|savings?|saved|fees?|price|pricing|costs?|spend|spent|pension|contribution|referral|relocation|voucher|credits?|generated|processed|transactions?|loans?|sales)\b/gi;
+  /\b(?:raised|raise|raising|funding|funded|round|rounds|investment|investments|invested|invests?|investing|investors?|cheques?|checks?|tickets?|funds?|vehicle|valuation|valued|revenue|turnover|ARR|MRR|GMV|grant|budget|allowance|stipend|bonus|bonuses|worth|prize|award|savings?|saved|fees?|price|pricing|costs?|spend|spent|pension|contribution|referral|relocation|voucher|credits?|generated|processed|transactions?|loans?|sales)\b/gi;
 const NOT_PAY_AFTER = new RegExp(
-  String.raw`^[ \u00a0]*(?:(?:annual|yearly|monthly|personal|learning|training|development|L&D|home|office|wellness|wellbeing|health|equipment|tech|travel|relocation|sign-on|joining|referral|performance|remote|working|work|setup|seed|pre-seed|series [a-e])[ \u00a0]+){0,3}` +
-    String.raw`(?:users|customers|clients|employees|people|members|patients|downloads|businesses|companies|subscribers|budget|allowance|stipend|bonus|voucher|credits?|grant|funding|investment|round|revenue|ARR|MRR|GMV|valuation|raise|in (?:funding|revenue|sales|investment|ARR))\b`,
+  String.raw`^[ \u00a0]*(?:(?:annual|yearly|monthly|personal|learning|training|development|L&D|home|office|wellness|wellbeing|health|equipment|tech|travel|relocation|sign-on|joining|referral|performance|remote|working|work|setup|seed|pre-seed|series [a-e]|first|initial|follow-on|average|typical|total|gross|net)[ \u00a0]+){0,3}` +
+    String.raw`(?:users|customers|clients|employees|people|members|patients|downloads|businesses|companies|subscribers|budget|allowance|stipend|bonus|voucher|credits?|grant|funding|investment|investments|round|rounds|cheques?|checks?|tickets?|fund|funds|vehicle|revenue|ARR|MRR|GMV|valuation|raise|in (?:funding|revenue|sales|investment|ARR))\b`,
   "i",
 );
 
@@ -68,6 +77,18 @@ const PERIOD = new RegExp(
   "i",
 );
 const PERIOD_BEFORE = /\b(?:(?<day>day|daily)[ \u00a0]rate|(?<hour>hourly)(?:[ \u00a0]rate)?|(?<month>monthly)|(?<year>annual|per[ \u00a0]annum))\b/i;
+
+/**
+ * Compensation words right after an amount: "£65,000 base salary", "£28,000 basic",
+ * "£70k plus share options", "$90,000 + bonus".
+ */
+const COMP_AFTER =
+  /^[ \u00a0,()]*(?:(?:(?:base|basic|gross|fixed|total)[ \u00a0]+)?(?:salary|pay|OTE|package|wage|compensation|remuneration)\b|(?:base|basic)\b|(?:\+|plus|with|and)[ \u00a0]+(?:(?:generous|meaningful|a|an|some)[ \u00a0]+)?(?:equity|share[ \u00a0]options|stock[ \u00a0]options|options|EMI|RSUs?|bonus|benefits|commission|OTE)\b)/i;
+/** Wording that only a job posting uses; a deal or partnership announcement has none of it. */
+const POSTING =
+  /\b(?:the role|this role|the job|this job|the position|this position|you will|you'll|you would|you have|we are hiring|we're hiring|is hiring|are hiring|we are looking for|we're looking for|apply|applicants?|candidates?|reports? (?:in)?to (?:the|our)|job description)\b/i;
+/** A role paid on commission alone: any amounts are earnings examples, not pay. */
+const COMMISSION_ONLY = /\b(?:commission[- ]only|no (?:basic|base|fixed) (?:salary|pay|wage))\b/i;
 
 interface Token {
   hit: Hit;
@@ -136,14 +157,14 @@ function periodOf(groups: Record<string, string | undefined> | undefined): PayPe
   return null;
 }
 
-function toCandidate(text: string, group: Token[]): Candidate | null {
+function toCandidate(text: string, group: Token[], posting: boolean): Candidate | null {
   const first = group[0] as Token;
   const last = group[group.length - 1] as Token;
   if (group.some((t) => t.big)) return null;
   const currency = group.map((t) => t.currency).find((c) => c !== null) ?? null;
   const pre = before(text, first.hit.start, 60);
   const salaryAt = lastIndex(SALARY_WORD, pre);
-  if (lastIndex(NOT_PAY_BEFORE, pre) > salaryAt) return null;
+  if (lastIndex(NOT_PAY_BEFORE, pre) > lastIndex(STRONG_SALARY_WORD, pre)) return null;
   if (NOT_PAY_AFTER.test(text.slice(last.hit.end, last.hit.end + 50))) return null;
 
   const [lo, hi] = group.length === 2 ? (rangeBounds(first, last) as [number, number]) : [first.value, first.value];
@@ -169,8 +190,11 @@ function toCandidate(text: string, group: Token[]): Candidate | null {
 
   const near = PERIOD.exec(after(text, end, 40));
   let period = periodOf(near?.groups);
+  const periodBefore = PERIOD_BEFORE.exec(before(text, start, 30));
+  const comp = salaryAt >= 0 || near !== null || periodBefore !== null || COMP_AFTER.test(after(text, end, 40));
+  if (!comp && !posting) return null;
   if (near) end += near[0].length;
-  if (!period) period = periodOf(PERIOD_BEFORE.exec(before(text, start, 30))?.groups);
+  if (!period) period = periodOf(periodBefore?.groups);
   const top = Math.max(min ?? 0, max ?? 0);
   if (!period && top >= 10_000) period = "year";
   if (!period && salaryAt < 0) return null;
@@ -185,9 +209,11 @@ export function extractPay(text: string): Pay | null {
   const tokens = hits(AMOUNT, text)
     .map(toToken)
     .filter((t): t is Token => t !== null);
+  if (COMMISSION_ONLY.test(text)) return null;
+  const posting = POSTING.test(text);
   let best: Candidate | null = null;
   for (const g of group(text, tokens)) {
-    const c = toCandidate(text, g);
+    const c = toCandidate(text, g, posting);
     if (c && (!best || c.rank > best.rank)) best = c;
   }
   if (!best) return null;
