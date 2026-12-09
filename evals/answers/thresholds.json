@@ -1,8 +1,27 @@
 {
-  "_note": "Gates for scout answer on the held-out test split (test.json), written before the first run and not changed after it. dev.json is the only set looked at while tuning.",
-  "story_accuracy": { "min": 0.85, "about": "answerable questions whose first story is the one a person would pick" },
-  "abstain_accuracy": { "min": 0.9, "about": "unrelated questions that correctly get no draft" },
-  "coherence": { "min": 1, "about": "drafts where every sentence follows the ones it leans on, within one story" },
-  "numbers_traceable": { "min": 1, "about": "drafts whose every figure appears in the story bank" },
-  "lead_keeps_question": { "min": 1, "about": "with a distracting lead attached, the question still picks the story" }
+  "_note": "Gates for scout answer on the held-out test split (test.json), written before the first run and not changed after it. dev.json is the only set looked at while tuning. verbatim was added in round 4 before its first run; the other gates are unchanged.",
+  "story_accuracy": {
+    "min": 0.85,
+    "about": "answerable questions whose first story is the one a person would pick"
+  },
+  "abstain_accuracy": {
+    "min": 0.9,
+    "about": "unrelated questions that correctly get no draft"
+  },
+  "coherence": {
+    "min": 1,
+    "about": "drafts where every sentence follows the ones it leans on, within one story"
+  },
+  "numbers_traceable": {
+    "min": 1,
+    "about": "drafts whose every figure appears in the story bank"
+  },
+  "lead_keeps_question": {
+    "min": 1,
+    "about": "with a distracting lead attached, the question still picks the story"
+  },
+  "verbatim": {
+    "min": 1,
+    "about": "drafts whose every sentence appears word for word in the story bank, apart from a full stop added at the end and list markers removed (added in round 4, before its first run)"
+  }
 }

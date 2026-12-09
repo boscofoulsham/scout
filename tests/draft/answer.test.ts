@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { draftAnswer, numbersIn, numbersTraceable, parseStoryBank, selectStories, standsAlone, wordsMatch } from "../../src/draft/answer.ts";
+import { asksForView, draftAnswer, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, wordsMatch } from "../../src/draft/answer.ts";
 
 const BANK = `# Intro that belongs to no story
 
@@ -128,6 +128,78 @@ Falls on the ward were the highest in the hospital. I set up hourly rounding on 
 
   it("count for less, so the story about the question wins over the one set in the same place", () => {
     expect(selectStories(ward, "How have you reduced costs on your ward?")?.picks[0]?.story.title).toBe("Agency spend");
+  });
+});
+
+describe("asksForView", () => {
+  it.each([
+    "Why do you want this job?",
+    "How do you cope with a patient's family who is angry?",
+    "What is your approach to stakeholder management?",
+    "What would your first week here look like?",
+    "How would your colleagues describe you?",
+    "Are you available to work weekends?",
+    "Tell us about your leadership style.",
+    "Tell us about a mistake you made.",
+  ])("treats as a view, habit or plan: %s", (q) => {
+    expect(asksForView(q)).toBe(true);
+  });
+
+  it.each([
+    "Tell us about a time you reduced costs.",
+    "Have you trained chefs?",
+    "How did you cut ramp time?",
+    "Give an example of building reporting for leadership.",
+    "How have you grown a donor base?",
+  ])("treats as asking for something done: %s", (q) => {
+    expect(asksForView(q)).toBe(false);
+  });
+
+  it("drafts nothing for 'Why do you want this job?' on the example bank, though a story says 'job'", () => {
+    const bank = readFileSync(new URL("../../examples/jobs/story-bank.md", import.meta.url), "utf8");
+    expect(draftAnswer(bank, "Why do you want this job?", OPTS)).toBeNull();
+  });
+});
+
+describe("splitProse", () => {
+  it("does not end a sentence at an abbreviation, an initial or before a lower-case word", () => {
+    expect(splitProse("I worked with Dr. Example on it. It took 3 weeks.")).toEqual(["I worked with Dr. Example on it.", "It took 3 weeks."]);
+    expect(splitProse("Trained 60 volunteers, e.g. in stock sorting. Sales rose.")).toEqual(["Trained 60 volunteers, e.g. in stock sorting.", "Sales rose."]);
+    expect(splitProse("Funded in round one, i.e. without a resubmission.")).toHaveLength(1);
+    expect(splitProse("Led by J. Example. Then it grew.")).toEqual(["Led by J. Example.", "Then it grew."]);
+  });
+
+  it("still ends a sentence before a figure or a quote", () => {
+    expect(splitProse("It cost £1.5m. 3 of them left.")).toEqual(["It cost £1.5m.", "3 of them left."]);
+    expect(splitProse('Done! "Great," she said.')).toEqual(["Done!", '"Great," she said.']);
+  });
+});
+
+describe("parseStoryBank wrapped lines", () => {
+  it("joins a wrapped list item into one sentence and adds nothing in the middle", () => {
+    const [story] = parseStoryBank("## Onboarding\n\n- Rebuilt the onboarding plan for new\n  starters, cutting ramp time from 9 weeks to 5.\n- Paired each starter with a buddy.\n");
+    expect(story?.sentences).toEqual(["Rebuilt the onboarding plan for new starters, cutting ramp time from 9 weeks to 5.", "Paired each starter with a buddy."]);
+  });
+
+  it("splits a list item that holds two sentences", () => {
+    const [story] = parseStoryBank("## Trip\n\n- Ran the budget. Came in under it.\n");
+    expect(story?.sentences).toEqual(["Ran the budget.", "Came in under it."]);
+  });
+});
+
+describe("plurals of short words", () => {
+  it("count as the same word, so 'donor' alone can answer from 'donors'", () => {
+    const bank = "## Donors\n\nIt brought in 3,000 new donors.\n\n## Shop\n\nI ran a shop.\n";
+    expect(selectStories(parseStoryBank(bank), "How have you grown a donor base?")?.picks[0]?.story.title).toBe("Donors");
+  });
+});
+
+describe("Matched on", () => {
+  it("lists only words in the title or the drafted sentences", () => {
+    const bank = "## Board work\n\nI chaired the trust's audit committee. It met monthly. It reported to the board. It cut audit findings by half.\n";
+    const s = selectStories(parseStoryBank(bank), "Tell us about audit committee work.");
+    const shown = (s?.picks[0]?.sentences ?? []).join(" ") + " Board work";
+    for (const m of s?.matched ?? []) expect(shown.toLowerCase()).toContain(m.split(" (")[0]?.slice(0, 4));
   });
 });
 

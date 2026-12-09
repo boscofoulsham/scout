@@ -33,6 +33,28 @@ interface Row {
   got: string | null;
   coherent: boolean;
   traceable: boolean;
+  verbatim: boolean;
+}
+
+/**
+ * The bank as one line of text, list markers and emphasis marks dropped. A wrapped line joins the one above it
+ * with a space; every list item, paragraph and heading ends with " ¶", so a fragment cut from the middle of an
+ * item cannot pass as a whole one.
+ */
+function flatten(bank: string): string {
+  let out = "";
+  for (const raw of bank.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || /^#{1,6}\s/.test(line)) out += " ¶";
+    else if (/^(?:[-*+]|\d{1,3}[.)])\s+/.test(line)) out += ` ¶ ${line.replace(/^(?:[-*+]|\d{1,3}[.)])\s+/, "")}`;
+    else out += ` ${line}`;
+  }
+  return `${out} ¶`.replace(/[*_`]/g, "").replace(/\s+/g, " ");
+}
+
+/** True when the sentence is in the bank word for word, allowing only a full stop added where an item or paragraph ends. */
+function inBank(sentence: string, flat: string): boolean {
+  return flat.includes(sentence) || (sentence.endsWith(".") && flat.includes(`${sentence.slice(0, -1)} ¶`));
 }
 
 const rows: Row[] = spec.cases.map((c) => {
@@ -46,8 +68,12 @@ const rows: Row[] = spec.cases.map((c) => {
     if (at < 0 || all.slice(at, at + pick.sentences.length).join("\n") !== pick.sentences.join("\n")) coherent = false;
     if ((at > 0 || i > 0) && !standsAlone(pick.sentences[0] ?? "")) coherent = false;
   }
+  // A draft must start at the start of a sentence, not mid-way through one split at "e.g." or "Dr.".
+  if (answer && !/^[\p{Lu}\p{N}£$€"'(]/u.test(answer.text)) coherent = false;
   const traceable = answer ? answer.checks.find((k) => k.id === "numbers-traceable")?.passed === true : true;
-  return { c, got: answer?.stories[0] ?? null, coherent, traceable };
+  const flat = flatten(bank);
+  const verbatim = (selection?.picks ?? []).every((p) => p.sentences.every((t) => inBank(t, flat)));
+  return { c, got: answer?.stories[0] ?? null, coherent, traceable, verbatim };
 });
 
 const ratio = (xs: Row[], ok: (r: Row) => boolean) => (xs.length ? Math.round((xs.filter(ok).length / xs.length) * 1000) / 1000 : 1);
@@ -58,6 +84,7 @@ const metrics: Record<string, number> = {
   abstain_accuracy: ratio(rows.filter((r) => r.c.expect === null), (r) => r.got === null),
   coherence: ratio(drafted, (r) => r.coherent),
   numbers_traceable: ratio(drafted, (r) => r.traceable),
+  verbatim: ratio(drafted, (r) => r.verbatim),
   lead_keeps_question: ratio(rows.filter((r) => r.c.lead), (r) => r.got === r.c.expect),
 };
 
@@ -75,8 +102,8 @@ if (values.metric) {
 } else {
   console.log(`scout answer eval, ${values.split} split: ${rows.length} cases (${answerable.length} answerable, ${rows.filter((r) => r.c.lead).length} with a lead, ${rows.filter((r) => r.c.expect === null).length} unrelated)\n`);
   for (const r of rows) {
-    const ok = r.got === r.c.expect && r.coherent && r.traceable;
-    console.log(`${ok ? "ok  " : "MISS"}  [${r.c.bank}${r.c.lead ? "+lead" : ""}] ${r.c.q}  ->  ${r.got ?? "(no draft)"}${ok ? "" : `  (expected ${r.c.expect ?? "no draft"})`}`);
+    const ok = r.got === r.c.expect && r.coherent && r.traceable && r.verbatim;
+    console.log(`${ok ? "ok  " : "MISS"}  [${r.c.bank}${r.c.lead ? "+lead" : ""}] ${r.c.q}  ->  ${r.got ?? "(no draft)"}${ok ? "" : `  (expected ${r.c.expect ?? "no draft"}${r.coherent ? "" : ", incoherent"}${r.verbatim ? "" : ", not verbatim"})`}`);
   }
   console.log("");
   let failed = false;

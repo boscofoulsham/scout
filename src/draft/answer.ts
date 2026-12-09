@@ -24,7 +24,7 @@ export interface StoryAnswer {
 const MAX_SENTENCES = 3;
 const MIN_SENTENCES = 1;
 const STOPWORDS = new Set(
-  "about after also and any are because been but can did does for from had has have how into its not our out that the their them then there these they this those was were what when where which who why will with would you your tell time describe give example share walk through most more much very really some each every ever one two three four five first last year years month months see yourself want join hear need like get make made use used using new".split(" "),
+  "about after also and any are because been but can did does for from had has have how into its not our out that the their them then there these they this those was were what when where which who why will with would you your tell time describe give example share walk through most more much very really some each every ever one two three four five first last year years month months see yourself need like get make made use used using new".split(" "),
 );
 
 /** Reads `## heading` sections. Text before the first heading (the file's own intro) belongs to no story. */
@@ -44,23 +44,53 @@ export function parseStoryBank(markdown: string): Story[] {
 /** A bullet or numbered list item: "- ", "* ", "+ ", "1. " or "1) ". */
 const LIST_ITEM = /^(?:[-*+]|\d{1,3}[.)])\s+/;
 
+/**
+ * Splits a story into sentences. A list item is one block, and a wrapped line (any non-blank line that is
+ * not a new item) joins the block above it with a space, so "...plan for new\n  starters, cutting..." stays
+ * one sentence. Each block is then split at sentence ends (see splitProse).
+ */
 function splitSentences(lines: string[]): string[] {
   const out: string[] = [];
-  let prose = "";
+  let block = "";
   const flush = () => {
-    for (const s of prose.split(/(?<=[.!?])\s+/)) addSentence(out, s);
-    prose = "";
+    for (const s of splitProse(block)) addSentence(out, s);
+    block = "";
   };
   for (const raw of lines) {
     const line = raw.trim();
     if (LIST_ITEM.test(line)) {
       flush();
-      addSentence(out, line.replace(LIST_ITEM, ""));
+      block = line.replace(LIST_ITEM, "");
     } else if (line === "") flush();
-    else prose += `${prose ? " " : ""}${line}`;
+    else block += `${block ? " " : ""}${line}`;
   }
   flush();
   return out;
+}
+
+/** Abbreviations that end in a full stop without ending a sentence. Compared lower-case, without the stop. */
+const ABBREVIATIONS = new Set(
+  "e.g i.e etc vs cf al approx dept est inc ltd co corp no nos fig mr mrs ms dr prof rev st sr jr mt ft u.s u.k e.u".split(" "),
+);
+
+/**
+ * Sentence ends: ".", "!" or "?" followed by a space and then a capital, a digit, a currency sign or a quote.
+ * Not after an abbreviation ("e.g.", "Dr.", "U.K.") or a single initial ("J."), and never before a lower-case
+ * word, so "e.g. pricing" and "Dr. Example" stay inside their sentence.
+ */
+export function splitProse(text: string): string[] {
+  const out: string[] = [];
+  let start = 0;
+  const re = /[.!?]+["')\]]?\s+(?=[\p{Lu}\p{N}£$€"'(])/gu;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    const before = text.slice(start, m.index + 1);
+    const lastWord = (/(\S+)[.!?]+["')\]]?$/.exec(before.trimEnd())?.[1] ?? "").toLowerCase().replace(/[.]+$/, "");
+    if (text[m.index] === "." && (ABBREVIATIONS.has(lastWord) || /^\p{L}$/u.test(lastWord))) continue;
+    out.push(text.slice(start, m.index + m[0].trimEnd().length));
+    start = m.index + m[0].length;
+  }
+  out.push(text.slice(start));
+  return out.map((t) => t.trim()).filter(Boolean);
 }
 
 function addSentence(out: string[], raw: string): void {
@@ -140,13 +170,21 @@ interface Hit {
   /** Question word or group, so a story's breadth of hits can be counted. */
   key: string;
   points: number;
+  /** The question's own word (or its plural or a long form of it), not a related word or a loose ending. */
+  exact: boolean;
+}
+
+/** "donor" and "donors", "nurse" and "nurses", "box" and "boxes": the same word, however short. */
+function isPlural(a: string, b: string): boolean {
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return long === `${short}s` || long === `${short}es`;
 }
 
 /**
  * The hits a text has for a query.
- * - Each question word with a direct hit scores once: 4 for the same word or a long word with another ending
- *   ("processes" for "process"), 2 for a short word with another ending ("booked" for "book"), which is
- *   often a coincidence.
+ * - Each question word with a direct hit scores once: 4 for the same word, its plural ("donors" for "donor")
+ *   or a long word with another ending ("processes" for "process"); 2 for a short word with another ending
+ *   ("booked" for "book"), which is often a coincidence.
  * - Each related-word group the question touches scores 3, once, if the text has a word from it ("handoff"
  *   for "process") and no question word from that group already hit directly. Counting a group once stops
  *   one word ("sales") from scoring for "pricing", "grow" and "revenue" at the same time.
@@ -158,7 +196,8 @@ function hits(q: Query, text: string): Hit[] {
   for (const qw of q.words) {
     const variant = words.includes(qw) ? qw : words.find((w) => wordsMatch(qw, w));
     if (!variant) continue;
-    out.push({ key: qw, label: variant === qw ? qw : `${qw} (${variant})`, points: variant === qw || Math.min(variant.length, qw.length) >= 6 ? 4 : 2 });
+    const same = variant === qw || Math.min(variant.length, qw.length) >= 6 || isPlural(qw, variant);
+    out.push({ key: qw, label: variant === qw ? qw : `${qw} (${variant})`, points: same ? 4 : 2, exact: same });
     for (const g of groupsOf([qw])) covered.add(g);
   }
   for (const g of q.groups) {
@@ -166,12 +205,19 @@ function hits(q: Query, text: string): Hit[] {
     const word = words.find((w) => groupsOf([w]).has(g));
     if (!word) continue;
     const asked = [...q.words].find((qw) => groupsOf([qw]).has(g)) ?? "";
-    out.push({ key: `group:${g}`, label: `${asked} (related: ${word})`, points: 3 });
+    out.push({ key: `group:${g}`, label: `${asked} (related: ${word})`, points: 3, exact: false });
   }
   return out;
 }
 
 const score = (hs: Hit[]) => hs.reduce((sum, h) => sum + h.points, 0);
+
+/** How many of the text's words touch the question, directly or through a group: the story that says more about it. */
+function breadth(q: Query, text: string): number {
+  let n = 0;
+  for (const w of contentWords(text)) if ([...q.words].some((qw) => wordsMatch(qw, w)) || [...groupsOf([w])].some((g) => q.groups.has(g))) n++;
+  return n;
+}
 
 const HAS_NUMBER = /\d/;
 
@@ -198,12 +244,23 @@ export function standsAlone(sentence: string): boolean {
 const MIN_SCORE = 3;
 
 /**
- * Questions that ask for a view, a habit or a plan rather than something done: "your leadership style",
- * "how would you approach...", "how do you handle conflict", "a mistake you made". A story bank holds
+ * Questions that ask for a view, a habit or a plan rather than something done. A story bank holds
  * achievements, so these get a draft only on a strong match (at least two of the question's words, exactly).
+ * Two signs, either of which is enough:
+ * - Words that name a view or plan: "style", "philosophy", "approach to", "mistake", "conflict",
+ *   "what ... means to you", "your first 90 days".
+ * - Present or hypothetical framing ("How do you...", "Why do you...", "What would you...", "Are you...")
+ *   with no sign of a past example ("Have you", "a time", "an example", "How did you", "Tell us about").
  */
-const OPINION_QUESTION =
-  /\b(?:would you|style|philosophy|culture|values|mistake|failure|weakness|weaknesses|conflict|prioriti[sz]e|prioriti[sz]ing|difficult (?:colleague|stakeholder|person|people|customer|manager)|disagree\w*|feedback you|motivat\w*|first (?:\d+|thirty|sixty|ninety) days|first (?:week|month|term|year) here)\b/i;
+const VIEW_WORDS =
+  /\b(?:style|philosophy|approach to|your approach|values|culture|mistakes?|failures?|weakness(?:es)?|conflicts?|prioriti[sz]\w*|motivat\w*|means? to you|describe you|see yourself|difficult (?:colleague|stakeholder|person|people|customer|client|manager|guest|patient)s?|first (?:\d+|thirty|sixty|ninety) days|first (?:week|month|term|year|weeks|months) here)\b/i;
+const PRESENT_FRAME = /\b(?:do you|would you|could you|will you|are you|is your|are your|you think|you feel|can you)\b/i;
+const PAST_FRAME = /\b(?:have you|has your|had you|did you|a time|an example|tell us about|describe (?:a|an|how you)|walk us through|what have you)\b/i;
+
+export function asksForView(question: string): boolean {
+  return VIEW_WORDS.test(question) || (PRESENT_FRAME.test(question) && !PAST_FRAME.test(question));
+}
+
 const STRONG_SCORE = 8;
 
 /** Questions that ask for any strong example; when nothing matches by word, the first story answers them. */
@@ -234,10 +291,11 @@ export interface Selection {
  *   match the question, so adding a lead never makes the answer stop answering the question.
  * - A hit on a word that most stories share (the same "ward" in every nursing story) counts half, so the
  *   story that is about the question wins over the one that merely mentions its setting.
- * - A question that asks for a view or a plan needs a strong match, or gets null.
+ * - A question that asks for a view or a plan (see asksForView) needs a strong match, or gets null.
  * - The run of sentences starts with one that stands alone, so every "it" and "those" still points where the
  *   user meant, and it is chosen for the sentences that match the question, with a figure as tie-break.
- * - Ties go to the story with more distinct hits, then more figures, then file order.
+ * - Ties go to the story with more of the question's own words, then the lead, then more words touching the
+ *   question, then more figures, then file order.
  * - With no match, a general question ("your biggest achievement") gets the story that best fits the lead, or
  *   else the first story in the file; anything else gets null.
  */
@@ -251,6 +309,8 @@ export function selectStories(stories: Story[], question: string, context = ""):
   for (const hs of storyHits) for (const h of hs) df.set(h.key, (df.get(h.key) ?? 0) + 1);
   const common = (key: string) => stories.length >= 3 && (df.get(key) ?? 0) > stories.length / 2;
   const numbers = (s: Story) => s.sentences.filter((t) => HAS_NUMBER.test(t)).length;
+  const exactHits = (hs: Hit[]) => hs.filter((h) => h.exact).length;
+  const view = asksForView(question) && !GENERIC_QUESTION.test(question);
 
   const ranked = stories
     .map((story, index) => {
@@ -259,10 +319,10 @@ export function selectStories(stories: Story[], question: string, context = ""):
       // A question word in the story's own title is the strongest sign the user filed it under that topic.
       const title = [...contentWords(story.title)];
       total += 3 * [...q.words].filter((qw) => title.some((t) => wordsMatch(qw, t))).length;
-      return { story, index, hs, score: total, ctx: context ? score(hits(c, texts[index] ?? "")) : 0 };
+      return { story, index, hs, score: total, ctx: context ? score(hits(c, texts[index] ?? "")) : 0, breadth: breadth(q, texts[index] ?? "") };
     })
-    .filter((r) => r.score >= (OPINION_QUESTION.test(question) ? STRONG_SCORE : MIN_SCORE))
-    .sort((a, b) => b.score - a.score || b.ctx - a.ctx || b.hs.length - a.hs.length || numbers(b.story) - numbers(a.story) || a.index - b.index);
+    .filter((r) => r.score >= (view ? STRONG_SCORE : MIN_SCORE))
+    .sort((a, b) => b.score - a.score || exactHits(b.hs) - exactHits(a.hs) || b.ctx - a.ctx || b.breadth - a.breadth || numbers(b.story) - numbers(a.story) || a.index - b.index);
 
   let fallback: Selection["fallback"] = false;
   let first = ranked[0];
@@ -271,12 +331,12 @@ export function selectStories(stories: Story[], question: string, context = ""):
     // A general question has nothing to match, so the lead may choose; failing that, the user's first story.
     const byLead = context
       ? stories
-          .map((story, index) => ({ story, index, hs: [] as Hit[], score: 0, ctx: score(hits(c, texts[index] ?? "")) }))
+          .map((story, index) => ({ story, index, hs: [] as Hit[], score: 0, ctx: score(hits(c, texts[index] ?? "")), breadth: 0 }))
           .filter((r) => r.ctx >= MIN_SCORE)
           .sort((a, b) => b.ctx - a.ctx || a.index - b.index)[0]
       : undefined;
     fallback = byLead ? "lead" : "first-story";
-    first = byLead ?? { story: stories[0], index: 0, hs: [], score: 0, ctx: 0 };
+    first = byLead ?? { story: stories[0], index: 0, hs: [], score: 0, ctx: 0, breadth: 0 };
   }
 
   const sentenceScore = (text: string) => score(hits(q, text)) * 10 + (context ? score(hits(c, text)) : 0) + (HAS_NUMBER.test(text) ? 1 : 0);
@@ -284,13 +344,18 @@ export function selectStories(stories: Story[], question: string, context = ""):
   let best = { start: 0, score: -1 };
   for (let start = 0; start < s.length; start++) {
     if (start > 0 && !standsAlone(s[start] ?? "")) continue;
-    const total = s.slice(start, start + MAX_SENTENCES).reduce((sum, text) => sum + sentenceScore(text), 0);
+    const window = s.slice(start, start + MAX_SENTENCES);
+    // A small pull toward the story's last sentence, which is usually its result.
+    const total = window.reduce((sum, text) => sum + sentenceScore(text), 0) + (start + window.length === s.length ? 2 : 0);
     if (total > best.score) best = { start, score: total };
   }
+  const sentences = s.slice(best.start, best.start + MAX_SENTENCES);
+  // What the user will read: the story's title and the drafted sentences, not sentences left out.
+  const shown = fallback ? [] : hits(q, `${first.story.title} ${sentences.join(" ")}`);
   return {
-    picks: [{ story: first.story, sentences: s.slice(best.start, best.start + MAX_SENTENCES) }],
-    matched: first.hs.map((h) => h.label),
-    weak: !fallback && first.hs.length <= 1,
+    picks: [{ story: first.story, sentences }],
+    matched: shown.map((h) => h.label),
+    weak: !fallback && shown.length <= 1,
     fallback,
   };
 }

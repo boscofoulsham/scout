@@ -1,8 +1,10 @@
 {
-  "_note": "Labelled before the first run. expect is the story title a careful person would answer from, or null when no story fits. context is a lead's title and description that should not change the pick. Cases after the first 34 come from the round-2 reviewer's reports, so they count as seen.",
+  "_note": "Labelled before the first run. expect is the story title a careful person would answer from, or null when no story fits. context is a lead's title and description that should not change the pick. Cases after the first 34 come from the round-2 reviewer's reports, so they count as seen. Round 4 added the charity and nursing banks and the round-3 reviewer's failing questions, so they count as seen.",
   "banks": {
     "jobs": "../../examples/jobs/story-bank.md",
-    "sales": "bank-sales.md"
+    "sales": "bank-sales.md",
+    "charity": "bank-charity.md",
+    "nursing": "bank-nursing.md"
   },
   "cases": [
     {
@@ -210,6 +212,71 @@
       "bank": "jobs",
       "q": "Tell us about a time you improved data quality.",
       "expect": null
+    },
+    {
+      "bank": "charity",
+      "q": "How have you grown a donor base?",
+      "expect": "Donor growth"
+    },
+    {
+      "bank": "charity",
+      "q": "Describe a time you improved data quality.",
+      "expect": "CRM clean-up"
+    },
+    {
+      "bank": "charity",
+      "q": "How have you worked with volunteers?",
+      "expect": "Volunteer programme"
+    },
+    {
+      "bank": "charity",
+      "q": "How have you increased income from Gift Aid?",
+      "expect": "CRM clean-up"
+    },
+    {
+      "bank": "jobs",
+      "q": "What is your approach to stakeholder management?",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "Why do you want this job?",
+      "expect": null
+    },
+    {
+      "bank": "nursing",
+      "q": "What is your approach to end of life care?",
+      "expect": null
+    },
+    {
+      "bank": "nursing",
+      "q": "How do you cope with a patient's family who is angry?",
+      "expect": null
+    },
+    {
+      "bank": "nursing",
+      "q": "Why do you want to work in community nursing?",
+      "expect": null
+    },
+    {
+      "bank": "nursing",
+      "q": "How have you reduced costs on your ward?",
+      "expect": "Agency spend"
+    },
+    {
+      "bank": "nursing",
+      "q": "How did you cut ramp time for new starters?",
+      "expect": "Onboarding new nurses"
+    },
+    {
+      "bank": "nursing",
+      "q": "How have you improved patient safety?",
+      "expect": "Sepsis screening"
+    },
+    {
+      "bank": "nursing",
+      "q": "Tell us about reducing falls.",
+      "expect": "Falls"
     }
   ]
 }

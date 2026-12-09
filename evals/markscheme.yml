@@ -185,6 +185,14 @@ cases:
         value: '"pass":true'
       - type: exit-code
         value: 0
+  - id: answers-verbatim
+    input: answers:verbatim
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
   - id: demo-jobs
     input: demo:jobs
     assert:

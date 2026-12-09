@@ -18,10 +18,13 @@ output names the words that matched.
 
 Matching is on shared words, plus short lists of related words (cost and saving, data and
 model, teams and handoffs). It is not a reading of meaning. A question that shares nothing
-with any story gets no draft, and so does a question about a view or a plan ("your
-leadership style", "how would you...") unless a story matches it strongly. A general question such as "your biggest achievement" uses
-the story that best fits --lead, or else the first story in the file, so put your strongest
-one first.
+with any story gets no draft. So does a question that asks for a view, habit or plan
+rather than something you did ("your leadership style", "How do you...", "Why do you
+want...", "What would you..."), unless a story matches two of its words exactly. A
+general question such as "your biggest achievement" uses the story that best fits
+--lead, or else the first story in the file, so put your strongest one first.
+
+Check the "Matched on" line: if only one word matched, scout says so.
 
 Nothing is invented: every sentence is your own, and the usual copy checks run on the
 result. Nothing is sent.

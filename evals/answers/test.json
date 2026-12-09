@@ -1,10 +1,12 @@
 {
-  "_note": "Held-out test set, written before any tuning on dev.json and not looked at while tuning. Gates in thresholds.json apply to this set. expect is the story a careful person would answer from, or null when no story fits. The cases after the first 35 were added in round 3 of review, written before that round's changes were run, and are equally held out.",
+  "_note": "Held-out test set, written before any tuning on dev.json and not looked at while tuning. Gates in thresholds.json apply to this set. expect is the story a careful person would answer from, or null when no story fits. The cases after the first 35 were added in round 3 of review, written before that round's changes were run, and are equally held out. Round 4 added the research and hospitality banks and their cases (wrapped bullets, abbreviations, short plurals, views asked in new ways), written before round 4's changes were run.",
   "banks": {
     "jobs": "../../examples/jobs/story-bank.md",
     "sales": "bank-sales.md",
     "ops": "bank-ops.md",
-    "teaching": "bank-teaching.md"
+    "teaching": "bank-teaching.md",
+    "research": "bank-research.md",
+    "hospitality": "bank-hospitality.md"
   },
   "cases": [
     {
@@ -308,6 +310,126 @@
     {
       "bank": "sales",
       "q": "What is your management style?",
+      "expect": null
+    },
+    {
+      "bank": "research",
+      "q": "Have you won research funding?",
+      "expect": "Grant application"
+    },
+    {
+      "bank": "research",
+      "q": "Tell us about a grant you led.",
+      "expect": "Grant application"
+    },
+    {
+      "bank": "research",
+      "q": "How have you improved how a lab works?",
+      "expect": "Lab automation"
+    },
+    {
+      "bank": "research",
+      "q": "Have you written scripts to automate a task?",
+      "expect": "Lab automation"
+    },
+    {
+      "bank": "research",
+      "q": "How have you engaged the public with science?",
+      "expect": "Public engagement"
+    },
+    {
+      "bank": "research",
+      "q": "Tell us about supervising students.",
+      "expect": "Student supervision"
+    },
+    {
+      "bank": "research",
+      "q": "How have you supported the development of junior researchers?",
+      "expect": "Student supervision"
+    },
+    {
+      "bank": "hospitality",
+      "q": "How have you reduced food waste?",
+      "expect": "Menu redesign"
+    },
+    {
+      "bank": "hospitality",
+      "q": "Tell us about redesigning a menu.",
+      "expect": "Menu redesign"
+    },
+    {
+      "bank": "hospitality",
+      "q": "How have you cut staff costs?",
+      "expect": "Rota and staffing"
+    },
+    {
+      "bank": "hospitality",
+      "q": "How did you organise shifts for your staff?",
+      "expect": "Rota and staffing"
+    },
+    {
+      "bank": "hospitality",
+      "q": "How have you improved guest reviews?",
+      "expect": "Guest reviews"
+    },
+    {
+      "bank": "hospitality",
+      "q": "Tell us about handling customer complaints.",
+      "expect": "Guest reviews"
+    },
+    {
+      "bank": "hospitality",
+      "q": "Have you trained chefs?",
+      "expect": "Training chefs"
+    },
+    {
+      "bank": "hospitality",
+      "q": "What is your greatest achievement?",
+      "expect": "Menu redesign"
+    },
+    {
+      "bank": "research",
+      "q": "What is your approach to teaching?",
+      "expect": null
+    },
+    {
+      "bank": "research",
+      "q": "Why do you want to join our department?",
+      "expect": null
+    },
+    {
+      "bank": "research",
+      "q": "How do you stay up to date with your field?",
+      "expect": null
+    },
+    {
+      "bank": "research",
+      "q": "What do you think makes good research?",
+      "expect": null
+    },
+    {
+      "bank": "hospitality",
+      "q": "How do you deal with a rude guest?",
+      "expect": null
+    },
+    {
+      "bank": "hospitality",
+      "q": "Why do you want to work in hospitality?",
+      "expect": null
+    },
+    {
+      "bank": "hospitality",
+      "q": "What would your first week here look like?",
+      "expect": null
+    },
+    {
+      "bank": "hospitality",
+      "q": "How would your colleagues describe you?",
+      "expect": null
+    },
+    {
+      "bank": "hospitality",
+      "q": "Are you available to work weekends?",
       "expect": null
     }
   ]
