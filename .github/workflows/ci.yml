@@ -76,7 +76,8 @@ jobs:
           node-version: "22.x"
       # The list lives in a repository secret, never in the repository. Forks and pull requests
       # from forks have no access to it, so there the check is skipped rather than failed.
-      # Pushes to the upstream repository must have the list: --require fails if it is missing.
-      - run: node scripts/check-denylist.ts ${{ github.event_name == 'push' && github.repository == 'boscofoulsham/scout' && '--require' || '' }}
+      # Set the repository variable SCOUT_DENYLIST_REQUIRED to "true" once the secret exists, and
+      # from then on a push without the list fails instead of skipping.
+      - run: node scripts/check-denylist.ts ${{ github.event_name == 'push' && vars.SCOUT_DENYLIST_REQUIRED == 'true' && '--require' || '' }}
         env:
           SCOUT_DENYLIST: ${{ secrets.SCOUT_DENYLIST }}
