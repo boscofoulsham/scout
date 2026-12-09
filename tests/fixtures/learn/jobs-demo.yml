@@ -1,0 +1,35 @@
+# Fictional pipeline used by the tune tests. Comments here must survive a proposal.
+version: 1
+name: jobs-demo
+kind: role
+sources:
+  - id: kestrel-ashby # the one board we poll
+    type: ashby
+    board: kestrel-health-demo
+    company: Kestrel Health
+criteria:
+  must:
+    # Location is the rule people keep overriding.
+    - id: london-or-remote
+      when:
+        field: location
+        any: ["London", "Remote"]
+    - id: seed-or-earlier
+      when:
+        field: extraction.companyStage
+        any: ["pre-seed", "seed"]
+  exclude:
+    - id: no-director
+      when:
+        field: title
+        any: ["director"] # too senior
+  prefer:
+    - id: analytics
+      weight: 10
+      when:
+        field: text
+        any: ["analytics"]
+  thresholds:
+    fit: 70
+    stretch: 45
+    near_miss: 30
