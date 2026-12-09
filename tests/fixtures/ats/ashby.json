@@ -1,0 +1,57 @@
+{
+  "apiVersion": "1",
+  "jobs": [
+    {
+      "id": "7c1f4a52-3b8e-4c0d-9a61-2f5d8e1b0a11",
+      "title": "Senior Platform Engineer",
+      "department": "Engineering",
+      "team": "Platform",
+      "employmentType": "FullTime",
+      "location": "London, United Kingdom",
+      "secondaryLocations": [
+        { "location": "Remote (UK)", "address": { "postalAddress": { "addressCountry": "United Kingdom" } } }
+      ],
+      "isListed": true,
+      "isRemote": false,
+      "workplaceType": "Hybrid",
+      "descriptionHtml": "<p>Kestrel Health builds scheduling software for community clinics.</p><h3>What you will do</h3><ul><li>Run our Kubernetes estate</li><li>Own incident response &amp; reviews</li></ul>",
+      "descriptionPlain": "Kestrel Health builds scheduling software for community clinics.\n\nWhat you will do\n- Run our Kubernetes estate\n- Own incident response & reviews",
+      "publishedAt": "2026-11-18T09:30:00.000+00:00",
+      "jobUrl": "https://jobs.ashbyhq.com/kestrelhealth-demo/7c1f4a52-3b8e-4c0d-9a61-2f5d8e1b0a11",
+      "applyUrl": "https://jobs.ashbyhq.com/kestrelhealth-demo/7c1f4a52-3b8e-4c0d-9a61-2f5d8e1b0a11/application",
+      "compensation": {
+        "compensationTierSummary": "£85K - £105K • 0.1% - 0.3% • Offers Bonus",
+        "scrapeableCompensationSalarySummary": "£85K - £105K"
+      }
+    },
+    {
+      "title": "Product Designer",
+      "department": "Design",
+      "employmentType": "Contract",
+      "location": "Remote",
+      "isListed": true,
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "descriptionHtml": "<p>Design clinic booking flows.</p>",
+      "publishedAt": "2026-12-01T08:00:00.000+00:00",
+      "jobUrl": "https://jobs.ashbyhq.com/kestrelhealth-demo/0d9e2b77-61aa-4f3c-8b24-5e7c9a3d6f02",
+      "applyUrl": "https://jobs.ashbyhq.com/kestrelhealth-demo/0d9e2b77-61aa-4f3c-8b24-5e7c9a3d6f02/application"
+    },
+    {
+      "id": "b2e8d013-77aa-45c1-9d0e-4c1a6f7e9b33",
+      "title": "Internal Referral Pool",
+      "department": "People",
+      "location": "London, United Kingdom",
+      "isListed": false,
+      "descriptionPlain": "Not a public role.",
+      "publishedAt": "2026-10-02T10:00:00.000+00:00",
+      "jobUrl": "https://jobs.ashbyhq.com/kestrelhealth-demo/b2e8d013-77aa-45c1-9d0e-4c1a6f7e9b33"
+    },
+    {
+      "id": "e0000000-0000-4000-8000-000000000001",
+      "title": "",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/kestrelhealth-demo/e0000000-0000-4000-8000-000000000001"
+    }
+  ]
+}

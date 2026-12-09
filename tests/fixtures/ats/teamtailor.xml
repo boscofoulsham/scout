@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:tt="https://teamtailor.com/locations">
+  <channel>
+    <title>Harbourlight Studios jobs</title>
+    <link>https://harbourlight-demo.teamtailor.com/jobs</link>
+    <description>Open roles at Harbourlight Studios</description>
+    <item>
+      <title>Game Systems Designer</title>
+      <description><![CDATA[<p>Design the economy of our next <em>co-op</em> title.</p><ul><li>Balance loot tables</li><li>Prototype in Unity</li></ul>]]></description>
+      <pubDate>Mon, 23 Nov 2026 12:00:00 +0000</pubDate>
+      <link>https://harbourlight-demo.teamtailor.com/jobs/4410021-game-systems-designer</link>
+      <guid isPermaLink="false">4410021</guid>
+      <remoteStatus>hybrid</remoteStatus>
+      <tt:department>Design</tt:department>
+      <tt:role>Game Designer</tt:role>
+      <tt:locations>
+        <tt:location>
+          <tt:name>Dundee Studio</tt:name>
+          <tt:city>Dundee</tt:city>
+          <tt:country>United Kingdom</tt:country>
+        </tt:location>
+        <tt:location>
+          <tt:city>Glasgow</tt:city>
+          <tt:country>United Kingdom</tt:country>
+        </tt:location>
+      </tt:locations>
+    </item>
+    <item>
+      <title>QA Tester &amp; Build Checker</title>
+      <description>&lt;p&gt;Break builds before players do.&lt;/p&gt;</description>
+      <pubDate>Wed, 02 Dec 2026 09:30:00 GMT</pubDate>
+      <link>https://harbourlight-demo.teamtailor.com/jobs/4410088-qa-tester</link>
+      <guid isPermaLink="false">4410088</guid>
+      <remoteStatus>none</remoteStatus>
+    </item>
+    <item>
+      <title>Item with no link</title>
+      <guid isPermaLink="false">4410099</guid>
+    </item>
+  </channel>
+</rss>

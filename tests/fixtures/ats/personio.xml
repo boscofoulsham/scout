@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<workzag-jobs>
+  <position>
+    <id>2200417</id>
+    <subcompany>Birchfield GmbH</subcompany>
+    <office>Berlin</office>
+    <additionalOffices>
+      <office>Hamburg</office>
+    </additionalOffices>
+    <department>Product &amp; Design</department>
+    <recruitingCategory>Engineering</recruitingCategory>
+    <name>Frontend Engineer (m/f/d) &amp; Team Lead</name>
+    <jobDescriptions>
+      <jobDescription>
+        <name>Your tasks</name>
+        <value><![CDATA[<p>Ship the <b>Birchfield</b> web app.</p><ul><li>Own React components</li><li>Mentor two juniors</li></ul>]]></value>
+      </jobDescription>
+      <jobDescription>
+        <name>Your profile</name>
+        <value>&lt;p&gt;You enjoy plain TypeScript &amp;amp; clear code.&lt;/p&gt;</value>
+      </jobDescription>
+    </jobDescriptions>
+    <employmentType>permanent</employmentType>
+    <seniority>experienced</seniority>
+    <schedule>full-time</schedule>
+    <yearsOfExperience>3-5</yearsOfExperience>
+    <keywords>typescript, react</keywords>
+    <occupation>software_and_web_development</occupation>
+    <occupationCategory>it_software</occupationCategory>
+    <createdAt>2026-11-09T11:45:00+00:00</createdAt>
+  </position>
+  <position>
+    <id>2200555</id>
+    <office>Munich</office>
+    <name>Office Manager</name>
+    <jobDescriptions>
+      <jobDescription>
+        <name>Role</name>
+        <value><![CDATA[<p>Keep the office running.</p>]]></value>
+      </jobDescription>
+    </jobDescriptions>
+    <employmentType>permanent</employmentType>
+    <schedule>part-time</schedule>
+    <createdAt>2026-12-01T07:30:00+01:00</createdAt>
+  </position>
+  <position>
+    <id>2200666</id>
+    <office>Munich</office>
+  </position>
+</workzag-jobs>
