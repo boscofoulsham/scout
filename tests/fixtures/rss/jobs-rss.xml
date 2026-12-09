@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Example Jobs Board</title>
+    <link>https://jobs.board.example/</link>
+    <description>Fresh roles</description>
+    <item>
+      <title>Product Analyst at Kestrel Health</title>
+      <link>https://jobs.board.example/roles/1001</link>
+      <guid isPermaLink="false">role-1001</guid>
+      <pubDate>Tue, 08 Dec 2026 09:30:00 GMT</pubDate>
+      <dc:creator>Sam Sample</dc:creator>
+      <description><![CDATA[<p>Work on <strong>clinic analytics</strong> daily.</p><ul><li>SQL</li><li>Python</li></ul>]]></description>
+    </item>
+    <item>
+      <title>Larkspur Labs: Data Engineer</title>
+      <link>https://jobs.board.example/roles/1002</link>
+      <pubDate>Mon, 07 Dec 2026 12:00:00 +0000</pubDate>
+      <description>Build pipelines &amp;amp; dashboards.</description>
+    </item>
+    <item>
+      <title>Mossgate Pay is hiring a Strategy Associate</title>
+      <link>https://jobs.board.example/roles/1003</link>
+      <guid>https://jobs.board.example/roles/1003</guid>
+      <pubDate>Fri, 20 Nov 2026 08:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Operations Lead</title>
+      <link>https://jobs.board.example/roles/1004</link>
+      <description>No company named and no date.</description>
+    </item>
+    <item>
+      <title>Entry with no link</title>
+      <pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>
