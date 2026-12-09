@@ -34,7 +34,7 @@ describe("parseCareersHtml: JSON-LD", () => {
     expect(data).toMatchObject({
       url: "https://larkspurlabs.example/careers/data-engineer",
       location: "Remote (UK, Ireland)",
-      description: "Build pipelines .",
+      description: "Build pipelines.",
       postedAt: "2026-12-05T10:00:00.000Z",
     });
     expect(strategy).toMatchObject({
