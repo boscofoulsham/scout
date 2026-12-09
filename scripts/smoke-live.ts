@@ -15,15 +15,15 @@ import { liveHttp } from "../src/http/index.ts";
 import { ATS_ENDPOINTS, type BoardAts } from "../src/sources/ats/endpoints.ts";
 import { parseAtsResponse } from "../src/sources/ats/index.ts";
 
-/** Each vendor's own careers board on its own product. */
-export const VENDOR_BOARDS: Record<BoardAts, string> = {
-  ashby: "ashby",
-  lever: "lever",
-  greenhouse: "greenhouse",
-  workable: "workable",
-  teamtailor: "career",
-  recruitee: "recruitee",
-  personio: "personio",
+/** Each vendor's own careers or demo board on its own product, tried in order until one answers 200. */
+export const VENDOR_BOARDS: Record<BoardAts, string[]> = {
+  ashby: ["ashby"],
+  lever: ["leverdemo", "lever"],
+  greenhouse: ["greenhouse"],
+  workable: ["careers", "workable"],
+  teamtailor: ["career"],
+  recruitee: ["recruitee", "careers", "demo"],
+  personio: ["personio"],
 };
 
 export type Outcome = "ok" | "adapter-bug" | "no-board" | "unreachable";
@@ -31,10 +31,17 @@ export type Outcome = "ok" | "adapter-bug" | "no-board" | "unreachable";
 export async function smoke(): Promise<{ ats: BoardAts; outcome: Outcome; status: number | null; postings: number; detail: string }[]> {
   const http = liveHttp({ timeoutMs: 30_000 });
   const results = [];
-  for (const [ats, board] of Object.entries(VENDOR_BOARDS) as [BoardAts, string][]) {
-    const url = ATS_ENDPOINTS[ats].listUrl(board);
+  for (const [ats, boards] of Object.entries(VENDOR_BOARDS) as [BoardAts, string[]][]) {
+    let board = boards[0] ?? ats;
+    let url = ATS_ENDPOINTS[ats].listUrl(board);
     try {
-      const res = await http.request({ url });
+      let res = await http.request({ url });
+      for (const next of boards.slice(1)) {
+        if (res.status !== 404) break;
+        board = next;
+        url = ATS_ENDPOINTS[ats].listUrl(board);
+        res = await http.request({ url });
+      }
       if (res.status === 404) {
         results.push({ ats, outcome: "no-board" as const, status: 404, postings: 0, detail: url });
         continue;
@@ -46,7 +53,7 @@ export async function smoke(): Promise<{ ats: BoardAts; outcome: Outcome; status
       try {
         const items = parseAtsResponse(ats, res.body, { board, company: ats, sourceId: "smoke", fetchedAt: new Date().toISOString() });
         const withDates = items.filter((i) => i.postedAt).length;
-        results.push({ ats, outcome: "ok" as const, status: 200, postings: items.length, detail: `${withDates} with a posted date` });
+        results.push({ ats, outcome: "ok" as const, status: 200, postings: items.length, detail: `board ${board}, ${withDates} with a posted date` });
       } catch (err) {
         results.push({ ats, outcome: "adapter-bug" as const, status: 200, postings: 0, detail: (err as Error).message.slice(0, 200) });
       }
