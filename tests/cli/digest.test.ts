@@ -72,6 +72,6 @@ describe("digest.dir", () => {
     const code = await h.run(["digest", pipelineWithDir('"../../../elsewhere"'), "--state", tempDir()]);
     expect(code).not.toBe(0);
     expect(h.stderr()).toContain("digest.dir");
-    expect(h.stderr()).toContain("relative folder name");
+    expect(h.stderr()).toContain("single folder name");
   });
 });

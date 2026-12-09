@@ -11,11 +11,11 @@ describe("digest.dir validation", () => {
     expect(PipelineSchema.parse(base).digest.dir).toBe("digests");
   });
 
-  it.each(["daily", "reports/daily", "my_digests-2"])("accepts %s", (dir) => {
+  it.each(["daily", "digests", "my_digests-2"])("accepts %s", (dir) => {
     expect(withDir(dir).success).toBe(true);
   });
 
-  it.each(["../../../elsewhere", "..", "a/../b", "/etc", "a\\b", "a//b", "a/", "", "has space", "x".repeat(65)])(
+  it.each(["../../../elsewhere", "..", "a/../b", "reports/daily", "/etc", "a\\b", "a//b", "a/", "", "has space", "x".repeat(65)])(
     "rejects %j",
     (dir) => {
       expect(withDir(dir).success).toBe(false);
@@ -25,7 +25,7 @@ describe("digest.dir validation", () => {
   it("explains what is allowed", () => {
     const result = withDir("../../../elsewhere");
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toMatch(/relative folder name.*no "\.\.", leading "\/" or backslash/);
+    expect(result.error?.issues[0]?.message).toMatch(/single folder name.*no "\.\.", "\/" or backslash/);
     expect(result.error?.issues[0]?.path).toEqual(["digest", "dir"]);
   });
 });

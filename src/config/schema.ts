@@ -247,7 +247,7 @@ const ChannelSchema = z.discriminatedUnion("type", [
 ]);
 
 /** A safe folder name inside the state folder: nothing that can climb out of it or name an absolute path. */
-const DIGEST_DIR = /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/;
+const DIGEST_DIR = /^[A-Za-z0-9_-]{1,64}$/;
 
 export const PipelineSchema = z
   .object({
@@ -309,7 +309,7 @@ export const PipelineSchema = z
         dir: z
           .string()
           .max(64)
-          .regex(DIGEST_DIR, 'must be a relative folder name such as "digests" or "reports/daily": letters, digits, "-" and "_", with "/" between segments, and no "..", leading "/" or backslash')
+          .regex(DIGEST_DIR, 'must be a single folder name inside the state folder, such as "digests" or "daily": letters, digits, "-" and "_" only (so no "..", "/" or backslash)')
           .default("digests"),
         max_items: z.number().int().min(1).max(200).default(25),
         include_near_misses: z.boolean().default(true),
