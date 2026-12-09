@@ -29,10 +29,11 @@ with any story gets no draft. So does a question that asks for a view, habit or 
 rather than something you did ("your leadership style", "How do you...", "Why do you
 want...", "What would you...", "your biggest weakness"), unless a story contains two
 of its words. So does a question about your own hard moments ("a time you failed", "a
-time you made a mistake"), unless a story's title says it is one ("Failed launch"). A word like "failure" or "culture" counts as a
-story's topic, not a trick, when one of your stories uses it. A general question such
-as "your biggest achievement" uses the story that best fits --lead, or else the first
-story in the file, so put your strongest one first.
+time you made a mistake"), unless a story's title says it is one ("Failed launch").
+A word like "failure" or "culture" counts as a story's topic, not a trick, when one of
+your stories uses it. A general question such as "your biggest achievement" uses the
+story that best fits --lead, or else the first story in the file, so put your
+strongest one first.
 
 It is a suggestion. The output names the words that matched, says when only one did (or
 only the story's title), and lists up to two other stories that also matched;

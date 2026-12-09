@@ -142,7 +142,8 @@ const RELATED: readonly (readonly string[])[] = [
   ["customer", "client", "account", "user"],
   // No group for "improve": "cut", "fell" and "faster" end almost every story, so "improved X" would meet them all.
   ["negotiate", "negotiation", "renegotiate", "contract", "supplier", "vendor", "carrier"],
-  ["lead", "leadership", "manage", "manager", "ownership", "owned"],
+  // Not "manager" (a person, not managing) or "owned" (too common an ending to a sentence about anything).
+  ["lead", "leadership", "manage", "ownership"],
   ["event", "conference", "trade show", "expo", "stand", "booth", "meetup"],
   ["mentor", "coach", "train", "training", "develop", "promote", "promoted", "hire", "hiring", "recruit", "interview"],
   ["build", "built", "create", "created", "launch", "launched", "designed"],
@@ -395,12 +396,12 @@ const TITLE_BONUS = 4;
 
 /**
  * Which of two runs of sentences to draft. A run within the word limit always beats one over it. Among runs that
- * fit, the higher score wins; among runs that do not, the shorter wins (then the higher score), so a tight limit
- * is missed by as little as possible.
+ * fit, the higher score wins, and on equal scores the longer run, so a draft is as many sentences as fit; among
+ * runs that do not fit, the shorter wins (then the higher score), so a tight limit is missed by as little as possible.
  */
 function betterRun(a: { run: string[]; score: number; fits: boolean }, b: { run: string[]; score: number; fits: boolean }): boolean {
   if (a.fits !== b.fits) return a.fits;
-  if (a.fits) return a.score > b.score;
+  if (a.fits) return a.score > b.score || (a.score === b.score && a.run.length > b.run.length);
   const aWords = countWords(a.run.join(" "));
   const bWords = countWords(b.run.join(" "));
   return aWords < bWords || (aWords === bWords && a.score > b.score);

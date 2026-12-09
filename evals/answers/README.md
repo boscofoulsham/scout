@@ -20,10 +20,11 @@ node evals/answers/run.ts --split dev  # the dev split, the only one looked at w
 | `draft_has_match` | 1 | Drafts whose own text contains a word the question matched, at the 90-word limit and at a tight 40-word limit, so a word limit never leaves an answer that does not answer. General-question fallbacks and stories picked on their title alone are left out (see below) |
 | `within_limit` | 1 | Drafts that fit the 90-word limit |
 | `tight_limit` | 1 | At 40 and 20 words, drafts that fit whenever some run of sentences containing a match could, and are otherwise no longer than the shortest such run. Its sentence-start and word matching are its own (from round 11); it reads the story's sentences and the "Matched on" words from the drafter |
+| `fills_limit` | 1 | At 90, 40, 30 and 20 words, drafts that fit the limit and could not take the story's next sentence without going over it, so a draft is as many sentences as fit |
 | `result_included` | 1 | Drafts that include the story's last sentence (usually its result) whenever the whole story fits the 90-word limit. The minimum was 0.9 when added in round 9 and was raised to 1 in round 12, before that round's first run, because 0.9 let a regression through |
 | `verbatim` | 1 | Drafts whose every sentence is in the bank word for word, allowing only list markers, STAR labels in emphasis ("**Situation:**"), markdown marks at the edge of a word ("**bold**", "`code`") and a full stop added where an item ends. Marks inside a word ("user_id") must survive. The check is written separately from the drafter, and it fails if the drafter's old "strip every underscore" behaviour is put back |
 
-The gates in [`thresholds.json`](thresholds.json) were written before the first run and have not changed. `verbatim` was added in round 4, `candidates_include` in round 5 and `draft_has_match` in round 7, `within_limit` in round 8, and `tight_limit` and `result_included` in round 9, each before that round's first run. One definition changed after a first run: `draft_has_match` first counted stories picked on their title alone, and its first dev run found two ("launching" for "Partner channel launch", "cleaned" for "Ledger clean-up"). Those stories have no sentence with the question's words, so there is nothing to include; they are now left out of the metric, and scout flags them as weak instead. The minimum did not change. CI runs each one as a markscheme case ([`../markscheme.yml`](../markscheme.yml)).
+The gates in [`thresholds.json`](thresholds.json) were written before the first run and have not changed. `verbatim` was added in round 4, `candidates_include` in round 5 and `draft_has_match` in round 7, `within_limit` in round 8, and `tight_limit` and `result_included` in round 9, and `fills_limit` in round 13, each before that round's first run. One definition changed after a first run: `draft_has_match` first counted stories picked on their title alone, and its first dev run found two ("launching" for "Partner channel launch", "cleaned" for "Ledger clean-up"). Those stories have no sentence with the question's words, so there is nothing to include; they are now left out of the metric, and scout flags them as weak instead. The minimum did not change. CI runs each one as a markscheme case ([`../markscheme.yml`](../markscheme.yml)).
 
 ## Data
 
@@ -59,6 +60,8 @@ Nineteen fictional story banks. Dev: the jobs example ([`examples/jobs/story-ban
 | 11 | test, 157 cases | 0.928 | 0.947 | 1 | 1 | 1 |
 | 12 | dev, 84 cases | 0.976 | 0.923 | 1 | 1 | 1 |
 | 12 | test, 164 cases | 0.913 | 0.948 | 1 | 1 | 1 |
+| 13 | dev, 84 cases | 0.976 | 0.923 | 1 | 1 | 1 |
+| 13 | test, 164 cases | 0.913 | 0.948 | 1 | 1 | 1 |
 
 `candidates_include` (the right story suggested or listed) was 0.95 on test in round 5, exactly at its gate, 0.957 in round 6, 0.959 in round 7 and 0.963 in round 8 (1 on dev each time). `verbatim` scored 1 on every test run since round 4, `draft_has_match` 1 on test in rounds 7 and 8, and `within_limit` 1 on test in rounds 8 and 9 (on dev, its first run caught one over-limit draft before the round-8 fix). In round 9, `candidates_include` was 0.978, `tight_limit` 1 (its first dev run caught one draft longer than needed, which the round-9 fix removed) and `result_included` 1.
 
@@ -120,7 +123,7 @@ What changed between rounds:
   - One dev case was relabelled: "Give an example of a time you failed" no longer expects the pump-failure prediction story, because it asks about the user's own failure.
 - **Round 11**, after a review found "I took that to our operations lead" opening a draft (no list of verbs before "that" is complete):
   - Any "that" now stops a sentence opening a run mid-story, like "it" and "this". A sentence with "that" is still drafted, only never first. Putting the round-10 rule back makes the eval fail on the held-out split (coherence 0.98).
-  - "er" and "ers" are no longer word endings, so "manager" does not meet "managed". The cost: "trained other teachers" no longer meets "teach" (the right story is listed as an alternative).
+  - "er" and "ers" are no longer word endings, so "manager" does not meet "managed" as another form of the same word. (It still met it through the leadership words until round 13.) The cost: "trained other teachers" no longer meets "teach" (the right story is listed as an alternative).
   - The eval's coherence rule is stricter than the drafter's, and the tight-limit check uses its own word matching.
   - Logistics questions ("When can you start?") get a message that says they read as a practical question; the help lists exit code 2.
 - **Round 12**, after a review found five-sentence stories losing their result and a path that drafted more than the documented four sentences:
@@ -128,10 +131,15 @@ What changed between rounds:
   - "a time you failed" is answered from a story whose title says it is a failure ("Failed product launch"), and refused otherwise with a message that says so.
   - The improvement word group ("cut", "fell", "faster") is gone: those words end almost every story, so "improved X" met them all. The cost: "How have you cut response times?" no longer meets "fell" and gets no draft.
   - "work", "worked" and "working" are ignored as framing verbs.
+- **Round 13**, after a review found drafts stopping short of the limit on equal scores:
+  - Among runs that fit, equal scores go to the longer run, so a draft is as many sentences as fit. A new `fills_limit` gate checks it at four limits; putting the old tie-break back makes it fail on the held-out split (0.873).
+  - "manager" and "owned" left the leadership words, so "managed" no longer meets "manager" there either.
 
 ## What it still gets wrong
 
-The test misses from round 12 show the limit of word matching:
+`abstain_accuracy` counts every case with no fitting story, including one asked with a lead (55 of 58 on test in rounds 12 and 13); the eval's header counts that lead case under "with a lead", which is why it shows 57.
+
+The test misses from rounds 12 and 13 (the same) show the limit of word matching:
 
 - "Tell us about a complex project you delivered on time" gets no draft. The warehouse story never says "project", "deliver" or "on time".
 - "Have you supported a fundraise?" picks the support-queue story because of "support" (it lists the fundraising story as an alternative). The fundraising story says "round" and "investor", not "fundraise".
@@ -146,4 +154,4 @@ The test misses from round 12 show the limit of word matching:
 
 On dev, "using data to drive a decision" picks the reporting story over the pricing model (both are data work), and "improved data quality" drafts from the reporting story when no story is really about data quality.
 
-Independent reviewers' own questions scored lower than the eval: about 70 to 75% right before round 3, about 60% (16 of 27) before round 4, 69% (25 of 36) before round 5, 81% right first time (21 of 26; 92% suggested or listed, 17 of 18 trick questions refused) before round 6, 89% right first time (25 of 28; 93% suggested or listed) but only 21 of 27 trick questions refused before round 7, 76% right first time (19 of 25; 84% suggested or listed, 12 of 15 trick questions refused) before round 8, 93% (28 of 30; 11 of 14 trick questions refused) before round 9, 77% right first time (20 of 26; 85% suggested or listed, 12 of 14 trick questions refused) before round 10, 88% (22 of 25; every right story suggested or listed, 13 of 14 trick questions refused) before round 11, and 89% of all outcomes right (33 of 37 answerable right first time, 17 of 19 trick questions refused) before round 12, on banks written in other styles. Their failures are now dev cases. Expect real questions to do somewhat worse than the test split, and use the "Matched on" line to check each pick. Not measured: in a story longer than the word limit, the draft can stop before the result (`result_included` only counts stories that fit whole). A sentence that opens with a noun pointing back ("The client renewed...") can still start a draft. If your stories use the words your applications ask about, are short, and name things instead of saying "that", matching works well.
+Independent reviewers' own questions scored lower than the eval: about 70 to 75% right before round 3, about 60% (16 of 27) before round 4, 69% (25 of 36) before round 5, 81% right first time (21 of 26; 92% suggested or listed, 17 of 18 trick questions refused) before round 6, 89% right first time (25 of 28; 93% suggested or listed) but only 21 of 27 trick questions refused before round 7, 76% right first time (19 of 25; 84% suggested or listed, 12 of 15 trick questions refused) before round 8, 93% (28 of 30; 11 of 14 trick questions refused) before round 9, 77% right first time (20 of 26; 85% suggested or listed, 12 of 14 trick questions refused) before round 10, 88% (22 of 25; every right story suggested or listed, 13 of 14 trick questions refused) before round 11, 89% of all outcomes right (33 of 37 answerable right first time, 17 of 19 trick questions refused) before round 12, and 86% right first time (25 of 29; 90% suggested or listed, 16 of 18 with no fitting story refused) before round 13, on banks written in other styles. Their failures are now dev cases. Expect real questions to do somewhat worse than the test split, and use the "Matched on" line to check each pick. Not measured: in a story longer than the word limit, the draft can stop before the result (`result_included` only counts stories that fit whole). A sentence that opens with a noun pointing back ("The client renewed...") can still start a draft. If your stories use the words your applications ask about, are short, and name things instead of saying "that", matching works well.

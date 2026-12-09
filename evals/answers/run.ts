@@ -46,6 +46,23 @@ interface Row {
   tight: boolean | null;
   /** Null unless the whole story fits 90 words; else whether the draft includes the story's last sentence. */
   result: boolean | null;
+  /** Null when no draft fits at any limit; else whether every fitting draft, at 90, 40, 30 and 20, is as long as fits. */
+  fills: boolean | null;
+}
+
+/**
+ * A draft that fits the limit is as long as fits when the story's next sentence (the one after the draft's last)
+ * would take it over the limit, or there is no next sentence. Uses the story's own sentence list and plain word counts.
+ */
+function fillsLimit(question: string, bank: string, context: string, maxWords: number): boolean | null {
+  const sel = selectStories(parseStoryBank(bank), question, context, { maxWords });
+  const pick = sel?.picks[0];
+  if (!sel || sel.fallback || !pick) return null;
+  const drafted = pick.sentences.join(" ");
+  if (words(drafted) > maxWords) return null;
+  const end = pick.story.sentences.indexOf(pick.sentences.at(-1) ?? "");
+  const next = pick.story.sentences[end + 1];
+  return next === undefined || words(`${drafted} ${next}`) > maxWords;
 }
 
 const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
@@ -179,7 +196,9 @@ const rows: Row[] = spec.cases.map((c) => {
   const story = selection?.picks[0]?.story;
   const last = story?.sentences.at(-1);
   const result = answer && story && last && words(story.sentences.join(" ")) <= OPTS.maxWords ? answer.text.includes(last) : null;
-  return { c, got: answer?.stories[0] ?? null, coherent, traceable, verbatim, candidates, hasMatch, withinLimit, tight: tightness, result };
+  const fillChecks = [90, 40, 30, 20].map((maxWords) => fillsLimit(c.q, bank, c.context ?? "", maxWords)).filter((f) => f !== null);
+  const fills = fillChecks.length ? fillChecks.every(Boolean) : null;
+  return { c, got: answer?.stories[0] ?? null, coherent, traceable, verbatim, candidates, hasMatch, withinLimit, tight: tightness, result, fills };
 });
 
 const ratio = (xs: Row[], ok: (r: Row) => boolean) => (xs.length ? Math.round((xs.filter(ok).length / xs.length) * 1000) / 1000 : 1);
@@ -196,6 +215,7 @@ const metrics: Record<string, number> = {
   within_limit: ratio(rows.filter((r) => r.withinLimit !== null), (r) => r.withinLimit === true),
   tight_limit: ratio(rows.filter((r) => r.tight !== null), (r) => r.tight === true),
   result_included: ratio(rows.filter((r) => r.result !== null), (r) => r.result === true),
+  fills_limit: ratio(rows.filter((r) => r.fills !== null), (r) => r.fills === true),
   lead_keeps_question: ratio(rows.filter((r) => r.c.lead), (r) => r.got === r.c.expect),
 };
 
@@ -214,8 +234,8 @@ if (values.metric) {
   const unrelated = rows.filter((r) => r.c.expect === null && !r.c.lead).length;
   console.log(`scout answer eval, ${values.split} split: ${rows.length} cases (${answerable.length} answerable, ${unrelated} with no fitting story, ${rows.filter((r) => r.c.lead).length} with a lead)\n`);
   for (const r of rows) {
-    const ok = r.got === r.c.expect && r.coherent && r.traceable && r.verbatim && r.hasMatch !== false && r.withinLimit !== false && r.tight !== false;
-    console.log(`${ok ? "ok  " : "MISS"}  [${r.c.bank}${r.c.lead ? "+lead" : ""}] ${r.c.q}  ->  ${r.got ?? "(no draft)"}${ok ? "" : `  (expected ${r.c.expect ?? "no draft"}${r.c.expect && r.candidates.includes(r.c.expect) ? ", listed as an alternative" : ""}${r.coherent ? "" : ", incoherent"}${r.hasMatch === false ? ", draft has no matched word" : ""}${r.withinLimit === false ? ", over the word limit" : ""}${r.tight === false ? ", longer than needed at a tight limit" : ""}${r.result === false ? " (result left out)" : ""}${r.verbatim ? "" : ", not verbatim"})`}`);
+    const ok = r.got === r.c.expect && r.coherent && r.traceable && r.verbatim && r.hasMatch !== false && r.withinLimit !== false && r.tight !== false && r.fills !== false;
+    console.log(`${ok ? "ok  " : "MISS"}  [${r.c.bank}${r.c.lead ? "+lead" : ""}] ${r.c.q}  ->  ${r.got ?? "(no draft)"}${ok ? "" : `  (expected ${r.c.expect ?? "no draft"}${r.c.expect && r.candidates.includes(r.c.expect) ? ", listed as an alternative" : ""}${r.coherent ? "" : ", incoherent"}${r.hasMatch === false ? ", draft has no matched word" : ""}${r.withinLimit === false ? ", over the word limit" : ""}${r.tight === false ? ", longer than needed at a tight limit" : ""}${r.result === false ? " (result left out)" : ""}${r.fills === false ? ", stops short of the limit" : ""}${r.verbatim ? "" : ", not verbatim"})`}`);
   }
   console.log("");
   let failed = false;

@@ -275,6 +275,19 @@ I wrote a diff harness that compared every nightly export with the previous one,
   });
 });
 
+describe("round-12 review fixes", () => {
+  it("drafts as many sentences as fit, even when the extra ones have no match", () => {
+    const bank = "## Pop-up shop\n\nI ran a weekend pop-up staffed by 12 volunteers. I wrote the rota and a one-page guide. Every shift was covered and we sold out by Sunday.\n";
+    const a = draftAnswer(bank, "Have you managed volunteers?", { maxWords: 40, bannedWords: [] });
+    expect(a?.text).toBe("I ran a weekend pop-up staffed by 12 volunteers. I wrote the rota and a one-page guide. Every shift was covered and we sold out by Sunday.");
+  });
+
+  it("does not link 'managed' to 'manager' through the leadership words", () => {
+    const stories = parseStoryBank("## Clinic\n\nMy manager asked me to cut the waiting list. It fell by half.\n");
+    expect(selectStories(stories, "Have you managed volunteers?")).toBeNull();
+  });
+});
+
 describe("round-11 review fixes", () => {
   const bank = `## Reporting overhaul
 

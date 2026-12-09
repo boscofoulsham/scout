@@ -1,5 +1,5 @@
 {
-  "_note": "Gates for scout answer on the held-out test split (test.json), written before the first run and not changed after it. dev.json is the only set looked at while tuning. verbatim was added in round 4 before its first run; the other gates are unchanged. candidates_include was added in round 5 before its first run. draft_has_match was added in round 7 before its first run. within_limit was added in round 8 before its first run. tight_limit and result_included were added in round 9 before their first run.",
+  "_note": "Gates for scout answer on the held-out test split (test.json), written before the first run and not changed after it. dev.json is the only set looked at while tuning. verbatim was added in round 4 before its first run; the other gates are unchanged. candidates_include was added in round 5 before its first run. draft_has_match was added in round 7 before its first run. within_limit was added in round 8 before its first run. tight_limit and result_included were added in round 9 before their first run. fills_limit was added in round 13 before its first run.",
   "story_accuracy": {
     "min": 0.85,
     "about": "answerable questions whose first story is the one a person would pick"
@@ -43,5 +43,9 @@
   "result_included": {
     "min": 1,
     "about": "drafts that include the story's last sentence (usually its result) whenever the whole story fits the 90-word limit (added in round 9 with a minimum of 0.9; raised to 1 in round 12 before that round's first run, because 0.9 let a regression through)"
+  },
+  "fills_limit": {
+    "min": 1,
+    "about": "at 90, 40, 30 and 20 words, drafts that fit the limit and could not take the story's next sentence without going over it, so a draft is as many sentences as fit (added in round 13, before its first run)"
   }
 }
