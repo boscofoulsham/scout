@@ -1,0 +1,97 @@
+{
+  "about": "Fictional news items fed to dedupe one at a time, in order. Items with the same group are one event; group null means a lead of its own.",
+  "investor": [
+    {
+      "group": "larchmont-quillby",
+      "item": {
+        "sourceId": "funding-feed", "sourceType": "funding-rss", "url": "https://funding-news.example/larchmont-quillby",
+        "title": "Larchmont Ventures leads £2m seed in Quillby Sleep",
+        "company": "Larchmont Ventures", "companyDomain": "larchmont.example", "location": "London, UK",
+        "description": "Larchmont Ventures has led a £2m seed round in Quillby Sleep, a Leeds app that helps shift workers sleep. Partner Sam Sample joins the board.",
+        "fetchedAt": "2026-12-08T07:00:00Z"
+      }
+    },
+    {
+      "group": "larchmont-quillby",
+      "item": {
+        "sourceId": "portfolio-blog", "sourceType": "rss", "url": "https://portfolio-posts.example/larchmont/quillby?utm_source=rss",
+        "title": "Why we backed Quillby: our £2 million seed lead",
+        "company": "Larchmont Ventures", "companyDomain": "larchmont.example", "location": "London, UK",
+        "description": "This week we led the £2 million seed round for Quillby, the Leeds team building a sleep app for shift workers. We back UK health founders early.",
+        "fetchedAt": "2026-12-08T07:00:00Z"
+      }
+    },
+    {
+      "group": null,
+      "item": {
+        "sourceId": "funding-feed", "sourceType": "funding-rss", "url": "https://funding-news.example/larchmont-ottermere",
+        "title": "Larchmont Ventures leads £900k pre-seed in Ottermere",
+        "company": "Larchmont Ventures", "companyDomain": "larchmont.example", "location": "London, UK",
+        "description": "Larchmont Ventures has led a £900k pre-seed round in Ottermere, a Bristol start-up building a sleep app for new parents.",
+        "fetchedAt": "2026-12-09T07:00:00Z"
+      }
+    },
+    {
+      "group": "larchmont-quillby",
+      "item": {
+        "sourceId": "deals-json", "sourceType": "json", "url": "https://deals.example/quillby-seed",
+        "title": "Larchmont leads Quillby seed round (2,000,000 GBP)",
+        "company": "Larchmont", "location": "London",
+        "description": "2,000,000 GBP seed round in Quillby Sleep, led by Larchmont Ventures. Quillby builds a sleep app for shift workers.",
+        "fetchedAt": "2026-12-09T07:00:00Z"
+      }
+    }
+  ],
+  "partner": [
+    {
+      "group": "fellwalk-brackenby",
+      "item": {
+        "sourceId": "partner-news", "sourceType": "rss", "url": "https://partner-news.example/fellwalk-brackenby",
+        "title": "Fellwalk Gyms partners with Brackenby Foods on member snacks",
+        "company": "Fellwalk Gyms", "companyDomain": "fellwalk.example", "location": "Leeds, UK",
+        "description": "Fellwalk Gyms, a Leeds gym group, has partnered with Brackenby Foods to stock high protein snacks at its 25 sites. The series A company has 300 staff.",
+        "fetchedAt": "2026-12-08T07:00:00Z"
+      }
+    },
+    {
+      "group": "fellwalk-brackenby",
+      "item": {
+        "sourceId": "launch-notes", "sourceType": "rss", "url": "https://launch-notes.example/fellwalk-snacks",
+        "title": "Fellwalk teams up with Brackenby for protein snacks",
+        "company": "Fellwalk Gyms", "companyDomain": "fellwalk.example", "location": "Leeds, UK",
+        "description": "Fellwalk teams up with Brackenby Foods to put protein snacks in all 25 of its gyms. Fellwalk is a series A company with 300 staff.",
+        "fetchedAt": "2026-12-08T07:00:00Z"
+      }
+    },
+    {
+      "group": null,
+      "item": {
+        "sourceId": "partner-news", "sourceType": "rss", "url": "https://partner-news.example/fellwalk-york",
+        "title": "Fellwalk Gyms opens York site",
+        "company": "Fellwalk Gyms", "companyDomain": "fellwalk.example", "location": "Leeds, UK",
+        "description": "Fellwalk Gyms, a Leeds gym group, has opened its 26th site in York. The series A company has 300 staff and stocks protein snacks at every site.",
+        "fetchedAt": "2026-12-09T07:00:00Z"
+      }
+    },
+    {
+      "group": "fellwalk-payroll",
+      "item": {
+        "sourceId": "partner-news", "sourceType": "rss", "url": "https://partner-news.example/fellwalk-payroll",
+        "title": "Fellwalk Gyms partners with a payroll provider on staff perks",
+        "company": "Fellwalk Gyms", "companyDomain": "fellwalk.example", "location": "Leeds, UK",
+        "description": "Fellwalk Gyms has partnered with a payroll provider so employers can pay for staff memberships through payslips.",
+        "fetchedAt": "2026-12-09T07:00:00Z"
+      }
+    },
+    {
+      "group": "fellwalk-payroll",
+      "item": {
+        "sourceId": "company-news", "sourceType": "json", "url": "https://fellwalk.example/news/payroll-partnership",
+        "title": "Fellwalk Gyms announces payroll partnership",
+        "company": "Fellwalk Gyms", "companyDomain": "fellwalk.example", "location": "Leeds, UK",
+        "description": "Fellwalk Gyms announces a partnership with a payroll provider: employers can now pay for staff memberships through payslips.",
+        "fetchedAt": "2026-12-09T07:00:00Z"
+      }
+    }
+  ]
+}

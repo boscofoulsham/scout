@@ -8,9 +8,14 @@ const TWO_LEVEL_SUFFIXES = new Set([
   "com.au", "net.au", "org.au", "co.nz", "co.jp", "co.za", "co.in", "com.br", "com.mx", "com.sg",
 ]);
 
-/** Trailing words that do not tell two companies apart. */
+/**
+ * Trailing words that do not tell two companies apart. The investor words are here because funds
+ * are written both ways ("Hollowfield" and "Hollowfield Ventures") while their domain carries only
+ * the name; sector words such as "health" are not, since they often are the name.
+ */
 const LEGAL_SUFFIXES = new Set([
   "ltd", "limited", "plc", "inc", "llc", "gmbh", "sas", "bv", "co", "group", "technologies", "labs",
+  "ventures", "capital", "partners", "vc",
 ]);
 
 function keyFromDomain(domain: string): string {
@@ -71,47 +76,74 @@ const PLACE_WORDS = new Set([
   "singapore", "sydney",
 ]);
 
+/**
+ * Drops the apostrophe of a possessive so "founder's", "founders'" and "founders" fold to one
+ * token ("founders") rather than "founder s" against "founders".
+ */
+export function foldPossessives(s: string): string {
+  return s.replace(/(\p{L})['\u2019](s\b)?/gu, (_m, letter: string, s2?: string) => `${letter}${s2 ?? ""}`);
+}
+
 /** Gender tags such as (m/f/d), (f/m/x), (h/f), (all genders), and a bare trailing m/w/d. */
 const GENDER_TAG = /\(\s*[mfwdhx*](?:\s*\/\s*[mfwdhx*]){1,3}\s*\)|\(\s*(?:all genders|gn)\s*\)|\s[mfwdhx](?:\/[mfwdhx]){2,3}\s*$/gi;
 const PAREN = /\(([^()]{1,60})\)/g;
-/** The last separator in a title and the segment after it: " - London", ", Remote", " | UK", " in Berlin". */
-const TRAILING_SEGMENT = /^(.*\S)(?:\s+[-–]\s+|\s*[|,:]\s*|\s+in\s+)([^|,:()]{1,60})$/i;
+/**
+ * The last separator in a title and the segment after it: " - London", ", Remote", " | UK",
+ * " in Berlin", " at Kestrel Health".
+ */
+const TRAILING_SEGMENT = /^(.*\S)(?:\s+[-–]\s+|\s*[|,:]\s*|\s+(?:in|at)\s+)([^|,:()]{1,60})$/i;
+/** The first segment of a title and its separator: "Kestrel Health: ", "Kestrel Health - ", "Kestrel Health | ". */
+const LEADING_SEGMENT = /^([^|,:()]{1,60}?)(?:\s+[-–]\s+|\s*[|:]\s*)(\S.*)$/;
 
 function isPlace(segment: string, extra: ReadonlySet<string>): boolean {
   const words = foldForMatch(segment).split(" ").filter(Boolean);
   return words.length > 0 && words.every((w) => PLACE_WORDS.has(w) || extra.has(w));
 }
 
+/** True when a title segment only names the company the lead is about. */
+function isCompanyName(segment: string, ownKey: string): boolean {
+  return ownKey !== "" && companyKey(segment) === ownKey;
+}
+
 /**
- * The role part of a title: gender tags, place-only parentheses and a trailing location segment
- * removed. Not folded, so it can still be shown or searched for in a page.
+ * The role part of a title: gender tags, place-only parentheses, trailing location segments and,
+ * when the company is given, the company's own name ("(Kestrel Health)", ", Kestrel Health",
+ * "Kestrel Health: ") removed. Not folded, so it can still be shown or searched for in a page.
  */
-export function titleCore(title: string, location?: string): string {
+export function titleCore(title: string, location?: string, company?: string): string {
   const extra = new Set(foldForMatch(location ?? "").split(" ").filter(Boolean));
-  // Titles are short; the cap keeps the backtracking in TRAILING_SEGMENT cheap on hostile input.
+  const ownKey = company ? companyKey(company) : "";
+  const noise = (segment: string): boolean => isPlace(segment, extra) || isCompanyName(segment, ownKey);
+  // Titles are short; the cap keeps the backtracking in the segment patterns cheap on hostile input.
   let t = title
     .slice(0, 300)
     .replace(GENDER_TAG, " ")
-    .replace(PAREN, (m, inner: string) => (isPlace(inner, extra) ? " " : m))
+    .replace(PAREN, (m, inner: string) => (noise(inner) ? " " : m))
     .replace(/\s+/g, " ")
     .trim();
   for (let i = 0; i < 3; i++) {
     const m = TRAILING_SEGMENT.exec(t);
-    if (!m?.[1] || !m[2] || !isPlace(m[2], extra)) break;
+    if (!m?.[1] || !m[2] || !noise(m[2])) break;
     t = m[1];
   }
+  const lead = LEADING_SEGMENT.exec(t);
+  if (lead?.[1] && lead[2] && isCompanyName(lead[1], ownKey)) t = lead[2];
   return t.replace(/\s+/g, " ").trim();
 }
 
-/** Abbreviations folded to one spelling. Seniority words are folded, never dropped. */
-const SYNONYMS: Record<string, string> = {
-  sr: "senior",
-  snr: "senior",
-  jr: "junior",
-  jnr: "junior",
-  mgr: "manager",
-  ops: "operations",
-};
+/** Abbreviations folded to one spelling, possibly several words. Seniority words are folded, never dropped. */
+const SYNONYMS = new Map<string, string>([
+  ["sr", "senior"],
+  ["snr", "senior"],
+  ["jr", "junior"],
+  ["jnr", "junior"],
+  ["mgr", "manager"],
+  ["ops", "operations"],
+  ["revops", "revenue operations"],
+  ["bizops", "business operations"],
+  ["salesops", "sales operations"],
+  ["peopleops", "people operations"],
+]);
 const NOISE_WORDS = new Set(["the", "a", "an", "role", "position", "vacancy", "opening", "job", "hiring"]);
 
 /** Tokens that make two otherwise similar titles different roles. */
@@ -120,17 +152,20 @@ const SENIORITY_WORDS = new Set([
   "principal", "lead", "head", "director", "vp", "chief", "i", "ii", "iii", "iv",
 ]);
 
-/** Normalised title tokens: core title, folded, abbreviations expanded, filler words dropped. */
-export function titleTokens(title: string, location?: string): string[] {
-  return foldForMatch(titleCore(title, location).replace(/&/g, " and "))
+/**
+ * Normalised title tokens: core title, possessives folded, abbreviations expanded, filler words
+ * dropped. Pass the company to drop its name from the title.
+ */
+export function titleTokens(title: string, location?: string, company?: string): string[] {
+  return foldForMatch(foldPossessives(titleCore(title, location, company)).replace(/&/g, " and "))
     .split(" ")
     .filter(Boolean)
-    .map((w) => SYNONYMS[w] ?? w)
+    .flatMap((w) => (SYNONYMS.get(w) ?? w).split(" "))
     .filter((w) => !NOISE_WORDS.has(w));
 }
 
-export function titleKey(title: string, location?: string): string {
-  return titleTokens(title, location).join(" ");
+export function titleKey(title: string, location?: string, company?: string): string {
+  return titleTokens(title, location, company).join(" ");
 }
 
 /** The seniority words in a token list, sorted, as one string, so "senior" and "junior" never match. */
