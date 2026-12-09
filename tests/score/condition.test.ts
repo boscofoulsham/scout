@@ -159,9 +159,15 @@ describe("missing values", () => {
     expect(run({ field: "location", any: ["london"] }, makeLead({ location: "  " })).reason).toBe("location is missing");
   });
 
-  it("treats extra fields as missing because a lead does not carry them", () => {
+  it("treats an absent extra field as missing", () => {
     expect(run({ field: "extra.department", any: ["data"] })).toEqual({ matched: false, reason: "extra.department is missing" });
     expect(run({ field: "extra.department", any: ["data"], missing: "pass" }).matched).toBe(true);
+  });
+
+  it("reads extra fields carried from the source", () => {
+    const lead = makeLead({ extra: { department: "Data and Insight", remote: true } });
+    expect(run({ field: "extra.department", any: ["data"] }, lead).matched).toBe(true);
+    expect(run({ field: "extra.remote", eq: true }, lead).matched).toBe(true);
   });
 
   it("uses the stored extraction when the lead has one", () => {

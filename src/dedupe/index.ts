@@ -59,6 +59,7 @@ export function normalise(raw: RawItem, pipeline: string, kind: LeadKind): Lead 
     sources: [source],
     stage: "found",
     stageHistory: [{ stage: "found", at: raw.fetchedAt }],
+    ...(raw.extra && Object.keys(raw.extra).length ? { extra: { ...raw.extra } } : {}),
     drafts: [],
   };
 }

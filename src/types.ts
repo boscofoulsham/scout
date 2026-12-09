@@ -175,6 +175,8 @@ export interface Lead {
   drafts: Draft[];
   /** Set for "warm, no role yet" company leads created from signals. */
   signal?: Signal;
+  /** Source-specific fields from the first source (department, compensation text, round), readable as extra.<key> in criteria. */
+  extra?: Record<string, string | number | boolean | null>;
 }
 
 /** A public signal that a company is worth watching (funding round, new office, launch). */

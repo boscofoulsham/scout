@@ -53,9 +53,11 @@ function fieldValue(field: string, lead: Lead): Value | null {
       return lead.kind;
     case "url":
       return lead.url;
-    default:
-      // extra.<key>: source-specific fields are not carried on a Lead, so they are always missing.
-      return null;
+    default: {
+      // extra.<key>: source-specific fields carried over from the first source; missing when absent.
+      const v = lead.extra?.[field.slice("extra.".length)];
+      return v === undefined ? null : v;
+    }
   }
 }
 
