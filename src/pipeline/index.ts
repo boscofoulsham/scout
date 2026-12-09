@@ -1,4 +1,5 @@
 // Pipeline stages and follow-ups. Pure functions over leads; nothing here touches the disk.
+import { shortId } from "../util/id.ts";
 import type { Pipeline } from "../config/schema.ts";
 import { fuzzyKeyForLead } from "../memory/markdown.ts";
 import type { Lead, SeenEntry, Stage } from "../types.ts";
@@ -78,6 +79,8 @@ export function findLead(leads: Lead[], idOrPrefix: string): Lead {
   if (query === "") throw new Error("Give a lead id, an id prefix of at least 6 characters, or part of the title and company.");
   const exact = leads.find((l) => l.id === query);
   if (exact) return exact;
+  const byShort = leads.filter((l) => shortId(l.id) === query.toLowerCase());
+  if (byShort.length > 0) return only(byShort, query);
   if (query.length >= MIN_PREFIX) {
     const byPrefix = leads.filter((l) => l.id.startsWith(query));
     if (byPrefix.length > 0) return only(byPrefix, query);

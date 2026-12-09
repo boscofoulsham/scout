@@ -1,6 +1,7 @@
 // Digest markdown. Everything fetched from the web (titles, companies, summaries, URLs) is untrusted:
 // it is flattened to one line, stripped of dashes used as punctuation, and escaped so it cannot become
 // a link, heading, HTML or comment. Links are only made for http(s) URLs.
+import { shortId } from "../util/id.ts";
 import type { Digest, FollowUp, ReviewItem, WatchCompany } from "../types.ts";
 import { clip } from "../util/text.ts";
 
@@ -48,10 +49,6 @@ function quote(text: string): string[] {
     .map((l) => (l ? `> ${escapeDraftLine(l)}` : ">"));
 }
 
-/** Short id used in commands. */
-function shortId(id: string): string {
-  return id.slice(0, 8).replace(/[`\s]/g, "");
-}
 
 function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;

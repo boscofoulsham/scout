@@ -1,3 +1,4 @@
+import { shortId } from "../../src/util/id.ts";
 import { describe, expect, it } from "vitest";
 import { buildDigest, renderDigestMarkdown } from "../../src/digest/index.ts";
 import type { Digest, Lead } from "../../src/types.ts";
@@ -118,7 +119,8 @@ describe("renderDigestMarkdown", () => {
     expect(md).toContain("Kestrel Health · 90/100 · [link](https://jobs.kestrelhealth.example/roles/4411)");
     expect(md).toContain("fit: ashby:kestrel-demo:1");
     expect(md).toContain("> Hi team,\n>\n> I would like the role.");
-    expect(md).toContain("`scout approve ashby:ke` · `scout reject ashby:ke`");
+    const sid = shortId("ashby:kestrel-demo:1");
+    expect(md).toContain(`\`scout approve ${sid}\` · \`scout reject ${sid}\``);
     expect(md).toContain('`scout watchlist approve "Larkspur Labs"`');
   });
 

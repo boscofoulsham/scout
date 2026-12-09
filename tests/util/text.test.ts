@@ -42,3 +42,13 @@ describe("helpers", () => {
     expect(clip("short", 12)).toBe("short");
   });
 });
+
+describe("shortId", () => {
+  it("is a stable 7-character hex handle that differs for ids sharing a prefix", async () => {
+    const { shortId } = await import("../../src/util/id.ts");
+    const a = shortId("ashby:kestrel-health-demo:1");
+    expect(a).toMatch(/^[0-9a-f]{7}$/);
+    expect(shortId("ashby:kestrel-health-demo:1")).toBe(a);
+    expect(shortId("ashby:kestrel-health-demo:2")).not.toBe(a);
+  });
+});
