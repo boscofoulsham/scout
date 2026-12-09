@@ -54,7 +54,7 @@ export function htmlToText(html: string, maxChars = 50_000): string {
 /** Collapses runs of spaces, trims lines, keeps at most one blank line, replaces em dashes. */
 export function tidy(s: string): string {
   return s
-    .replace(/—/g, "-")
+    .replace(/\u2014/g, "-")
     .replace(/\r\n?/g, "\n")
     .replace(/[ \t\f\v\u00a0]+/g, " ")
     .split("\n")

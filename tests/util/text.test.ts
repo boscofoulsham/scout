@@ -22,7 +22,7 @@ describe("htmlToText", () => {
     expect(htmlToText('<p class="x">a<br/>b</p>')).toBe("a\nb");
   });
   it("replaces em dashes and caps output length", () => {
-    expect(htmlToText("<p>a — b</p>")).toBe("a - b");
+    expect(htmlToText("<p>a \u2014 b</p>")).toBe("a - b");
     expect(htmlToText("<p>" + "x".repeat(100) + "</p>", 10)).toHaveLength(10);
   });
 });
