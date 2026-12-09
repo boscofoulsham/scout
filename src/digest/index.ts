@@ -12,6 +12,11 @@ function latestDraftText(lead: Lead): string | undefined {
   return best?.text;
 }
 
+function signalReason(signal: NonNullable<Lead["signal"]>): string {
+  const day = /^\d{4}-\d{2}-\d{2}/.exec(signal.at)?.[0];
+  return day ? `${signal.headline} (${day})` : signal.headline;
+}
+
 function toItem(lead: Lead): ReviewItem {
   const item: ReviewItem = {
     leadId: lead.id,
@@ -21,7 +26,8 @@ function toItem(lead: Lead): ReviewItem {
     // An unscored warm lead is "worth a look", the definition of a stretch.
     classification: lead.score?.classification ?? "stretch",
     score: lead.score?.value ?? 0,
-    summary: lead.score?.summary || lead.signal?.headline || "",
+    // A company with no role yet is not scored against the role criteria: its reason is the signal itself.
+    summary: lead.signal ? signalReason(lead.signal) : (lead.score?.summary ?? ""),
   };
   const draft = latestDraftText(lead);
   if (draft) item.draft = draft;
@@ -49,6 +55,7 @@ export function buildDigest(input: {
 }): Digest {
   const { pipeline } = input;
   const cap = pipeline.digest.max_items;
+  const styleNotes = pipeline.drafts.enabled ? pipeline.drafts.style_notes.filter((n) => n.trim()) : [];
   const sorted = [...input.newLeads].sort(rank);
   // A lead with a signal is a company to approach, whatever its score says about roles.
   const warm = sorted.filter((l) => l.signal);
@@ -84,5 +91,6 @@ export function buildDigest(input: {
     pendingWatchlist: input.pendingWatchlist.slice(0, cap),
     counts,
     warnings: input.warnings ?? [],
+    ...(styleNotes.length ? { styleNotes } : {}),
   };
 }

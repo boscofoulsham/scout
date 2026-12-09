@@ -102,9 +102,11 @@ const EMPTY_DAY_COUNTS: [key: string, label: string][] = [
   ["closed", "closed"],
 ];
 
-function reviewItem(i: ReviewItem, withCommands: boolean): string[] {
+/** A warm company has no role to score, so it shows no "N/100"; its summary is the signal headline. */
+function reviewItem(i: ReviewItem, withCommands: boolean, scored = true): string[] {
   const url = safeUrl(i.url);
-  const head = `**${escapeInline(i.title)}**, ${escapeInline(i.company)} · ${Math.round(i.score)}/100${url ? ` · [link](${url})` : ""}`;
+  const score = scored ? ` · ${Math.round(i.score)}/100` : "";
+  const head = `**${escapeInline(i.title)}**, ${escapeInline(i.company)}${score}${url ? ` · [link](${url})` : ""}`;
   const lines = [head];
   if (i.summary) lines.push("", escapeInline(i.summary, 300));
   if (i.draft) lines.push("", ...quote(i.draft));
@@ -137,6 +139,12 @@ function watchCompany(w: WatchCompany): string[] {
   ];
 }
 
+/** The pipeline's own style rules, once, where the person is about to edit drafts. */
+function beforeYouSend(notes: string[] | undefined): string[] {
+  const shown = (notes ?? []).map((n) => escapeInline(n, 200).replace(/[.!?]+$/, "")).filter(Boolean);
+  return shown.length ? [`Before you send: ${shown.join(". ")}.`, ""] : [];
+}
+
 function more(shown: number, total: number | undefined): string[] {
   return total !== undefined && total > shown ? [`${total - shown} more not shown (raise digest.max_items to see them).`, ""] : [];
 }
@@ -158,10 +166,30 @@ export function renderDigestMarkdown(digest: Digest): string {
 
   lines.push(problems ? `${items}, ${problemText}` : items, "");
   lines.push(...sourceProblems(digest.warnings));
-  lines.push(...section("New fits", digest.newFits.map((i) => reviewItem(i, true))), ...more(digest.newFits.length, c.newFits));
-  lines.push(...section("Stretches", digest.newStretches.map((i) => reviewItem(i, true))), ...more(digest.newStretches.length, c.newStretches));
-  lines.push(...section("Warm, no role yet", digest.warmNoRole.map((i) => reviewItem(i, true))), ...more(digest.warmNoRole.length, c.warmNoRole));
-  lines.push(...section("Follow-ups due", digest.followUps.map(followUp)), ...more(digest.followUps.length, c.followUps));
+  const hasDraft = (xs: ReviewItem[]) => xs.some((i) => i.draft);
+  // The note goes above the first section that carries a draft, in the order the sections appear.
+  let noteShown = false;
+  const withNote = (draftSection: boolean, block: string[]): string[] => {
+    if (!draftSection || noteShown || block.length === 0) return block;
+    noteShown = true;
+    return [...beforeYouSend(digest.styleNotes), ...block];
+  };
+  lines.push(
+    ...withNote(hasDraft(digest.newFits), section("New fits", digest.newFits.map((i) => reviewItem(i, true)))),
+    ...more(digest.newFits.length, c.newFits),
+  );
+  lines.push(
+    ...withNote(hasDraft(digest.newStretches), section("Stretches", digest.newStretches.map((i) => reviewItem(i, true)))),
+    ...more(digest.newStretches.length, c.newStretches),
+  );
+  lines.push(
+    ...withNote(hasDraft(digest.warmNoRole), section("Warm, no role yet", digest.warmNoRole.map((i) => reviewItem(i, true, false)))),
+    ...more(digest.warmNoRole.length, c.warmNoRole),
+  );
+  lines.push(
+    ...withNote(digest.followUps.some((f) => f.draft), section("Follow-ups due", digest.followUps.map(followUp))),
+    ...more(digest.followUps.length, c.followUps),
+  );
   lines.push(...section("Near misses (logged, not for action)", digest.nearMisses.map((i) => reviewItem(i, false).filter((l) => !l.startsWith(">")))));
   lines.push(
     ...section(

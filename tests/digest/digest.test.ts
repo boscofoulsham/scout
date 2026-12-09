@@ -58,7 +58,7 @@ describe("buildDigest", () => {
 
   it("falls back to the signal headline for an unscored warm lead", () => {
     const d = buildDigest({ ...base, pipeline: makePipeline(), newLeads: [makeWarmLead()], closedLeads: [] });
-    expect(d.warmNoRole[0]).toMatchObject({ summary: "Larkspur Labs raises 4m seed round", score: 0 });
+    expect(d.warmNoRole[0]).toMatchObject({ summary: "Larkspur Labs raises 4m seed round (2026-12-05)", score: 0 });
   });
 
   it("takes the latest non-follow-up draft", () => {
@@ -261,5 +261,68 @@ describe("renderDigestMarkdown", () => {
     expect(safeUrl("https://jobs.example/1> <!channel> |label")).not.toMatch(/[|<>\s]/);
     expect(safeUrl("javascript:alert(1)")).toBeUndefined();
     expect(safeUrl("not a url")).toBeUndefined();
+  });
+});
+
+describe("warm items", () => {
+  const draft = { kind: "outreach" as const, text: "Hi Larkspur,\n\nCongrats on the seed.", wordCount: 5, checks: [], createdAt: "2026-12-09T00:00:00Z" };
+  const warmDigest = (extra: Partial<Parameters<typeof buildDigest>[0]> = {}) =>
+    buildDigest({ ...base, pipeline: makePipeline(), newLeads: [makeWarmLead({ drafts: [draft], score: makeScore({ value: 0, classification: "reject", summary: "reject: fails must uk-based" }) })], closedLeads: [], ...extra });
+
+  it("shows the signal headline and date, no N/100 and no role-criteria summary, and keeps draft and commands", () => {
+    const md = renderDigestMarkdown(warmDigest());
+    const section = md.split("## Warm, no role yet")[1] ?? "";
+    expect(section).toContain("**Larkspur Labs**, Larkspur Labs · [link](https://news.example/larkspur)");
+    expect(section).toContain("Larkspur Labs raises 4m seed round (2026-12-05)");
+    expect(section).not.toMatch(/\/100/);
+    expect(section).not.toContain("reject: fails must");
+    expect(section).toContain("> Hi Larkspur,");
+    const sid = shortId("signal:larkspur-labs");
+    expect(section).toContain(`\`scout approve ${sid}\` · \`scout reject ${sid}\``);
+  });
+
+  it("still scores ordinary role items", () => {
+    expect(renderDigestMarkdown(full2())).toContain("· 90/100 ·");
+  });
+});
+
+function full2(): Digest {
+  return buildDigest({ ...base, pipeline: makePipeline(), newLeads: [lead("a", 90, "fit")], closedLeads: [] });
+}
+
+describe("style notes", () => {
+  const withDraft = (id: string, value: number, c: "fit" | "stretch") =>
+    lead(id, value, c, { drafts: [{ kind: "application-note", text: "Hello.", wordCount: 1, checks: [], createdAt: "2026-12-09T00:00:00Z" }] });
+  const notes = ["Name one thing about the company.", "Keep it under 80 words."];
+  const pipeline = () => makePipeline({ drafts: { style_notes: notes } });
+
+  it("passes the pipeline's notes through the digest", () => {
+    const d = buildDigest({ ...base, pipeline: pipeline(), newLeads: [], closedLeads: [] });
+    expect(d.styleNotes).toEqual(notes);
+  });
+
+  it("leaves styleNotes off when there are none", () => {
+    expect(buildDigest({ ...base, pipeline: makePipeline(), newLeads: [], closedLeads: [] }).styleNotes).toBeUndefined();
+  });
+
+  it("renders one 'Before you send' line above the first draft section only", () => {
+    const d = buildDigest({ ...base, pipeline: pipeline(), newLeads: [withDraft("a", 90, "fit"), withDraft("b", 50, "stretch")], closedLeads: [] });
+    const md = renderDigestMarkdown(d);
+    expect(md.match(/Before you send/g)).toHaveLength(1);
+    expect(md).toContain("Before you send: Name one thing about the company. Keep it under 80 words.\n\n## New fits");
+  });
+
+  it("skips sections without drafts and escapes the notes", () => {
+    const p = makePipeline({ drafts: { style_notes: ["Avoid [links](http://x.example) and <b>html</b>"] } });
+    const d = buildDigest({ ...base, pipeline: p, newLeads: [lead("a", 90, "fit"), withDraft("b", 50, "stretch")], closedLeads: [] });
+    const md = renderDigestMarkdown(d);
+    expect(md.indexOf("## New fits")).toBeLessThan(md.indexOf("Before you send"));
+    expect(md.indexOf("Before you send")).toBeLessThan(md.indexOf("## Stretches"));
+    expect(md).toContain("Before you send: Avoid \\[links\\](http://x.example) and \\<b\\>html\\</b\\>.");
+  });
+
+  it("prints nothing when no section has a draft", () => {
+    const d = buildDigest({ ...base, pipeline: pipeline(), newLeads: [lead("a", 90, "fit")], closedLeads: [] });
+    expect(renderDigestMarkdown(d)).not.toContain("Before you send");
   });
 });
