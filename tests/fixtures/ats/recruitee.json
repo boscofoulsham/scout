@@ -1,0 +1,39 @@
+{
+  "offers": [
+    {
+      "id": 1048213,
+      "slug": "growth-marketing-manager",
+      "title": "Growth Marketing Manager",
+      "department": "Marketing",
+      "employment_type_code": "fulltime",
+      "remote": false,
+      "description": "<p>Own acquisition for <strong>Willowbrook Care</strong> from day one.</p><ul><li>Run paid and lifecycle channels</li></ul>",
+      "requirements": "<p>Three years in B2C growth &amp; analytics.</p>",
+      "careers_url": "https://willowbrookcare-demo.recruitee.com/o/growth-marketing-manager",
+      "published_at": "2026-11-27 10:15:00 UTC",
+      "locations": [
+        { "name": "Leeds, United Kingdom", "city": "Leeds", "country": "United Kingdom", "country_code": "GB" },
+        { "name": "Remote, United Kingdom", "city": "", "country": "United Kingdom", "country_code": "GB" }
+      ],
+      "salary": { "min": "52000.0", "max": "64000.0", "period": "year", "currency": "GBP" }
+    },
+    {
+      "id": 1048302,
+      "slug": "care-coordinator",
+      "title": "Care Coordinator",
+      "department": "Operations",
+      "employment_type_code": "parttime",
+      "remote": true,
+      "description": "<p>Match carers with families.</p>",
+      "careers_url": "https://willowbrookcare-demo.recruitee.com/o/care-coordinator",
+      "published_at": "2026-12-04 08:00:00 UTC",
+      "locations": [{ "city": "York", "country": "United Kingdom" }],
+      "salary": null
+    },
+    {
+      "id": 1048999,
+      "title": "Missing link",
+      "description": "<p>No careers_url.</p>"
+    }
+  ]
+}

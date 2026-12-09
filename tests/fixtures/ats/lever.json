@@ -1,0 +1,46 @@
+[
+  {
+    "id": "a41b9c0e-5d27-4e68-8f13-0c7a2b9d1e44",
+    "text": "Backend Engineer, Payments",
+    "categories": {
+      "commitment": "Full-time",
+      "department": "Engineering",
+      "location": "Manchester",
+      "team": "Payments",
+      "allLocations": ["Manchester", "Remote - UK"]
+    },
+    "country": "GB",
+    "workplaceType": "hybrid",
+    "opening": "<div>Join Larkspur Pay.</div>",
+    "openingPlain": "Join Larkspur Pay.",
+    "description": "<div>Join Larkspur Pay and help clinics get paid faster.</div>",
+    "descriptionPlain": "Join Larkspur Pay and help clinics get paid faster.",
+    "lists": [
+      { "text": "What you will do", "content": "<li>Build ledger services in Go</li><li>Review designs with the team</li>" },
+      { "text": "What we are looking for", "content": "<li>Five years of backend experience</li>" }
+    ],
+    "additional": "<div>We welcome applicants from all backgrounds.</div>",
+    "additionalPlain": "We welcome applicants from all backgrounds.",
+    "hostedUrl": "https://jobs.lever.co/larkspurpay-demo/a41b9c0e-5d27-4e68-8f13-0c7a2b9d1e44",
+    "applyUrl": "https://jobs.lever.co/larkspurpay-demo/a41b9c0e-5d27-4e68-8f13-0c7a2b9d1e44/apply",
+    "createdAt": 1794994200000,
+    "salaryRange": { "currency": "GBP", "interval": "per-year-salary", "min": 70000, "max": 90000 },
+    "salaryDescriptionPlain": "£70,000 to £90,000 a year"
+  },
+  {
+    "id": "f7d2a6b1-0e39-4a85-b1c4-93e5d8a7c622",
+    "text": "Customer Success Manager",
+    "categories": { "commitment": "Full-time", "department": "Customer", "location": "London" },
+    "workplaceType": "onsite",
+    "description": "<div>Look after our <b>largest</b> accounts.</div>",
+    "lists": [],
+    "hostedUrl": "https://jobs.lever.co/larkspurpay-demo/f7d2a6b1-0e39-4a85-b1c4-93e5d8a7c622",
+    "createdAt": 1796112000000,
+    "salaryDescriptionPlain": "Competitive salary"
+  },
+  {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "categories": { "location": "London" },
+    "hostedUrl": "https://jobs.lever.co/larkspurpay-demo/00000000-0000-4000-8000-000000000002"
+  }
+]

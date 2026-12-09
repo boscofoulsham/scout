@@ -1,0 +1,43 @@
+{
+  "name": "Fernhill Robotics",
+  "description": "Warehouse robots for small retailers.",
+  "jobs": [
+    {
+      "title": "Robotics Software Engineer",
+      "shortcode": "3F9A1C2B7D",
+      "code": "REQ-88",
+      "employment_type": "Full-time",
+      "telecommuting": false,
+      "department": "Engineering",
+      "url": "https://apply.workable.com/j/3F9A1C2B7D",
+      "shortlink": "https://apply.workable.com/j/3F9A1C2B7D",
+      "application_url": "https://apply.workable.com/j/3F9A1C2B7D/apply",
+      "published_on": "2026-11-20",
+      "created_at": "2026-11-12",
+      "country": "United Kingdom",
+      "city": "Bristol",
+      "state": "England",
+      "workplace_type": "hybrid",
+      "description": "<p>Write real-time control code in C++.</p><p>We offer:</p><ul><li>25 days holiday</li><li>Share options</li></ul>"
+    },
+    {
+      "title": "Remote Support Technician",
+      "shortcode": "8B2E5D4F10",
+      "employment_type": "Part-time",
+      "telecommuting": true,
+      "department": "Support",
+      "url": "https://apply.workable.com/j/8B2E5D4F10",
+      "published_on": "2026-12-03",
+      "country": "United Kingdom",
+      "city": "",
+      "state": "",
+      "workplace_type": "remote",
+      "description": "<p>Help customers keep robots running.</p>"
+    },
+    {
+      "title": "No link",
+      "shortcode": "0000000000",
+      "description": "<p>Missing url.</p>"
+    }
+  ]
+}
