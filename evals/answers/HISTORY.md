@@ -1,6 +1,6 @@
 # scout answer eval: history
 
-How `scout answer` and its eval changed over thirteen rounds of independent review, with every number and every change made after a held-out run. The current state is in [README.md](README.md).
+How `scout answer` and its eval changed over fifteen rounds of independent review, with every number and every change made after a held-out run. The current state is in [README.md](README.md).
 
 ## Results by round
 
@@ -31,6 +31,12 @@ How `scout answer` and its eval changed over thirteen rounds of independent revi
 | 12 | test, 164 cases | 0.913 | 0.948 | 1 | 1 | 1 |
 | 13 | dev, 84 cases | 0.976 | 0.923 | 1 | 1 | 1 |
 | 13 | test, 164 cases | 0.913 | 0.948 | 1 | 1 | 1 |
+| 14 | dev, 84 cases | 0.976 | 0.923 | 1 | 1 | 1 |
+| 14 | test, 164 cases | 0.913 | 0.948 | 1 | 1 | 1 |
+| 14 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
+| 15 | dev, 86 cases | 0.976 | 0.927 | 1 | 1 | 1 |
+| 15 | test, 170 cases | 0.916 | 0.95 | 1 | 1 | 1 |
+| 15 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
 
 `candidates_include` (the right story suggested or listed) was 0.95 on test in round 5, exactly at its gate, 0.957 in round 6, 0.959 in round 7 and 0.963 in round 8 (1 on dev each time). `verbatim` scored 1 on every test run since round 4, `draft_has_match` 1 on test in rounds 7 and 8, and `within_limit` 1 on test in rounds 8 and 9 (on dev, its first run caught one over-limit draft before the round-8 fix). In round 9, `candidates_include` was 0.978, `tight_limit` 1 (its first dev run caught one draft longer than needed, which the round-9 fix removed) and `result_included` 1.
 
@@ -93,7 +99,7 @@ What changed between rounds:
 - **Round 11**, after a review found "I took that to our operations lead" opening a draft (no list of verbs before "that" is complete):
   - Any "that" now stops a sentence opening a run mid-story, like "it" and "this". A sentence with "that" is still drafted, only never first. Putting the round-10 rule back makes the eval fail on the held-out split (coherence 0.98).
   - "er" and "ers" are no longer word endings, so "manager" does not meet "managed" as another form of the same word. (It still met it through the leadership words until round 13.) The cost: "trained other teachers" no longer meets "teach" (the right story is listed as an alternative).
-  - The eval's coherence rule is stricter than the drafter's, and the tight-limit check uses its own word matching.
+  - The eval's coherence rule became stricter than the drafter's for "this" and "that", and the tight-limit check got its own word matching. (It did not yet cover every opener the drafter knows; that came in round 15.)
   - Logistics questions ("When can you start?") get a message that says they read as a practical question; the help lists exit code 2.
 - **Round 12**, after a review found five-sentence stories losing their result and a path that drafted more than the documented four sentences:
   - A draft is now as many consecutive sentences as fit the word limit (any number), always with a match, with a pull toward ending on the story's last sentence. Every coherent run is a candidate; when none fits, the shortest wins. Putting back a four-sentence cap, or removing the pull toward the result, makes `result_included` fail on the held-out split (0.981 and 0.896).
@@ -111,11 +117,16 @@ What changed between rounds:
   - "saved" meets "saving" (verb endings on a three-letter stem).
   - One measurement change after a first run, disclosed: the first round-14 test run failed `result_when_fits` (0.98) on two cases where the eval's own matching was looser than the drafter's ("auditors" for "audit", and "around"). That check now uses exact words.
   - Leftover multi-story structure was removed from the code (one pick, one story title).
+- **Round 15**, after a review found a draft opening on "Since then...", "showed" linking questions to "trade show" and "stand-up", and nine drafter rules that could be deleted without any test noticing:
+  - More openers point back: "since then", "from then on", "by then", "in the end", "by the end", "eventually", "yet", "the outcome(s)", "the effect(s)". The eval's rule now covers every opener and pronoun the drafter's does, plus "this" and "that" anywhere.
+  - "IT" in capitals is the department, not the pronoun, in both rules.
+  - The event words are whole words ("trade", not "trade show"), "stand" is gone, and "show", "showed" and "demonstrated" are framing verbs.
+  - "led" joined the leadership words.
+  - Unit tests now cover every opener, every pronoun, each emphasis form and the "IT" exception. Deleting any one of ten such rules fails at least one unit test, and four of them also fail an eval gate.
+  - The eval's header counts every case once, using the same "no fitting story" count as `abstain_accuracy`.
+  - 6 held-out test cases (a bank with *em*, _em_, __bold__, "Since then", "In the end" and an IT acronym) were written before the round's changes.
 
-| 14 | dev, 84 cases | 0.976 | 0.923 | 1 | 1 | 1 |
-| 14 | test, 164 cases | 0.913 | 0.948 | 1 | 1 | 1 |
-| 14 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
 
 ## Independent reviewers' own questions
 
-Independent reviewers' own questions scored lower than the eval: about 70 to 75% right before round 3, about 60% (16 of 27) before round 4, 69% (25 of 36) before round 5, 81% right first time (21 of 26; 92% suggested or listed, 17 of 18 trick questions refused) before round 6, 89% right first time (25 of 28; 93% suggested or listed) but only 21 of 27 trick questions refused before round 7, 76% right first time (19 of 25; 84% suggested or listed, 12 of 15 trick questions refused) before round 8, 93% (28 of 30; 11 of 14 trick questions refused) before round 9, 77% right first time (20 of 26; 85% suggested or listed, 12 of 14 trick questions refused) before round 10, 88% (22 of 25; every right story suggested or listed, 13 of 14 trick questions refused) before round 11, 89% of all outcomes right (33 of 37 answerable right first time, 17 of 19 trick questions refused) before round 12, and 86% right first time (25 of 29; 90% suggested or listed, 16 of 18 with no fitting story refused) before round 13, on banks written in other styles. Their failures became dev cases.
+Independent reviewers' own questions scored lower than the eval: about 70 to 75% right before round 3, about 60% (16 of 27) before round 4, 69% (25 of 36) before round 5, 81% right first time (21 of 26; 92% suggested or listed, 17 of 18 trick questions refused) before round 6, 89% right first time (25 of 28; 93% suggested or listed) but only 21 of 27 trick questions refused before round 7, 76% right first time (19 of 25; 84% suggested or listed, 12 of 15 trick questions refused) before round 8, 93% (28 of 30; 11 of 14 trick questions refused) before round 9, 77% right first time (20 of 26; 85% suggested or listed, 12 of 14 trick questions refused) before round 10, 88% (22 of 25; every right story suggested or listed, 13 of 14 trick questions refused) before round 11, 89% of all outcomes right (33 of 37 answerable right first time, 17 of 19 trick questions refused) before round 12, 86% right first time (25 of 29; 90% suggested or listed, 16 of 18 with no fitting story refused) before round 13, 81% (22 of 27; 25 of 27 suggested or listed; 14 of 16 refused) before round 14, and 73% (19 of 26; 20 of 26 suggested or listed; 14 of 14 refused) before round 15, on banks written in other styles. Their failures became dev cases.

@@ -26,7 +26,7 @@ export interface StoryAnswer {
 /** Without a word limit (only in direct calls; the command always has one), a draft is at most this many sentences. */
 const MAX_SENTENCES = 4;
 const STOPWORDS = new Set(
-  "about after also and any are because been but can did does for from had has have how into its not our out that the their them then there these they this those was were what when where which who why will with would you your tell time describe give example share walk through most more much very really some each every ever one two three four five first last year years month months see yourself need like get got work worked working make made use used using new went go going take took put without within above beyond below under over around just only even still quite well better best good great lot lots thing things way ways someone something people person situation".split(" "),
+  "about after also and any are because been but can did does for from had has have how into its not our out that the their them then there these they this those was were what when where which who why will with would you your tell time describe give example share walk through most more much very really some each every ever one two three four five first last year years month months see yourself need like get got work worked working show showed shown showing demonstrate demonstrated make made use used using new went go going take took put without within above beyond below under over around just only even still quite well better best good great lot lots thing things way ways someone something people person situation".split(" "),
 );
 
 /** Reads `## heading` sections. Text before the first heading (the file's own intro) belongs to no story. */
@@ -141,8 +141,9 @@ const RELATED: readonly (readonly string[])[] = [
   // No group for "improve": "cut", "fell" and "faster" end almost every story, so "improved X" would meet them all.
   ["negotiate", "negotiation", "renegotiate", "contract", "supplier", "vendor", "carrier"],
   // Not "manager" (a person, not managing) or "owned" (too common an ending to a sentence about anything).
-  ["lead", "leadership", "manage", "ownership"],
-  ["event", "conference", "trade show", "expo", "stand", "booth", "meetup"],
+  ["lead", "led", "leadership", "manage", "ownership"],
+  // Whole words only: "trade show" would let "show" (and "showed") in, and "stand" meets "stand-up".
+  ["event", "conference", "trade", "tradeshow", "expo", "booth", "meetup", "webinar"],
   ["mentor", "coach", "train", "training", "develop", "promote", "promoted", "hire", "hiring", "recruit", "interview"],
   ["build", "built", "create", "created", "launch", "launched", "designed"],
 ];
@@ -298,12 +299,14 @@ const REFERS_BACK = [
   // sentence with "that" can still be drafted, just never as the first sentence of a run that starts mid-story.
   /\b(?:it|its|this|that|these|those|they|them|their|he|she|his|her|him)\b/i,
   /\balso\b/i,
-  /^(?:then|after that|afterwards|as a result|so|but|and|still|again|later|meanwhile|next|finally)\b/i,
-  /^the (?:new|same|change|changes|result|results|effect|rest|fix|move|outcome|switch)\b/i,
+  /^(?:then|after that|afterwards|as a result|so|but|and|yet|still|again|later|meanwhile|next|finally|eventually|since then|from then on|by then|in the end|by the end)\b/i,
+  /^the (?:new|same|change|changes|result|results|effect|effects|rest|fix|move|outcome|outcomes|switch)\b/i,
 ];
 
 export function standsAlone(sentence: string): boolean {
-  return !REFERS_BACK.some((re) => re.test(sentence));
+  // "IT" in capitals is the department, not the pronoun.
+  const text = sentence.replace(/\bIT\b/g, "I.T.");
+  return !REFERS_BACK.some((re) => re.test(text));
 }
 
 /**

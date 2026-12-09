@@ -272,6 +272,43 @@ I wrote a diff harness that compared every nightly export with the previous one,
   });
 });
 
+describe("round-14 review fixes", () => {
+  it.each([
+    "Then we grew.", "After that we grew.", "Afterwards we grew.", "As a result we grew.", "So we grew.", "But we grew.",
+    "And we grew.", "Yet we grew.", "Still we grew.", "Again we grew.", "Later we grew.", "Meanwhile we grew.",
+    "Next we grew.", "Finally we grew.", "Eventually we grew.", "Since then every campaign is checked.",
+    "From then on we grew.", "By then we grew.", "In the end we grew.", "By the end we grew.",
+    "The new process cut errors.", "The same team grew.", "The change cut errors.", "The changes cut errors.",
+    "The result was clear.", "The results were clear.", "The effect was clear.", "The effects were clear.",
+    "The rest followed.", "The fix held.", "The move worked.", "The outcome was clear.", "The outcomes were clear.",
+    "The switch worked.", "He signed.", "She signed.", "We paid him.", "His team grew.", "Her team grew.",
+    "Errors also fell.", "It worked.", "They signed.", "Those sales grew.",
+  ])("does not let a run open mid-story on: %s", (sentence) => {
+    expect(standsAlone(sentence)).toBe(false);
+  });
+
+  it("reads 'IT' in capitals as the department, not the pronoun", () => {
+    expect(standsAlone("I planned the move with the IT supplier.")).toBe(true);
+    expect(standsAlone("I planned it with the supplier.")).toBe(false);
+  });
+
+  it.each([
+    ["I *really* cut costs.", "I really cut costs."],
+    ["I _really_ cut costs.", "I really cut costs."],
+    ["I __led__ the drive.", "I led the drive."],
+    ["I **led** the drive.", "I led the drive."],
+    ["I used `bin_id` and `sku_code`.", "I used bin_id and sku_code."],
+    ["Keyed on bin_id and sku_code.", "Keyed on bin_id and sku_code."],
+  ])("removes emphasis around words but keeps marks inside them: %s", (input, output) => {
+    expect(stripEmphasis(input)).toBe(output);
+  });
+
+  it("does not let 'showed' or a split 'trade show' link a question to a story", () => {
+    const stories = parseStoryBank("## Onboarding\n\nI added a daily stand-up for three teams. Onboarding fell to 12 days.\n");
+    expect(selectStories(stories, "Tell us about a time you showed empathy.")).toBeNull();
+  });
+});
+
 describe("round-12 review fixes", () => {
   it("drafts as many sentences as fit, even when the extra ones have no match", () => {
     const bank = "## Pop-up shop\n\nI ran a weekend pop-up staffed by 12 volunteers. I wrote the rota and a one-page guide. Every shift was covered and we sold out by Sunday.\n";

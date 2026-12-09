@@ -21,7 +21,7 @@ The minimums are in [`thresholds.json`](thresholds.json); each was set before it
 | `lead_keeps_question` | 1 | With a distracting lead attached, the question still picks the story |
 | `verbatim` | 1 | Every drafted sentence is in the bank word for word, apart from list markers, STAR labels, edge-of-word markdown and an added full stop; marks inside a word ("user_id") must survive |
 | `no_markdown` | 1 | No markdown marks are left in a draft |
-| `coherence` | 1 | At 90, 40, 30 and 20 words, a draft is consecutive sentences of one story and never opens mid-story on a sentence that may point back ("it", "this", "that", "Then...") |
+| `coherence` | 1 | At 90, 40, 30 and 20 words, a draft is consecutive sentences of one story and never opens mid-story on a sentence that may point back ("it", "this", "that", "Then...", "Since then..."). The eval's rule covers every opener and pronoun the drafter's does |
 | `draft_has_match` | 1 | At 90 and 40 words, the draft's own text contains a matched word (fallbacks and title-only picks are left out) |
 | `numbers_traceable` | 1 | Every figure in a draft is in the bank |
 | `within_limit` | 1 | Drafts fit the 90-word limit |
@@ -34,27 +34,28 @@ The minimums are in [`thresholds.json`](thresholds.json); each was set before it
 
 ## Data
 
-Twenty-two fictional story banks in prose, bullets, numbered lists, STAR format with bold or italic labels, and stories of five to seven sentences, with wrapped list lines, abbreviations ("e.g.", "Dr.", "Ltd."), identifiers such as `customer_ref`, and sentences that point back with "that". Each case was labelled by hand before its first run.
+Twenty-three fictional story banks in prose, bullets, numbered lists, STAR format with bold or italic labels, and stories of five to seven sentences, with wrapped list lines, abbreviations ("e.g.", "Dr.", "Ltd."), identifiers such as `customer_ref`, emphasis in every markdown form, and sentences that point back with "that" or open with "Since then". Each case was labelled by hand before its first run.
 
-- [`dev.json`](dev.json): 84 cases. Tuned against, including independent reviewers' failing questions.
-- [`test.json`](test.json): 164 cases on 14 banks, held out from tuning. It has been read after every round since round 1, so it is a weaker check than its name suggests.
+- [`dev.json`](dev.json): 86 cases. Tuned against, including independent reviewers' failing questions.
+- [`test.json`](test.json): 170 cases on 15 banks, held out from tuning. It has been read after every round since round 1, so it is a weaker check than its name suggests.
 - [`fresh.json`](fresh.json): 26 cases on 3 banks ([`fresh/`](fresh)), written in round 14 before that round's changes and run once.
 
 ## Results
 
 | Split | story | candidates | abstain | every other gate |
 | --- | --- | --- | --- | --- |
-| dev, 84 cases | 0.976 | 1 | 0.923 | 1 |
-| test, 164 cases | 0.913 | 0.961 | 0.948 (55 of 58) | 1 |
+| dev, 86 cases | 0.976 | 1 | 0.927 | 1 |
+| test, 170 cases | 0.916 | 0.963 | 0.95 (57 of 60) | 1 |
 | fresh, 26 cases | 1 | 1 | 1 | 1 |
 
-Questions written by independent reviewers, on banks of their own, did worse: between 60% and 93% right first time across thirteen rounds (86% in round 13), and 78% to 94% of their trick questions refused. Expect real questions to land there, and check the "Matched on" line and the alternatives.
+Questions written by independent reviewers, on banks of their own, did worse: between 60% and 93% right first time across fourteen rounds (73% in round 14), and 78% to 100% of their trick questions refused. Expect real questions to land there, and check the "Matched on" line and the alternatives.
 
 ## What it still gets wrong
 
 - **One ordinary word can link a trick question to a real story.** "Describe a situation where you had to persuade a sceptical colleague" drafts a story through "colleagues"; "Tell us about a time you influenced a senior stakeholder" drafts one through "team" in a title. Such picks are usually flagged as weak.
 - **Words the story does not use.** "Tell us about a complex project you delivered on time" gets no draft from a warehouse-move story that never says "project"; "Have you supported a fundraise?" picks the support-queue story. Acronyms under three letters ("CI", "QA") never match.
 - **Near forms.** "teachers" does not meet "teach", and "response" does not meet "reply".
+- **Short drafts that end on the result.** When the only run that reaches the result and fits is short (because the sentences before it point back), the draft can be just that run: "Missed first appointments fell..." with no setup. That is the rule working as designed; use `--story` with a different question, or rewrite the story so its middle sentences name things instead of saying "it" or "they".
 - **Not measured:** in a story longer than the word limit the draft can stop before the result, and a sentence opening with a noun that points back ("The client renewed...") can still start a draft.
 
 If your stories use the words your applications ask about, are short, and name things instead of saying "that", matching works well. How each of these came to be found and fixed, round by round, is in [HISTORY.md](HISTORY.md).

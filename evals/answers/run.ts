@@ -114,10 +114,12 @@ const QUESTION_FILLER = new Set(
  */
 const POINTS_BACK = [
   /\b(?:it|its|they|them|their|these|those|he|she|him|his|her|this|that)\b/i,
-  /^(?:also|then|so|but|and|the (?:new|same|change|changes|result|results|rest|fix|move))\b/i,
+  /^(?:also|then|so|but|and|yet|still|again|later|meanwhile|next|finally|eventually|afterwards|after that|as a result|since then|from then on|by then|in the end|by the end|the (?:new|same|change|changes|result|results|rest|fix|move|outcome|outcomes|effect|effects|switch))\b/i,
   /\balso\b/i,
 ];
-const pointsBack = (sentence: string) => POINTS_BACK.some((re) => re.test(sentence));
+// "IT" in capitals is the department, not the pronoun.
+const pointsBackRaw = (sentence: string) => POINTS_BACK.some((re) => re.test(sentence.replace(/\bIT\b/g, "I.T.")));
+const pointsBack = pointsBackRaw;
 
 /** A pick is coherent when its sentences are consecutive in the story and the first one can open a draft. */
 function coherentPick(story: Story, sentences: string[]): boolean {
@@ -271,8 +273,9 @@ if (values.metric) {
     if (!pass) process.exitCode = 1;
   }
 } else {
-  const unrelated = rows.filter((r) => r.c.expect === null && !r.c.lead).length;
-  console.log(`scout answer eval, ${values.split} split: ${rows.length} cases (${answerable.length} answerable, ${unrelated} with no fitting story, ${rows.filter((r) => r.c.lead).length} with a lead)\n`);
+  const noFit = rows.filter((r) => r.c.expect === null).length;
+  const leadAnswerable = rows.filter((r) => r.c.lead && r.c.expect !== null).length;
+  console.log(`scout answer eval, ${values.split} split: ${rows.length} cases: ${answerable.length} answerable, ${leadAnswerable} answerable with a lead, ${noFit} with no fitting story (the abstain_accuracy cases)\n`);
   // Held-out splits print totals only, so reading results does not turn them into tuning data; --cases shows each case.
   const showCases = values.split === "dev" || values.cases === true;
   if (!showCases) console.log("(per-case lines hidden for a held-out split; add --cases to show them)\n");
