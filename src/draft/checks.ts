@@ -51,7 +51,7 @@ export function copyChecks(text: string, opts: { maxWords: number; bannedWords: 
   const banned = findBanned(text, opts.bannedWords);
   const placeholders = [...new Set(text.match(PLACEHOLDER) ?? [])];
   const bangs = (text.match(/!/g) ?? []).length;
-  const hasDash = /—|\s–\s/.test(text);
+  const hasDash = /\u2014|\s\u2013\s/.test(text);
 
   return [
     {

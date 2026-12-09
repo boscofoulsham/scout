@@ -12,8 +12,8 @@ function flatten(s: string, max: number): string {
       // eslint-disable-next-line no-control-regex -- fetched text may carry control characters
       .replace(/[\u0000-\u001f\u007f]+/g, " ")
       .replace(/\s+/g, " ")
-      .replace(/\s[–—]\s/g, ", ")
-      .replace(/[–—]/g, "-")
+      .replace(/\s[\u2013\u2014]\s/g, ", ")
+      .replace(/[\u2013\u2014]/g, "-")
       .trim(),
     max,
   );
@@ -44,7 +44,7 @@ function safeUrl(raw: string): string | undefined {
 function quote(text: string): string[] {
   return text
     .split("\n")
-    .map((l) => l.replace(/—/g, "-").trim())
+    .map((l) => l.replace(/\u2014/g, "-").trim())
     .map((l) => (l ? `> ${escapeDraftLine(l)}` : ">"));
 }
 
@@ -123,7 +123,7 @@ export function renderDigestMarkdown(digest: Digest): string {
       .map(([k, v]) => `${escapeInline(k, 40)} ${v}`)
       .join(", ");
     if (counts) lines.push(`Counts: ${counts}`, "");
-    return lines.join("\n").replace(/—/g, "-").trimEnd() + "\n";
+    return lines.join("\n").replace(/\u2014/g, "-").trimEnd() + "\n";
   }
 
   lines.push(summary, "");
@@ -139,5 +139,5 @@ export function renderDigestMarkdown(digest: Digest): string {
     ),
   );
   lines.push(...section("Watchlist proposals (approve with scout watchlist approve <name>)", digest.pendingWatchlist.map(watchCompany)));
-  return lines.join("\n").replace(/—/g, "-").trimEnd() + "\n";
+  return lines.join("\n").replace(/\u2014/g, "-").trimEnd() + "\n";
 }

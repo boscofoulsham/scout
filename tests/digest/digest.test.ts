@@ -132,7 +132,7 @@ describe("renderDigestMarkdown", () => {
   it("escapes markdown and never links a non-http URL", () => {
     const hostile = lead("evil", 90, "fit", {
       title: "Analyst](javascript:alert(1)) <!-- hidden --> **bold**",
-      company: "Acme_[x](http://evil.example) — Ltd",
+      company: "Acme_[x](http://evil.example) \u2014 Ltd",
       url: "javascript:alert(1)",
       score: makeScore({ summary: "# heading\n- list <script>x</script>" }),
     });
@@ -143,7 +143,7 @@ describe("renderDigestMarkdown", () => {
     expect(md).toContain("\\<\\!-- hidden --\\>");
     expect(md).not.toMatch(/(?<!\\)\(javascript:/);
     expect(md).not.toMatch(/(?<!\\)\]\(http/);
-    expect(md).not.toContain("—");
+    expect(md).not.toContain("\u2014");
     expect(md).not.toMatch(/^# heading/m);
     expect(md).not.toMatch(/^- list/m);
     expect(md).toContain("Acme\\_\\[x\\]");
@@ -181,7 +181,7 @@ describe("renderDigestMarkdown", () => {
   });
 
   it("contains no em dash even when the data does", () => {
-    const l = lead("a", 90, "fit", { title: "A — B", drafts: [{ kind: "outreach", text: "x — y", wordCount: 3, checks: [], createdAt: "2026-12-09T00:00:00Z" }] });
-    expect(renderDigestMarkdown(buildDigest({ ...base, pipeline: makePipeline(), newLeads: [l], closedLeads: [] }))).not.toContain("—");
+    const l = lead("a", 90, "fit", { title: "A \u2014 B", drafts: [{ kind: "outreach", text: "x \u2014 y", wordCount: 3, checks: [], createdAt: "2026-12-09T00:00:00Z" }] });
+    expect(renderDigestMarkdown(buildDigest({ ...base, pipeline: makePipeline(), newLeads: [l], closedLeads: [] }))).not.toContain("\u2014");
   });
 });

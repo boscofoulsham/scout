@@ -20,9 +20,9 @@ describe("copyChecks", () => {
 
   const table: [string, string, string[]][] = [
     ["clean note", "Hi Sam, can I send you my CV?", []],
-    ["em dash", "Hi Sam — can I send you my CV?", ["no-em-dash"]],
-    ["spaced en dash", "Hi Sam – can I send you my CV?", ["no-em-dash"]],
-    ["en dash in a range is fine", "I have 2019–2022 of experience.", []],
+    ["em dash", "Hi Sam \u2014 can I send you my CV?", ["no-em-dash"]],
+    ["spaced en dash", "Hi Sam \u2013 can I send you my CV?", ["no-em-dash"]],
+    ["en dash in a range is fine", "I have 2019\u20132022 of experience.", []],
     ["hype word", "A revolutionary product.", ["banned-words"]],
     ["hype word is case-insensitive", "We LEVERAGE data.", ["banned-words"]],
     ["hyphenated hype phrase", "A cutting-edge team.", ["banned-words"]],

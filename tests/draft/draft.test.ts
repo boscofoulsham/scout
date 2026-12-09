@@ -48,7 +48,7 @@ describe("draftFor application-note", () => {
   });
 
   it("neutralises placeholders and dashes that arrive inside fetched titles", () => {
-    const lead = makeLead({ title: "Analyst [Remote] {EU} — Health" });
+    const lead = makeLead({ title: "Analyst [Remote] {EU} \u2014 Health" });
     const d = draftFor(lead, makePipeline(), "application-note", now);
     expect(d.text).toContain("Analyst (Remote) EU, Health role");
     expect(d.checks.find((c) => c.id === "no-placeholders")?.passed).toBe(true);

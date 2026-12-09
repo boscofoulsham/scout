@@ -13,8 +13,8 @@ const RECENT_SIGNAL_DAYS = 45;
 function plain(s: string): string {
   return s
     .replace(/\s+/g, " ")
-    .replace(/\s[–—]\s/g, ", ")
-    .replace(/[–—]/g, "-")
+    .replace(/\s[\u2013\u2014]\s/g, ", ")
+    .replace(/[\u2013\u2014]/g, "-")
     .replace(/[{}]/g, "")
     .replace(/\[([^\]]*)\]/g, "($1)")
     .replace(/[[\]]/g, "")
