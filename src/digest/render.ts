@@ -5,7 +5,8 @@ import { shortId } from "../util/id.ts";
 import type { Digest, FollowUp, ReviewItem, WatchCompany } from "../types.ts";
 import { clip } from "../util/text.ts";
 
-const SPECIAL = /[\\`*_[\]()<>#|~!&]/g;
+// Enough to stop fetched text forming links, images, HTML, code or emphasis; brackets and quotes stay readable.
+const SPECIAL = /[\\`*_[\]<>|~]/g;
 
 function flatten(s: string, max: number): string {
   return clip(
@@ -24,7 +25,7 @@ function flatten(s: string, max: number): string {
 export function escapeInline(s: string, max = 200): string {
   return flatten(s, max)
     .replace(SPECIAL, "\\$&")
-    .replace(/^([-+]|\d+[.)])/, "\\$1");
+    .replace(/^([-+#>]|\d+[.)])/, "\\$1");
 }
 
 /** Draft lines keep their punctuation (the human copies them), but cannot form links, HTML or code. */

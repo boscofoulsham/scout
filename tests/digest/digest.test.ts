@@ -141,9 +141,10 @@ describe("renderDigestMarkdown", () => {
     const md = renderDigestMarkdown(buildDigest({ ...base, pipeline: makePipeline(), newLeads: [hostile], closedLeads: [] }));
     expect(md).not.toMatch(/(?<!\\)\]\(/);
     expect(md).not.toMatch(/(?<!\\)<(!--|script)/);
-    expect(md).toContain("\\]\\(javascript:alert\\(1\\)\\)");
-    expect(md).toContain("\\<\\!-- hidden --\\>");
-    expect(md).not.toMatch(/(?<!\\)\(javascript:/);
+    expect(md).toContain("\\](javascript:alert(1))");
+    expect(md).toContain("\\<!-- hidden --\\>");
+    // The bracket before "(" is escaped, so "(javascript:" can never be a link target.
+    expect(md).not.toMatch(/(?<!\\)\]\(javascript:/);
     expect(md).not.toMatch(/(?<!\\)\]\(http/);
     expect(md).not.toContain("\u2014");
     expect(md).not.toMatch(/^# heading/m);
