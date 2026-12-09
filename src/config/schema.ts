@@ -180,6 +180,11 @@ export const SourceConfigSchema = z.discriminatedUnion("type", [
       url: httpUrl,
       /** Only headlines matching at least one of these phrases become signals. Empty means all funding headlines. */
       keywords: z.array(z.string().min(1)).default([]),
+      /**
+       * "signals" (default): funding news proposes companies for the watchlist and warm leads.
+       * "investors": each round with a named lead investor becomes a lead for that investor.
+       */
+      emit: z.enum(["signals", "investors"]).default("signals"),
     })
     .strict(),
   z

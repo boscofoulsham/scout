@@ -81,7 +81,7 @@ export function buildSource(
         id: cfg.id,
         type: cfg.type,
         fetch: ({ ctx, since }) =>
-          guard(cfg.id, () => fetchFundingSignals(cfg.url, { ctx, sourceId: cfg.id, since, keywords: cfg.keywords })),
+          guard(cfg.id, () => fetchFundingSignals(cfg.url, { ctx, sourceId: cfg.id, since, keywords: cfg.keywords, emit: cfg.emit })),
       };
     case "csv":
     case "json":

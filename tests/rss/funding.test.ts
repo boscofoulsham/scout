@@ -217,3 +217,22 @@ describe("fetchFundingSignals", () => {
     expect(down.warnings[0]).toContain("socket hang up");
   });
 });
+
+describe("fetchFundingSignals in investors mode", () => {
+  it("turns rounds with a named lead investor into investor leads and skips the rest", async () => {
+    const { fakeHttp } = await import("../../src/http/index.ts");
+    const { fetchFundingSignals } = await import("../../src/sources/rss/funding.ts");
+    const body = [
+      "<rss><channel>",
+      "<item><title>Hollowbrook Ventures leads £2m seed in Fernhollow Health</title><link>https://n.example/a</link><description>Digital health.</description><pubDate>Tue, 08 Dec 2026 09:00:00 GMT</pubDate></item>",
+      "<item><title>Larkspur Labs raises £1m pre-seed</title><link>https://n.example/b</link><pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate></item>",
+      "</channel></rss>",
+    ].join("");
+    const ctx = { now: () => new Date("2026-12-09T08:00:00Z"), http: fakeHttp({ "https://n.example/feed": { body } }), log: () => {} };
+    const r = await fetchFundingSignals("https://n.example/feed", { ctx, sourceId: "news", since: new Date("2026-12-01T00:00:00Z"), keywords: [], emit: "investors" });
+    expect(r.signals).toEqual([]);
+    expect(r.items).toHaveLength(1);
+    expect(r.items[0]).toMatchObject({ title: "Hollowbrook Ventures leads £2m seed in Fernhollow Health", company: "Hollowbrook Ventures", description: "Digital health." });
+    expect(r.items[0]?.extra).toMatchObject({ startup: "Fernhollow Health", round: "seed" });
+  });
+});

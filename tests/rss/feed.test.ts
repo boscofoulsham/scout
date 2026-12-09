@@ -184,7 +184,7 @@ describe("fetchFeed", () => {
     expect(r.items[0]?.description).toBe("Grow the product fast.");
   });
 
-  it("maps company entries to the organisation named in the headline", async () => {
+  it("maps company entries to the organisation named in the headline and keeps the headline as title", async () => {
     const body = [
       "<rss><channel>",
       "<item><title>Kestrel Health raises £4m seed led by Example Ventures</title><link>https://n.example/1</link><description>&lt;p&gt;Clinics.&lt;/p&gt;</description><pubDate>Tue, 08 Dec 2026 09:00:00 GMT</pubDate></item>",
@@ -193,8 +193,8 @@ describe("fetchFeed", () => {
     ].join("");
     const r = await fetchFeed("https://n.example/feed", { ctx: ctx({ "https://n.example/feed": { body } }), sourceId: "news", since, itemKind: "company" });
     expect(r.items.map((i) => [i.title, i.company])).toEqual([
-      ["Kestrel Health", "Kestrel Health"],
-      ["Larkspur Labs", "Larkspur Labs"],
+      ["Kestrel Health raises £4m seed led by Example Ventures", "Kestrel Health"],
+      ["Larkspur Labs opens a new office in Leeds", "Larkspur Labs"],
     ]);
     expect(r.items[0]?.description).toBe("Clinics.");
     expect(r.items[0]?.extra).toMatchObject({ headline: "Kestrel Health raises £4m seed led by Example Ventures" });

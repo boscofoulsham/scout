@@ -3,7 +3,7 @@
 // look-alikes ("raises prices", "lands a 5m contract", "seeks to raise"). A miss costs one
 // signal; a false hit puts a wrong company in front of a human.
 import { createHash } from "node:crypto";
-import type { RunContext, Signal, SourceResult } from "../../types.ts";
+import type { RawItem, RunContext, Signal, SourceResult } from "../../types.ts";
 import { clip, escapeRegExp, htmlToText, tidy } from "../../util/text.ts";
 import { loadFeed } from "./load.ts";
 
@@ -282,9 +282,10 @@ function keywordMatcher(keywords: string[]): (text: string) => boolean {
 /** Fetches a news feed and returns funding Signals (no RawItems) published at or after since. */
 export async function fetchFundingSignals(
   url: string,
-  opts: { ctx: RunContext; sourceId: string; since: Date; keywords: string[] },
+  opts: { ctx: RunContext; sourceId: string; since: Date; keywords: string[]; emit?: "signals" | "investors" },
 ): Promise<SourceResult> {
   const { entries, warnings } = await loadFeed(url, opts);
+  const items: RawItem[] = [];
   const matches = keywordMatcher(opts.keywords);
   const signals = new Map<string, Signal>();
   for (const entry of entries) {
@@ -294,6 +295,28 @@ export async function fetchFundingSignals(
     const funding = parseFundingHeadline(headline, summary);
     if (!funding || !matches(`${headline} ${summary}`.replace(/\s+/g, " "))) continue;
     const id = `funding-${createHash("sha256").update(entry.link).digest("hex").slice(0, 16)}`;
+    if (opts.emit === "investors") {
+      // Fundraising pipelines track the investor who led the round, not the company that raised.
+      if (!funding.leadInvestor) continue;
+      items.push({
+        sourceId: opts.sourceId,
+        sourceType: "funding-rss",
+        externalId: id,
+        url: entry.link,
+        title: headline,
+        company: funding.leadInvestor,
+        ...(summary ? { description: summary } : {}),
+        ...(entry.published ? { postedAt: entry.published } : {}),
+        fetchedAt: opts.ctx.now().toISOString(),
+        extra: {
+          startup: funding.company,
+          ...(funding.round ? { round: funding.round } : {}),
+          ...(funding.amount !== undefined ? { amount: funding.amount } : {}),
+          ...(funding.currency ? { currency: funding.currency } : {}),
+        },
+      });
+      continue;
+    }
     signals.set(id, {
       id,
       kind: "funding",
@@ -310,5 +333,5 @@ export async function fetchFundingSignals(
       },
     });
   }
-  return { items: [], signals: [...signals.values()], warnings };
+  return { items, signals: [...signals.values()], warnings };
 }

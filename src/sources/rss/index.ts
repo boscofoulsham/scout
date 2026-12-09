@@ -68,7 +68,8 @@ export async function fetchFeed(
       sourceType: "rss",
       externalId: entry.id,
       url: entry.link,
-      title: opts.itemKind === "company" ? org : roleTitle,
+      // Company feeds keep the headline as the title: it is what criteria and the digest need to read.
+      title: roleTitle,
       company: org,
       ...(description ? { description } : {}),
       ...(entry.published ? { postedAt: entry.published } : {}),
