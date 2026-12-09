@@ -15,6 +15,9 @@ describe("htmlToText", () => {
     const html = "<style>p{}</style><p>About us</p><ul><li>One</li><li>Two</li></ul><script>alert(1)</script>";
     expect(htmlToText(html)).toBe("About us\n\n- One\n- Two");
   });
+  it("removes inline tags without leaving a gap before punctuation", () => {
+    expect(htmlToText("<p>Join <strong>Acme</strong>. We <a href='/x'>hire</a>!</p>")).toBe("Join Acme. We hire!");
+  });
   it("turns br into newlines and strips attributes", () => {
     expect(htmlToText('<p class="x">a<br/>b</p>')).toBe("a\nb");
   });

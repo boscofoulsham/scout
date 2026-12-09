@@ -45,6 +45,8 @@ export function htmlToText(html: string, maxChars = 50_000): string {
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<li\b[^>]*>/gi, "\n- ")
     .replace(/<\/(p|div|ul|ol|h[1-6]|tr|section|article|header|footer)\s*>/gi, "\n")
+    // Inline tags vanish without a gap ("<b>Acme</b>." stays "Acme."); anything else becomes a space.
+    .replace(/<\/?(?:a|b|i|em|strong|span|u|small|sup|sub|code|abbr)\b[^>]{0,2000}>/gi, "")
     .replace(/<[^>]{0,2000}>/g, " ");
   return tidy(decodeEntities(text)).slice(0, maxChars);
 }

@@ -72,7 +72,7 @@ export const ATS_ENDPOINTS: Record<BoardAts, AtsEndpoint> = {
   teamtailor: {
     type: "teamtailor",
     // Teamtailor's JSON API needs a company key; the public career site publishes an RSS feed.
-    listUrl: (b) => `https://${enc(b)}.teamtailor.com/jobs.rss`,
+    listUrl: (b) => `https://${enc(b)}.teamtailor.com/jobs.rss?per_page=100`,
     boardPageUrl: (b) => `https://${enc(b)}.teamtailor.com/jobs`,
     patterns: [/([A-Za-z0-9-]+)\.teamtailor\.com/i],
     format: "rss",
