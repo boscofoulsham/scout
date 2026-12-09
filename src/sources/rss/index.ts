@@ -26,6 +26,22 @@ export function companyFromRoleTitle(title: string): string | undefined {
   return undefined;
 }
 
+/** Removes the company from a role headline when the feed wrote it into the title. */
+export function roleTitleWithoutCompany(headline: string, company: string): string {
+  const c = company.trim();
+  if (!c || c === "unknown") return headline;
+  const lower = headline.toLowerCase();
+  const name = c.toLowerCase();
+  const forms = [` at ${name}`, `${name}: `, `${name} is hiring `];
+  for (const f of forms) {
+    if (f.startsWith(" at ") && lower.endsWith(f)) return headline.slice(0, headline.length - f.length).trim();
+    if (!f.startsWith(" at ") && lower.startsWith(f)) {
+      return headline.slice(f.length).replace(/^(?:an?|the)\s+/i, "").trim() || headline;
+    }
+  }
+  return headline;
+}
+
 /** Fetches a feed and returns entries published at or after since as RawItems. */
 export async function fetchFeed(
   url: string,
@@ -45,12 +61,14 @@ export async function fetchFeed(
       opts.itemKind === "company"
         ? organisationFromHeadline(headline)
         : (opts.company ?? companyFromRoleTitle(headline) ?? "unknown");
+    // "Product Analyst at Kestrel Health" -> title "Product Analyst", so dedupe can match the ATS posting.
+    const roleTitle = opts.itemKind === "role" ? roleTitleWithoutCompany(headline, org) : headline;
     items.push({
       sourceId: opts.sourceId,
       sourceType: "rss",
       externalId: entry.id,
       url: entry.link,
-      title: opts.itemKind === "company" ? org : headline,
+      title: opts.itemKind === "company" ? org : roleTitle,
       company: org,
       ...(description ? { description } : {}),
       ...(entry.published ? { postedAt: entry.published } : {}),

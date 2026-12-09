@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { fakeHttp } from "../../src/http/index.ts";
 import type { RunContext } from "../../src/types.ts";
-import { companyFromRoleTitle, fetchFeed, parseFeed } from "../../src/sources/rss/index.ts";
+import { companyFromRoleTitle, fetchFeed, parseFeed, roleTitleWithoutCompany } from "../../src/sources/rss/index.ts";
 
 const fixture = (name: string) => readFileSync(new URL(`../fixtures/rss/${name}`, import.meta.url), "utf8");
 
@@ -135,8 +135,8 @@ describe("fetchFeed", () => {
     const r = await fetchFeed(URL_, { ctx: ctx({ [URL_]: { body: fixture("jobs-rss.xml") } }), sourceId: "jobs-board", since, itemKind: "role" });
     expect(r.signals).toEqual([]);
     expect(r.items.map((i) => [i.title, i.company])).toEqual([
-      ["Product Analyst at Kestrel Health", "Kestrel Health"],
-      ["Larkspur Labs: Data Engineer", "Larkspur Labs"],
+      ["Product Analyst", "Kestrel Health"],
+      ["Data Engineer", "Larkspur Labs"],
       ["Operations Lead", "unknown"],
     ]);
     expect(r.items[0]).toEqual({
@@ -219,5 +219,17 @@ describe("fetchFeed", () => {
     expect(c.http.calls).toHaveLength(1);
     expect(c.http.calls[0]?.method ?? "GET").toBe("GET");
     expect(c.http.calls[0]?.headers?.["accept"]).toContain("xml");
+  });
+});
+
+describe("roleTitleWithoutCompany", () => {
+  it.each([
+    ["Product Analyst at Kestrel Health", "Kestrel Health", "Product Analyst"],
+    ["Kestrel Health: Product Analyst", "Kestrel Health", "Product Analyst"],
+    ["Kestrel Health is hiring a Product Analyst", "Kestrel Health", "Product Analyst"],
+    ["Product Analyst", "unknown", "Product Analyst"],
+    ["Product Analyst (London)", "Kestrel Health", "Product Analyst (London)"],
+  ])("%s", (headline, company, title) => {
+    expect(roleTitleWithoutCompany(headline, company)).toBe(title);
   });
 });
