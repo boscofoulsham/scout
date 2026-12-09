@@ -26,7 +26,8 @@ function describe(c: WatchCompany): string {
   return `  ${watchHandle(c.name)}  ${singleLine(c.name)}  [${c.status}, ${c.origin}]  ${singleLine(board)}${why}`;
 }
 
-function printList(ctx: Ctx, companies: WatchCompany[]): void {
+function printList(ctx: Ctx, name: string, companies: WatchCompany[]): void {
+  out(ctx.io, `Watchlist for ${name}: ${plural(companies.length, "company", "companies")}`);
   if (companies.length === 0) out(ctx.io, "The watchlist is empty. Add companies under watchlist: in the pipeline, or run a pipeline so signals can propose some.");
   for (const c of companies) out(ctx.io, describe(c));
 }
@@ -62,8 +63,7 @@ async function discover(ctx: Ctx, pipelineFile: string | undefined, state: strin
     log: (line) => tried.push(line),
   }, { retryNow: true });
   store.saveWatchlist(name, result.companies);
-  out(io, `Watchlist for ${name}: ${plural(result.companies.length, "company", "companies")}`);
-  printList(ctx, result.companies);
+  printList(ctx, name, result.companies);
   if (tried.length) {
     out(io);
     out(io, "What was tried:");
@@ -84,7 +84,7 @@ export const watchlistCommand: Command = async (args, ctx) => {
   switch (action) {
     case "list": {
       const { loaded, store } = openSession(ctx, values.pipeline, values.state);
-      printList(ctx, store.loadWatchlist(loaded.pipeline.name));
+      printList(ctx, loaded.pipeline.name, store.loadWatchlist(loaded.pipeline.name));
       return EXIT_OK;
     }
     case "approve":

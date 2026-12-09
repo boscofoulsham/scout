@@ -114,6 +114,13 @@ describe("scout watchlist", () => {
     expect(store.watchlist.map((c) => c.status)).toEqual(["pending-review", "pending-review"]);
   });
 
+  it("lists with a header line, as discover does", async () => {
+    const h = harness();
+    const store = memoryStore(tempDir(), { watchlist: [] });
+    expect(await h.run(["watchlist", ...P], { fileStore: () => store })).toBe(0);
+    expect(h.stdout()).toMatch(/^Watchlist for \S+: 0 companies/);
+  });
+
   it("prints names and reasons without terminal escapes or line breaks (terminal injection)", async () => {
     const h = harness();
     const ESC = "\u001b";
@@ -121,7 +128,8 @@ describe("scout watchlist", () => {
     const store = memoryStore(tempDir(), { watchlist: [evil] });
     expect(await h.run(["watchlist", ...P], { fileStore: () => store })).toBe(0);
     expect(h.stdout()).not.toMatch(/(?![\n])[\p{Cc}\u2028\u2029\u200e\u200f\u202a-\u202e\u2066-\u2069]/u);
-    expect(h.stdout().trimEnd().split("\n")).toHaveLength(1);
+    // A header line, then exactly one line for the company: the forged line break did not survive.
+    expect(h.stdout().trimEnd().split("\n")).toHaveLength(2);
     expect(await h.run(["watchlist", "approve", watchHandle(evil.name), ...P], { fileStore: () => store })).toBe(0);
     expect(h.stdout()).not.toMatch(/(?![\n])[\p{Cc}\u2028\u2029\u200e\u200f\u202a-\u202e\u2066-\u2069]/u);
   });
