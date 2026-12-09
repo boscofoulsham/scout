@@ -50,6 +50,20 @@ jobs:
             node src/cli.ts run "examples/$p/pipeline.yml" --replay --state "$RUNNER_TEMP/state" --now 2026-12-09T07:00:00Z
           done
 
+  mutants:
+    name: Mutation tests for scout answer (every rule must be caught)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.x"
+          cache: npm
+      - run: npm ci
+      - run: node evals/answers/mutants.ts
+
   action:
     name: GitHub Action (runs action.yml on a real runner)
     runs-on: ubuntu-latest

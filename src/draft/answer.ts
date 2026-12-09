@@ -17,6 +17,7 @@ export interface StoryAnswer {
   /** See Selection. */
   matched: string[];
   weak: boolean;
+  storyMatched: string[];
   fallback: false | "lead" | "first-story";
   chosen: boolean;
   alternatives: { title: string; matched: string[] }[];
@@ -198,7 +199,7 @@ export function contentWords(text: string): Set<string> {
  * inflection ("costs", "saved", "training"). "short" is not "shorter" and "quickly" is not "quicker", so ordinary
  * words do not slip into the improvement group.
  */
-const GROUP_ENDINGS = new Set(["", "s", "es", "d", "ed", "ing"]);
+const GROUP_ENDINGS = new Set(["", "e", "s", "es", "d", "ed", "ing"]);
 
 function inGroup(w: string, member: string): boolean {
   if (w === member) return true;
@@ -299,7 +300,10 @@ const REFERS_BACK = [
   // sentence with "that" can still be drafted, just never as the first sentence of a run that starts mid-story.
   /\b(?:it|its|this|that|these|those|they|them|their|he|she|his|her|him)\b/i,
   /\balso\b/i,
-  /^(?:then|after that|afterwards|as a result|so|but|and|yet|still|again|later|meanwhile|next|finally|eventually|since then|from then on|by then|in the end|by the end)\b/i,
+  /^(?:then|afterwards|as a result|so|but|and|yet|still|again|later|meanwhile|next|finally|eventually|since then|from then on|by then|in the end|by the end)\b/i,
+  // Time phrases that count from something earlier: "Six months later", "Within weeks", "In the first term",
+  // "By the summer".
+  /^(?:(?:a|one|two|three|four|five|six|seven|eight|nine|ten|twelve|\d+|a few|several) (?:days?|weeks?|months?|years?|quarters?|terms?) later|within (?:a |the )?(?:days?|weeks?|months?|a year|the year)|in the (?:first|second|third|next|following|same) (?:days?|weeks?|months?|years?|quarters?|terms?)|by the (?:summer|spring|autumn|winter|end of))\b/i,
   /^the (?:new|same|change|changes|result|results|effect|effects|rest|fix|move|outcome|outcomes|switch)\b/i,
 ];
 
@@ -393,8 +397,10 @@ export interface Selection {
   pick: StoryPick;
   /** What in the story matched the question, for display ("costs (related: saved)", "carrier"). Empty on a fallback. */
   matched: string[];
-  /** True when only one word or group of the question matched, so the user should check the pick. */
+  /** True when the story matched on one word or group of the question or less, or only on its title. */
   weak: boolean;
+  /** Every match in the whole story, including sentences left out of the draft to fit the word limit. */
+  storyMatched: string[];
   /**
    * How a general "your best work" question with no matching words was answered: from the story that best
    * fits the lead, or from the first story in the file. False when the question's own words picked the story.
@@ -411,7 +417,42 @@ const MAX_ALTERNATIVES = 2;
 /** Extra points per question word in a story's title: the title says what the story is about, the body only mentions things. */
 const TITLE_BONUS = 4;
 
-interface Run {
+/**
+ * A hit's points for ranking. A word most stories share counts one point less, never below a related word's 3 or
+ * a loose ending's 2, so it still beats a loose link. The bar a story must clear uses the full points instead.
+ */
+export function rankPoints(points: number, shared: boolean): number {
+  return shared ? Math.max(points - 1, 2) : points;
+}
+
+/** What the story ranking compares, for one story. */
+export interface Candidate {
+  score: number;
+  exact: number;
+  ctx: number;
+  breadth: number;
+  figures: number;
+  index: number;
+}
+
+/**
+ * Orders two candidate stories, best first: higher score; then more of the question's own words; then the lead
+ * (its title and description); then more of the story's words touching the question; then more figures; then
+ * file order.
+ */
+export function compareCandidates(a: Candidate, b: Candidate): number {
+  return b.score - a.score || b.exact - a.exact || b.ctx - a.ctx || b.breadth - a.breadth || b.figures - a.figures || a.index - b.index;
+}
+
+/**
+ * How much one sentence counts when choosing which sentences to draft: matches with the question dominate (ten
+ * times their points), then matches with the lead, then one point for a figure, which makes an answer concrete.
+ */
+export function sentenceWeight(questionPoints: number, leadPoints: number, hasFigure: boolean): number {
+  return questionPoints * 10 + leadPoints + (hasFigure ? 1 : 0);
+}
+
+export interface Run {
   run: string[];
   score: number;
   fits: boolean;
@@ -428,7 +469,7 @@ interface Run {
  * Among runs that do not fit, the shorter wins (then the higher score), so a tight limit is missed by as little
  * as possible.
  */
-function betterRun(a: Run, b: Run): boolean {
+export function betterRun(a: Run, b: Run): boolean {
   if (a.fits !== b.fits) return a.fits;
   if (a.fits && a.endsOnResult !== b.endsOnResult) return a.endsOnResult;
   if (a.fits) return a.score > b.score || (a.score === b.score && a.run.length > b.run.length);
@@ -469,6 +510,9 @@ export function selectStories(
   const common = (key: string) => stories.length >= 3 && (df.get(key) ?? 0) > stories.length / 2;
   const numbers = (s: Story) => s.sentences.filter((t) => HAS_NUMBER.test(t)).length;
   const exactHits = (hs: Hit[]) => hs.filter((h) => h.exact).length;
+  const candidate = (r: { score: number; hs: Hit[]; ctx: number; breadth: number; story: Story; index: number }): Candidate => ({
+    score: r.score, exact: exactHits(r.hs), ctx: r.ctx, breadth: r.breadth, figures: numbers(r.story), index: r.index,
+  });
   // A view question is a view whatever else it contains: "your biggest weakness" is not a general achievement question.
   const view = asksForView(question, stories);
 
@@ -477,13 +521,14 @@ export function selectStories(
       const hs = storyHits[index] ?? [];
       // For ranking, a shared word counts one point less, never less than a related word, so it still beats a
       // loose link. The bar a story must clear uses the full points, so the discount never hides a real match.
-      const discounted = hs.reduce((sum, h) => sum + (common(h.key) ? Math.max(h.points - 1, 2) : h.points), 0);
+      const discounted = hs.reduce((sum, h) => sum + rankPoints(h.points, common(h.key)), 0);
       // A question word in the story's own title is the strongest sign the user filed it under that topic.
       const title = [...contentWords(story.title)];
       const titleBonus = TITLE_BONUS * [...q.words].filter((qw) => title.some((t) => wordsMatch(qw, t))).length;
-      return { story, index, hs, score: discounted + titleBonus, bar: score(hs) + titleBonus, ctx: context ? score(hits(c, texts[index] ?? "")) : 0, breadth: breadth(q, texts[index] ?? "") };
+      const ctx = context ? score(hits(c, texts[index] ?? "")) : 0;
+      return { story, index, hs, score: discounted + titleBonus, bar: score(hs) + titleBonus, ctx, breadth: breadth(q, texts[index] ?? "") };
     })
-    .sort((a, b) => b.score - a.score || exactHits(b.hs) - exactHits(a.hs) || b.ctx - a.ctx || b.breadth - a.breadth || numbers(b.story) - numbers(a.story) || a.index - b.index);
+    .sort((a, b) => compareCandidates(candidate(a), candidate(b)));
   // A view question needs two of its own words in the story; anything else needs one word or a related word.
   const ranked = scored.filter((r) => (view ? exactHits(r.hs) >= 2 : r.bar >= MIN_SCORE));
 
@@ -510,7 +555,7 @@ export function selectStories(
     first = byLead ?? { story: stories[0], index: 0, hs: [], score: 0, bar: 0, ctx: 0, breadth: 0 };
   }
 
-  const sentenceScore = (text: string) => score(hits(q, text)) * 10 + (context ? score(hits(c, text)) : 0) + (HAS_NUMBER.test(text) ? 1 : 0);
+  const sentenceScore = (text: string) => sentenceWeight(score(hits(q, text)), context ? score(hits(c, text)) : 0, HAS_NUMBER.test(text));
   const s = first.story.sentences;
   // A run of sentences must contain one that matches the question, whenever the story has one, so a tight word
   // limit can never leave a draft that does not answer. Each candidate run is trimmed to the word limit from its
@@ -550,7 +595,10 @@ export function selectStories(
   return {
     pick: { story: pick, sentences },
     matched: shown,
-    weak: !chosen && (fallback !== false || shown.length <= 1 || inDraft.length === 0),
+    // Weak when the story itself matched on one word or less, or the draft holds none of what matched.
+    weak: !chosen && (fallback !== false || first.hs.length <= 1 || inDraft.length === 0),
+    // What the story matched on, including sentences left out to fit the limit.
+    storyMatched: fallback ? [] : first.hs.map((h) => h.label),
     fallback,
     chosen,
     // Other stories that passed the bar, so a wrong pick is one --story away from right.
@@ -603,6 +651,7 @@ export function draftAnswer(
     story: selection.pick.story.title,
     matched: selection.matched,
     weak: selection.weak,
+    storyMatched: selection.storyMatched,
     fallback: selection.fallback,
     chosen: selection.chosen,
     alternatives: selection.alternatives,

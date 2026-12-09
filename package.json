@@ -24,7 +24,8 @@
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && npm test",
     "eval": "node evals/run.ts --split test",
-    "eval:answers": "node evals/answers/run.ts --split test"
+    "eval:answers": "node evals/answers/run.ts --split test",
+    "mutants": "node evals/answers/mutants.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

@@ -125,11 +125,15 @@ export const answerCommand: Command = async (args, ctx) => {
   out(io);
   out(io, `Story used: ${answer.story}${answer.chosen ? " (chosen with --story)" : ""}`);
   if (answer.matched.length) out(io, `Matched on: ${answer.matched.map((m) => singleLine(m)).join(", ")}`);
+  const leftOut = answer.storyMatched.filter((m) => !answer.matched.some((d) => d.split(" ")[0] === m.split(" ")[0]));
+  if (leftOut.length) out(io, `The story also matched on ${leftOut.map((m) => singleLine(m)).join(", ")}, in sentences left out to fit the word limit.`);
   const titleOnly = answer.matched.length > 0 && answer.matched.every((m) => m.endsWith("(title)"));
   if (answer.weak && !answer.fallback) {
     out(io, titleOnly
       ? "Only the story's title matched; none of its sentences use the question's words, so check this is the story you mean."
-      : "Only one word of the question matched, so check this is the story you mean.");
+      : answer.storyMatched.length <= 1
+        ? "Only one word of the question matched this story, so check it is the one you mean."
+        : "None of the matched words are in the drafted sentences, so check this is the story you mean.");
   }
   if (answer.alternatives.length) {
     out(io, "Other stories that matched:");

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { asksForView, draftAnswer, findStory, viewKind, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
+import { asksForView, betterRun, compareCandidates, draftAnswer, findStory, rankPoints, sentenceWeight, viewKind, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
 
 const BANK = `# Intro that belongs to no story
 
@@ -269,6 +269,131 @@ I wrote a diff harness that compared every nightly export with the previous one,
     const stories = parseStoryBank("## Launch\n\nWe went live without a delay and grew 3 times.\n");
     expect(selectStories(stories, "How have you influenced people without authority?")).toBeNull();
     expect(selectStories(stories, "Tell us about a time you went above and beyond.")).toBeNull();
+  });
+});
+
+describe("every rule has a test (killing mutants from evals/answers/mutants.ts)", () => {
+  it.each(["Its margin rose by 3 points.", "This cut costs by 10%.", "These sales grew by half."])("does not open a run on: %s", (sentence) => {
+    expect(standsAlone(sentence)).toBe(false);
+  });
+
+  it.each([
+    "Six months later, the waiting list was down to 7 weeks.",
+    "Within weeks the alerts stopped.",
+    "In the first term we recruited 22 volunteers.",
+    "By the summer we had raised £9,400.",
+  ])("does not open a run on a time phrase that counts from earlier: %s", (sentence) => {
+    expect(standsAlone(sentence)).toBe(false);
+  });
+
+  it("reads a STAR label with the colon outside the emphasis, and a label line starts a new sentence", () => {
+    const [a] = parseStoryBank("## A\n\n**Action**: I split returns into lanes.\n");
+    expect(a?.sentences).toEqual(["I split returns into lanes."]);
+    const [b] = parseStoryBank("## B\n\n**Situation:** Returns took 21 days\n**Action:** I split returns into lanes.\n");
+    expect(b?.sentences).toEqual(["Returns took 21 days.", "I split returns into lanes."]);
+  });
+
+  it.each([
+    ["We used tools, e.g. Excel and SQL. It worked.", ["We used tools, e.g. Excel and SQL.", "It worked."]],
+    ["We used one, i.e. March data. It worked.", ["We used one, i.e. March data.", "It worked."]],
+    ["We sold books, pens etc. The shop grew.", ["We sold books, pens etc. The shop grew."]],
+    ["We opened in the U.K. Then we grew.", ["We opened in the U.K. Then we grew."]],
+  ])("never ends a sentence at an abbreviation: %s", (text, sentences) => {
+    expect(splitProse(text)).toEqual(sentences);
+  });
+
+  it.each([
+    ["improve", "improvements"],
+    ["quick", "quickly"],
+    ["connect", "connection"],
+    ["connect", "connections"],
+    ["organise", "organisation"],
+    ["organise", "organisations"],
+    ["improve", "improving"],
+    ["fail", "failures"],
+    ["saved", "saving"],
+  ])("matches %s and %s through a real ending", (a, b) => {
+    expect(wordsMatch(a, b)).toBe(true);
+  });
+
+  it("treats a short word's plural as the same word, with no help from the title", () => {
+    const bank = "## Giving\n\nIt brought in 3,000 new donors.\n\n## Shop\n\nI ran a shop.\n";
+    expect(selectStories(parseStoryBank(bank), "How have you grown a donor base?")?.pick.story.title).toBe("Giving");
+  });
+
+  it("does not read 'deal with' as a sales deal", () => {
+    const bank = "## Big deal\n\nI closed a £2m deal with a bank.\n";
+    expect(selectStories(parseStoryBank(bank), "Tell us about a time you had to deal with a late shipment.")).toBeNull();
+  });
+
+  it.each([
+    ["Tell us about working with stakeholders.", "## Weekly sessions\n\nI ran weekly sessions with every department.\n"],
+    ["Tell us about supporting clients.", "## Tickets\n\nI answered 300 user tickets a week.\n"],
+    ["Tell us about negotiating.", "## Carriers\n\nI renegotiated 3 carrier contracts.\n"],
+    ["Have you led a project?", "## Rollout\n\nI took on leadership of the rollout.\n"],
+    ["Tell us about events.", "## Expos\n\nI staffed a booth at 5 expos.\n"],
+    ["Tell us about something you created.", "## Intake\n\nI designed a new intake form.\n"],
+  ])("finds a story only through a related word: %s", (question, bank) => {
+    const s = selectStories(parseStoryBank(bank), question);
+    expect(s?.matched.some((m) => m.includes("(related:"))).toBe(true);
+  });
+
+  it("does not answer from a loose short-word link alone (2 points, under the bar of 3)", () => {
+    expect(selectStories(parseStoryBank("## Trip\n\nI booked 3,000 hotel rooms.\n"), "Tell us about a book you wrote.")).toBeNull();
+  });
+
+  it("discounts a shared word by one point, never below 2, for ranking only", () => {
+    expect(rankPoints(4, true)).toBe(3);
+    expect(rankPoints(3, true)).toBe(2);
+    expect(rankPoints(2, true)).toBe(2);
+    expect(rankPoints(4, false)).toBe(4);
+  });
+
+  it("breaks ties between stories in the documented order", () => {
+    const base = { score: 5, exact: 1, ctx: 0, breadth: 1, figures: 0, index: 1 };
+    const later = { ...base, index: 2 };
+    expect(compareCandidates({ ...later, score: 6 }, base)).toBeLessThan(0);
+    expect(compareCandidates({ ...later, exact: 2 }, base)).toBeLessThan(0);
+    expect(compareCandidates({ ...later, ctx: 3 }, base)).toBeLessThan(0);
+    expect(compareCandidates({ ...later, breadth: 2 }, base)).toBeLessThan(0);
+    expect(compareCandidates({ ...later, figures: 1 }, base)).toBeLessThan(0);
+    expect(compareCandidates(later, base)).toBeGreaterThan(0);
+    // An earlier key outweighs every later one.
+    expect(compareCandidates({ ...later, exact: 2, ctx: 9, breadth: 9, figures: 9 }, { ...base, score: 6 })).toBeGreaterThan(0);
+  });
+
+  it("weighs a sentence by its question matches first, then the lead, then a figure", () => {
+    expect(sentenceWeight(1, 0, false)).toBe(10);
+    expect(sentenceWeight(0, 3, false)).toBe(3);
+    expect(sentenceWeight(0, 0, true)).toBe(1);
+    expect(sentenceWeight(2, 0, false)).toBeGreaterThan(sentenceWeight(0, 9, true));
+  });
+
+  it("chooses between runs in the documented order", () => {
+    const run = (n: number, score: number, fits: boolean, endsOnResult = false) => ({ run: Array.from({ length: n }, () => "w"), score, fits, endsOnResult });
+    expect(betterRun(run(1, 0, true), run(1, 99, false))).toBe(true);
+    expect(betterRun(run(1, 0, true, true), run(3, 99, true))).toBe(true);
+    expect(betterRun(run(1, 5, true), run(2, 3, true))).toBe(true);
+    expect(betterRun(run(2, 5, true), run(1, 5, true))).toBe(true);
+    expect(betterRun(run(1, 0, false), run(2, 9, false))).toBe(true);
+    expect(betterRun(run(1, 9, false), run(1, 0, false))).toBe(true);
+  });
+
+  it("lists exactly two alternatives when more stories match", () => {
+    const bank = ["A", "B", "C", "D"].map((t, i) => `## ${t}\n\nI cut costs by ${i + 1}0%.\n`).join("\n");
+    expect(selectStories(parseStoryBank(bank), "How have you cut costs?")?.alternatives).toHaveLength(2);
+  });
+
+  it("drafts at most four sentences when called without a word limit", () => {
+    const bank = "## Long\n\nI cut costs. I hired two staff. I trained both. I wrote a plan. I ran the plan. Costs fell 9%.\n";
+    expect(selectStories(parseStoryBank(bank), "How have you cut costs?")?.pick.sentences.length).toBe(4);
+  });
+
+  it("says when the story matched more than the drafted sentences hold", () => {
+    const bank = "## Bid\n\nI wrote a funding bid for the trust that won £64,000 over three years for the youth service. The trustees later asked me to train two other staff in bid writing.\n";
+    const a = draftAnswer(bank, "Describe a successful funding bid you wrote.", { maxWords: 15, bannedWords: [] });
+    expect(a?.storyMatched.length).toBeGreaterThan(a?.matched.length ?? 0);
+    expect(a?.weak).toBe(false);
   });
 });
 

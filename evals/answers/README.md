@@ -7,6 +7,7 @@ node evals/answers/run.ts                # held-out test split: every gate (tota
 node evals/answers/run.ts --split fresh  # second held-out split, written later: every gate (totals only)
 node evals/answers/run.ts --split dev    # dev split, case by case: the only one used for tuning
 node evals/answers/run.ts --cases        # also print each case of a held-out split
+node evals/answers/mutants.ts            # break each rule of the drafter in turn; every break must be caught
 ```
 
 ## Gates
@@ -30,14 +31,18 @@ The minimums are in [`thresholds.json`](thresholds.json); each was set before it
 | `result_included` | 1 | A story that fits whole keeps its last sentence, usually its result |
 | `result_when_fits` | 1 | At four limits, when a run with a match that ends on the result fits, the draft ends on the result |
 
-`coherence`, `verbatim`, `no_markdown`, `tight_limit`, `fills_limit` and `result_when_fits` use their own rules, written separately from the drafter. Each has been checked by breaking the drafter on purpose and watching the gate fail; [HISTORY.md](HISTORY.md) lists those checks.
+`coherence`, `verbatim`, `no_markdown`, `tight_limit`, `fills_limit` and `result_when_fits` use their own rules, written separately from the drafter.
+
+## Mutation testing
+
+[`mutants.ts`](mutants.ts) breaks one rule of the drafter at a time (124 mutants): each word and opener that stops a sentence opening a draft, each word ending, each related-word group, each emphasis and parsing rule, every ranking tie-break and weight, and every rule for choosing the run of sentences. After each break it runs the answer unit tests, then the eval on the test, fresh and dev splits. A mutant is caught if anything fails. All 124 are caught, and CI runs it on every push, so a rule the README relies on cannot quietly stop being tested.
 
 ## Data
 
-Twenty-three fictional story banks in prose, bullets, numbered lists, STAR format with bold or italic labels, and stories of five to seven sentences, with wrapped list lines, abbreviations ("e.g.", "Dr.", "Ltd."), identifiers such as `customer_ref`, emphasis in every markdown form, and sentences that point back with "that" or open with "Since then". Each case was labelled by hand before its first run.
+Twenty-four fictional story banks in prose, bullets, numbered lists, STAR format with bold or italic labels, and stories of five to seven sentences, with wrapped list lines, abbreviations ("e.g.", "Dr.", "Ltd."), identifiers such as `customer_ref`, emphasis in every markdown form, and sentences that point back with "that" or open with "Since then" or "Six months later". Each case was labelled by hand before its first run.
 
 - [`dev.json`](dev.json): 86 cases. Tuned against, including independent reviewers' failing questions.
-- [`test.json`](test.json): 170 cases on 15 banks, held out from tuning. It has been read after every round since round 1, so it is a weaker check than its name suggests.
+- [`test.json`](test.json): 175 cases on 16 banks, held out from tuning. It has been read after every round since round 1, so it is a weaker check than its name suggests.
 - [`fresh.json`](fresh.json): 26 cases on 3 banks ([`fresh/`](fresh)), written in round 14 before that round's changes and run once.
 
 ## Results
@@ -45,10 +50,10 @@ Twenty-three fictional story banks in prose, bullets, numbered lists, STAR forma
 | Split | story | candidates | abstain | every other gate |
 | --- | --- | --- | --- | --- |
 | dev, 86 cases | 0.976 | 1 | 0.927 | 1 |
-| test, 170 cases | 0.916 | 0.963 | 0.95 (57 of 60) | 1 |
+| test, 175 cases | 0.919 | 0.964 | 0.951 (58 of 61) | 1 |
 | fresh, 26 cases | 1 | 1 | 1 | 1 |
 
-Questions written by independent reviewers, on banks of their own, did worse: between 60% and 93% right first time across fourteen rounds (73% in round 14), and 78% to 100% of their trick questions refused. Expect real questions to land there, and check the "Matched on" line and the alternatives.
+Questions written by independent reviewers, on banks of their own, did worse: between 60% and 93% right first time across fifteen rounds (77% in the latest), and 78% to 100% of their trick questions refused. Expect real questions to land there, and check the "Matched on" line and the alternatives.
 
 ## What it still gets wrong
 
@@ -56,6 +61,6 @@ Questions written by independent reviewers, on banks of their own, did worse: be
 - **Words the story does not use.** "Tell us about a complex project you delivered on time" gets no draft from a warehouse-move story that never says "project"; "Have you supported a fundraise?" picks the support-queue story. Acronyms under three letters ("CI", "QA") never match.
 - **Near forms.** "teachers" does not meet "teach", and "response" does not meet "reply".
 - **Short drafts that end on the result.** When the only run that reaches the result and fits is short (because the sentences before it point back), the draft can be just that run: "Missed first appointments fell..." with no setup. That is the rule working as designed; use `--story` with a different question, or rewrite the story so its middle sentences name things instead of saying "it" or "they".
-- **Not measured:** in a story longer than the word limit the draft can stop before the result, and a sentence opening with a noun that points back ("The client renewed...") can still start a draft.
+- **Not measured:** in a story longer than the word limit the draft can stop before the result, and a sentence opening with a noun that points back ("The client renewed...") or a time phrase scout does not list ("That spring...") can still start a draft.
 
 If your stories use the words your applications ask about, are short, and name things instead of saying "that", matching works well. How each of these came to be found and fixed, round by round, is in [HISTORY.md](HISTORY.md).

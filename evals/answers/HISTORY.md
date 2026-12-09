@@ -1,6 +1,6 @@
 # scout answer eval: history
 
-How `scout answer` and its eval changed over fifteen rounds of independent review, with every number and every change made after a held-out run. The current state is in [README.md](README.md).
+How `scout answer` and its eval changed over sixteen rounds of independent review, with every number and every change made after a held-out run. The current state is in [README.md](README.md).
 
 ## Results by round
 
@@ -37,6 +37,9 @@ How `scout answer` and its eval changed over fifteen rounds of independent revie
 | 15 | dev, 86 cases | 0.976 | 0.927 | 1 | 1 | 1 |
 | 15 | test, 170 cases | 0.916 | 0.95 | 1 | 1 | 1 |
 | 15 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
+| 16 | dev, 86 cases | 0.976 | 0.927 | 1 | 1 | 1 |
+| 16 | test, 175 cases | 0.919 | 0.951 | 1 | 1 | 1 |
+| 16 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
 
 `candidates_include` (the right story suggested or listed) was 0.95 on test in round 5, exactly at its gate, 0.957 in round 6, 0.959 in round 7 and 0.963 in round 8 (1 on dev each time). `verbatim` scored 1 on every test run since round 4, `draft_has_match` 1 on test in rounds 7 and 8, and `within_limit` 1 on test in rounds 8 and 9 (on dev, its first run caught one over-limit draft before the round-8 fix). In round 9, `candidates_include` was 0.978, `tight_limit` 1 (its first dev run caught one draft longer than needed, which the round-9 fix removed) and `result_included` 1.
 
@@ -122,11 +125,17 @@ What changed between rounds:
   - "IT" in capitals is the department, not the pronoun, in both rules.
   - The event words are whole words ("trade", not "trade show"), "stand" is gone, and "show", "showed" and "demonstrated" are framing verbs.
   - "led" joined the leadership words.
-  - Unit tests now cover every opener, every pronoun, each emphasis form and the "IT" exception. Deleting any one of ten such rules fails at least one unit test, and four of them also fail an eval gate.
+  - Unit tests were added for the openers the reviewer named, each emphasis form and the "IT" exception; deleting any one of ten such rules failed at least one test. (This round's note first said every pronoun was covered; round 16's mutation run showed "its", "this" and "these" were not.)
   - The eval's header counts every case once, using the same "no fitting story" count as `abstain_accuracy`.
   - 6 held-out test cases (a bank with *em*, _em_, __bold__, "Since then", "In the end" and an IT acronym) were written before the round's changes.
-
+- **Round 16**, after a review found that most ranking and matching rules could be deleted without any test noticing, and that the round-15 note overclaimed:
+  - [`mutants.ts`](mutants.ts) now breaks each of 124 rules in turn and requires a unit test or eval gate to fail. Its first run caught 82 of 121; after new unit tests (one per surviving rule) all 124 are caught, and CI runs it on every push.
+  - Writing those tests found a real bug: a related word with a dropped "e" ("negotiating" for "negotiate") never joined its group. Groups now allow it.
+  - Ranking and run-choice rules are small named functions (`rankPoints`, `compareCandidates`, `sentenceWeight`, `betterRun`) with direct tests.
+  - Time phrases that count from earlier ("Six months later", "Within weeks", "In the first term", "By the summer") no longer open a draft mid-story.
+  - The weak-match warning comes from what the story matched, and the output says when matched words sat in sentences left out to fit the limit.
+  - 5 held-out test cases on a bank of time-phrase openers were written before the round's changes.
 
 ## Independent reviewers' own questions
 
-Independent reviewers' own questions scored lower than the eval: about 70 to 75% right before round 3, about 60% (16 of 27) before round 4, 69% (25 of 36) before round 5, 81% right first time (21 of 26; 92% suggested or listed, 17 of 18 trick questions refused) before round 6, 89% right first time (25 of 28; 93% suggested or listed) but only 21 of 27 trick questions refused before round 7, 76% right first time (19 of 25; 84% suggested or listed, 12 of 15 trick questions refused) before round 8, 93% (28 of 30; 11 of 14 trick questions refused) before round 9, 77% right first time (20 of 26; 85% suggested or listed, 12 of 14 trick questions refused) before round 10, 88% (22 of 25; every right story suggested or listed, 13 of 14 trick questions refused) before round 11, 89% of all outcomes right (33 of 37 answerable right first time, 17 of 19 trick questions refused) before round 12, 86% right first time (25 of 29; 90% suggested or listed, 16 of 18 with no fitting story refused) before round 13, 81% (22 of 27; 25 of 27 suggested or listed; 14 of 16 refused) before round 14, and 73% (19 of 26; 20 of 26 suggested or listed; 14 of 14 refused) before round 15, on banks written in other styles. Their failures became dev cases.
+Independent reviewers' own questions scored lower than the eval: about 70 to 75% right before round 3, about 60% (16 of 27) before round 4, 69% (25 of 36) before round 5, 81% right first time (21 of 26; 92% suggested or listed, 17 of 18 trick questions refused) before round 6, 89% right first time (25 of 28; 93% suggested or listed) but only 21 of 27 trick questions refused before round 7, 76% right first time (19 of 25; 84% suggested or listed, 12 of 15 trick questions refused) before round 8, 93% (28 of 30; 11 of 14 trick questions refused) before round 9, 77% right first time (20 of 26; 85% suggested or listed, 12 of 14 trick questions refused) before round 10, 88% (22 of 25; every right story suggested or listed, 13 of 14 trick questions refused) before round 11, 89% of all outcomes right (33 of 37 answerable right first time, 17 of 19 trick questions refused) before round 12, 86% right first time (25 of 29; 90% suggested or listed, 16 of 18 with no fitting story refused) before round 13, 81% (22 of 27; 25 of 27 suggested or listed; 14 of 16 refused) before round 14, 73% (19 of 26; 20 of 26 suggested or listed; 14 of 14 refused) before round 15, and 77% (20 of 26; 22 of 26 suggested or listed; 14 of 16 refused) before round 16, on banks written in other styles. Their failures became dev cases.
