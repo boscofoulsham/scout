@@ -118,7 +118,9 @@ export function insights(leads: Lead[], pipeline: string): InsightsReport {
 
   const rows: RateRow[] = [];
   const warnings: string[] = [];
-  if (acted.length < TOO_FEW_OUTCOMES_BELOW) {
+  if (acted.length === 0) {
+    warnings.push("no acted-on leads yet: nothing to compare");
+  } else if (acted.length < TOO_FEW_OUTCOMES_BELOW) {
     warnings.push(`only ${acted.length} acted-on lead${acted.length === 1 ? "" : "s"}: too few outcomes to trust differences yet`);
   }
   if (acted.length > 0) {

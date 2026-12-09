@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { expectLinearTime, repeatTo } from "../helpers/timing.ts";
 import { fakeHttp } from "../../src/http/index.ts";
 import type { RunContext } from "../../src/types.ts";
 import { companyFromRoleTitle, fetchFeed, parseFeed, roleTitleWithoutCompany } from "../../src/sources/rss/index.ts";
@@ -110,15 +111,17 @@ describe("parseFeed: hostile and broken input", () => {
       "<rss version=\"0.91\"><channel><item><title>A &amp; B</title><link>https://n.example/1</link></item></channel></rss>";
     expect(parseFeed(xml)).toEqual([{ id: "https://n.example/1", title: "A & B", link: "https://n.example/1", summary: "" }]);
   });
-  it.each(['<!DOCTYPE "', "<!DOCTYPE x [", "<!--", "<![CDATA[", "<!"])("refuses or reads 1 MB of %j well under 2 s", (unit) => {
-    const xml = `<rss>${unit.repeat(Math.ceil(1_000_000 / unit.length))}</rss>`;
-    const t = performance.now();
-    try {
-      parseFeed(xml);
-    } catch {
-      // Refusing is a fine answer; only the time matters here.
-    }
-    expect(performance.now() - t).toBeLessThan(2000);
+  it.each(['<!DOCTYPE "', "<!DOCTYPE x [", "<!--", "<![CDATA[", "<!"])("refuses or reads 1 MB of %j in time proportional to its size", (unit) => {
+    expectLinearTime(
+      (n) => `<rss>${repeatTo(unit, n)}</rss>`,
+      (xml) => {
+        try {
+          parseFeed(xml);
+        } catch {
+          // Refusing is a fine answer; only the time matters here.
+        }
+      },
+    );
   });
   it("treats DOCTYPE text inside CDATA or a comment as text", () => {
     const xml =

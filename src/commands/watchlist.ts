@@ -20,7 +20,8 @@ Options:
 `;
 
 function describe(c: WatchCompany): string {
-  const board = c.ats ? `${c.ats}${c.boardId ? `:${c.boardId}` : ""}` : "no board yet";
+  const searched = c.lastDiscoveryAt ? ` (last searched ${c.lastDiscoveryAt.slice(0, 10)})` : "";
+  const board = c.ats ? `${c.ats}${c.boardId ? `:${c.boardId}` : ""}` : `no board yet${searched}`;
   const why = c.reason ? `  (${singleLine(c.reason)})` : "";
   return `  ${watchHandle(c.name)}  ${singleLine(c.name)}  [${c.status}, ${c.origin}]  ${singleLine(board)}${why}`;
 }
@@ -59,7 +60,7 @@ async function discover(ctx: Ctx, pipelineFile: string | undefined, state: strin
     now: deps.now,
     http: deps.liveHttp(),
     log: (line) => tried.push(line),
-  });
+  }, { retryNow: true });
   store.saveWatchlist(name, result.companies);
   out(io, `Watchlist for ${name}: ${plural(result.companies.length, "company", "companies")}`);
   printList(ctx, result.companies);

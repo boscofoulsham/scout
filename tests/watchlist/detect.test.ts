@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectLinearTime, repeatTo } from "../helpers/timing.ts";
 import { detectAll, detectAts, normaliseBoardId } from "../../src/watchlist/index.ts";
 import { fixture } from "./helpers.ts";
 
@@ -115,12 +116,9 @@ describe("detectAll on hostile input", () => {
   });
 
   it.each(["a", "a.", "a-", "1-", "ashbyhq.com/embed?", "jobs.ashbyhq.com/", ".teamtailor.com", "a.teamtailor.co", "boards.greenhouse.io/"])(
-    "1 MB of %j takes well under 2 s",
+    "1 MB of %j takes time in proportion to its size",
     (unit) => {
-      const text = unit.repeat(Math.ceil(1_000_000 / unit.length));
-      const t = performance.now();
-      detectAll(text);
-      expect(performance.now() - t).toBeLessThan(2000);
+      expectLinearTime((n) => repeatTo(unit, n), (text) => detectAll(text));
     },
   );
 });

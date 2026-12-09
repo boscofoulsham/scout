@@ -8,15 +8,18 @@ const TWO_LEVEL_SUFFIXES = new Set([
   "com.au", "net.au", "org.au", "co.nz", "co.jp", "co.za", "co.in", "com.br", "com.mx", "com.sg",
 ]);
 
-/**
- * Trailing words that do not tell two companies apart. The investor words are here because funds
- * are written both ways ("Hollowfield" and "Hollowfield Ventures") while their domain carries only
- * the name; sector words such as "health" are not, since they often are the name.
- */
-const LEGAL_SUFFIXES = new Set([
-  "ltd", "limited", "plc", "inc", "llc", "gmbh", "sas", "bv", "co", "group", "technologies", "labs",
-  "ventures", "capital", "partners", "vc",
+/** Trailing words that only state a company's legal form. */
+const LEGAL_FORMS = new Set([
+  "ltd", "limited", "plc", "inc", "incorporated", "llc", "gmbh", "ag", "corp", "corporation", "co", "bv",
+  "sa", "sas", "ab", "oy",
 ]);
+
+/**
+ * Trailing words that do not tell two companies apart when matching. The investor words are here
+ * because funds are written both ways ("Hollowfield" and "Hollowfield Ventures") while their domain
+ * carries only the name; sector words such as "health" are not, since they often are the name.
+ */
+const DESCRIPTORS = new Set(["group", "technologies", "labs", "ventures", "capital", "partners", "vc"]);
 
 function keyFromDomain(domain: string): string {
   const host = domain
@@ -50,18 +53,29 @@ function joinInitials(words: string[]): string[] {
 }
 
 /**
+ * The folded words of a company name, with trailing legal forms dropped while more words remain
+ * ("Kestrel Health Ltd." -> kestrel, health). Descriptor words such as "Labs" or "Ventures" are
+ * dropped too unless keepDescriptors is set: matching wants them gone, while a board slug guess
+ * wants the name as the company writes it.
+ */
+export function companyNameWords(name: string, opts: { keepDescriptors?: boolean } = {}): string[] {
+  const words = joinInitials(foldForMatch(name.replace(/&/g, " and ")).split(" ").filter(Boolean));
+  const droppable = (w: string): boolean => LEGAL_FORMS.has(w) || (!opts.keepDescriptors && DESCRIPTORS.has(w));
+  while (words.length > 1 && droppable(words[words.length - 1] ?? "")) words.pop();
+  return words;
+}
+
+/**
  * Normalised company key. Prefers the registrable part of the domain without its TLD
- * (kestrelhealth.example -> kestrelhealth); otherwise folds the name, drops trailing legal
- * suffixes while more words remain, and removes spaces ("Kestrel Health Ltd." -> kestrelhealth).
+ * (kestrelhealth.example -> kestrelhealth); otherwise the name's words without spaces
+ * ("Kestrel Health Ltd." -> kestrelhealth).
  */
 export function companyKey(name: string, domain?: string): string {
   if (domain?.trim()) {
     const fromDomain = keyFromDomain(domain);
     if (fromDomain) return fromDomain;
   }
-  const words = joinInitials(foldForMatch(name.replace(/&/g, " and ")).split(" ").filter(Boolean));
-  while (words.length > 1 && LEGAL_SUFFIXES.has(words[words.length - 1] ?? "")) words.pop();
-  return words.join("");
+  return companyNameWords(name).join("");
 }
 
 // Words that mark a title segment as a place or work arrangement rather than part of the role.

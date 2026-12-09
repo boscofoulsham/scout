@@ -4,19 +4,16 @@
 // criteria.model.max_adjust and reclassify by the same thresholds; it never touches a reject that
 // an exclusion or two failed hard musts decided, and never consults the model for one.
 
-import type { Condition, Criteria } from "../config/schema.ts";
+import type { Criteria } from "../config/schema.ts";
 import type { Lead, ModelClient, RuleResult, Score } from "../types.ts";
 import { classify, factsFrom, isLockedReject } from "./classify.ts";
-import { evalCondition as evaluate, leadExtraction } from "./condition.ts";
+import { evalCondition, leadExtraction } from "./condition.ts";
 import { buildPrompt, DEFAULT_MAX_ADJUST, parseAdjustment } from "./model.ts";
 
+export { evalCondition } from "./condition.ts";
+export type { ConditionResult } from "./condition.ts";
 export { buildPrompt, firstJsonObject, parseAdjustment } from "./model.ts";
 export { compileRegex, phrasePattern } from "./match.ts";
-
-/** Evaluates one condition against a lead. reason quotes what matched or says what was missing. */
-export function evalCondition(cond: Condition, lead: Lead): { matched: boolean; reason: string } {
-  return evaluate(cond, lead);
-}
 
 /** Deterministic score and classification. See docs/DESIGN.md "Scoring" for the exact semantics. */
 export function scoreLead(lead: Lead, criteria: Criteria): Score {
@@ -26,16 +23,16 @@ export function scoreLead(lead: Lead, criteria: Criteria): Score {
 
   const results: RuleResult[] = [];
   for (const rule of criteria.must) {
-    const r = evaluate(rule.when, subject);
+    const r = evalCondition(rule.when, subject);
     results.push({ ruleId: rule.id, kind: "must", matched: r.matched, points: 0, reason: r.reason });
   }
   for (const rule of criteria.exclude) {
-    const r = evaluate(rule.when, subject);
+    const r = evalCondition(rule.when, subject);
     results.push({ ruleId: rule.id, kind: "exclude", matched: r.matched, points: 0, reason: r.reason });
   }
   let matchedWeight = 0;
   for (const rule of criteria.prefer) {
-    const r = evaluate(rule.when, subject);
+    const r = evalCondition(rule.when, subject);
     if (r.matched) matchedWeight += rule.weight;
     // points: this rule's share of the 0-100 value, to one decimal place.
     results.push({ ruleId: rule.id, kind: "prefer", matched: r.matched, points: r.matched ? share(rule.weight) : 0, reason: r.reason });

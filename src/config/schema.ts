@@ -1,5 +1,4 @@
 // Pipeline YAML schema. One file per pipeline: pipelines are config, not code.
-// Owned by the lead. Builders import the types; ask for changes instead of editing.
 
 import { z } from "zod";
 import { EXTRACTION_FIELDS, STAGES } from "../types.ts";

@@ -1,8 +1,8 @@
 // Greenhouse: GET boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true -> { jobs: [...], meta }.
 import type { RawItem } from "../../types.ts";
 import { decodeEntities } from "../../util/text.ts";
-import { compact, escapeHtml, html, isRecord, joinLocations, line, MAX_POSTINGS, str, textToHtml, toIso } from "./shared.ts";
-import type { BoardMeta } from "./shared.ts";
+import { capPostings, compact, escapeHtml, html, isRecord, joinLocations, line, str, textToHtml, toIso } from "./shared.ts";
+import type { BoardMeta, ParsedBoard } from "./shared.ts";
 
 /** `content` is HTML that Greenhouse has entity-escaped, so it is decoded once and then stripped. */
 function content(v: unknown): string | undefined {
@@ -15,11 +15,12 @@ function names(v: unknown): string[] {
   return v.map((d) => (isRecord(d) ? line(d.name) : undefined)).filter((n) => n !== undefined);
 }
 
-export function parseGreenhouse(body: string, meta: BoardMeta): RawItem[] {
+export function parseGreenhouse(body: string, meta: BoardMeta): ParsedBoard {
   const data: unknown = JSON.parse(body);
   if (!isRecord(data) || !Array.isArray(data.jobs)) throw new Error("expected an object with a jobs array");
   const items: RawItem[] = [];
-  for (const j of data.jobs.slice(0, MAX_POSTINGS)) {
+  const { entries, listed } = capPostings(data.jobs);
+  for (const j of entries) {
     if (!isRecord(j)) continue;
     const title = line(j.title);
     const url = str(j.absolute_url);
@@ -45,7 +46,7 @@ export function parseGreenhouse(body: string, meta: BoardMeta): RawItem[] {
       ...(extra ? { extra } : {}),
     });
   }
-  return items;
+  return { items, listed };
 }
 
 export function renderGreenhouse(items: RawItem[]): string {

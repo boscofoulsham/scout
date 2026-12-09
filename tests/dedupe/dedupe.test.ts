@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   canonicalId,
   companyKey,
+  companyNameWords,
   companyMatchKeys,
   dedupe,
   foldPossessives,
@@ -66,6 +67,15 @@ describe("companyKey", () => {
     expect(companyKey("Tallowmere Freight Group plc")).toBe("tallowmerefreight");
     expect(companyKey("Brackenly B.V.")).toBe("brackenly");
     expect(companyKey("Café Lumière Quillon SAS")).toBe("cafelumierequillon");
+    expect(companyKey("Fjordvik Robotics AB")).toBe("fjordvikrobotics");
+    expect(companyKey("Lumen Data Oy")).toBe("lumendata");
+    expect(companyKey("Kestrel Health Corporation")).toBe("kestrelhealth");
+  });
+
+  it("shares its word folding with discovery, which keeps brand words such as Labs for slug guesses", () => {
+    expect(companyNameWords("Heron Labs Ltd.")).toEqual(["heron"]);
+    expect(companyNameWords("Heron Labs Ltd.", { keepDescriptors: true })).toEqual(["heron", "labs"]);
+    expect(companyNameWords("Brackenly B.V.", { keepDescriptors: true })).toEqual(["brackenly"]);
   });
 
   it("keeps a suffix word when it is the whole name", () => {

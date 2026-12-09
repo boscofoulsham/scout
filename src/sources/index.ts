@@ -1,4 +1,4 @@
-// Builds Source objects from a pipeline's source config. Owned by the lead.
+// Builds Source objects from a pipeline's source config.
 // Every adapter returns warnings instead of throwing, so one broken board never stops a run.
 
 import type { SourceConfig } from "../config/schema.ts";
@@ -45,6 +45,7 @@ export function buildSource(
             out.items.push(...r.items);
             out.signals.push(...r.signals);
             out.warnings.push(...r.warnings);
+            if (r.partial) out.partial = true;
           }
           return out;
         },

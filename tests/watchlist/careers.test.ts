@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectLinearTime, repeatTo } from "../helpers/timing.ts";
 import { countJobLinks, hasJobPostingJsonLd, looksLikeJobList } from "../../src/watchlist/careers.ts";
 
 describe("careers page evidence", () => {
@@ -21,13 +22,12 @@ describe("careers page evidence", () => {
   });
 
   it.each(["<a", "<a ", "<a href=", '<a href="/jobs/', "<script", '<script type="application/ld+json">', "<a<script>"])(
-    "1 MB of %j takes well under 2 s",
+    "1 MB of %j takes time in proportion to its size",
     (unit) => {
-      const html = unit.repeat(Math.ceil(1_000_000 / unit.length));
-      const t = performance.now();
-      looksLikeJobList(html);
-      countJobLinks(html);
-      expect(performance.now() - t).toBeLessThan(2000);
+      expectLinearTime((n) => repeatTo(unit, n), (html) => {
+        looksLikeJobList(html);
+        countJobLinks(html);
+      });
     },
   );
 });

@@ -1,5 +1,4 @@
 // Public job-board endpoints and hosted-board URL patterns for each supported ATS.
-// Owned by the lead: used by both the ATS adapters (src/sources/ats/*) and discovery (src/watchlist/*).
 // Every endpoint here is the vendor's public, unauthenticated board feed: the same data the
 // company's own careers page shows. Terms and notes per vendor are in docs/sources.md.
 // SmartRecruiters is not supported: no public, key-free postings endpoint could be confirmed in its docs.
@@ -24,6 +23,11 @@ export interface AtsEndpoint {
   patterns: RegExp[];
   /** Response format of listUrl. */
   format: "json" | "xml" | "rss";
+  /**
+   * For feeds that return one page at a time: listUrl is the first page and asks for pageSize
+   * postings; pageUrl gives the page that starts at a later offset. A full page means there may be more.
+   */
+  paging?: { pageSize: number; pageUrl(board: string, offset: number): string };
 }
 
 const enc = encodeURIComponent;
@@ -75,10 +79,12 @@ export const ATS_ENDPOINTS: Record<BoardAts, AtsEndpoint> = {
   teamtailor: {
     type: "teamtailor",
     // Teamtailor's JSON API needs a company key; the public career site publishes an RSS feed.
+    // The feed documents per_page and offset; without them it shows only the first 100 jobs.
     listUrl: (b) => `https://${enc(b)}.teamtailor.com/jobs.rss?per_page=100`,
     boardPageUrl: (b) => `https://${enc(b)}.teamtailor.com/jobs`,
     patterns: [/(?<![A-Za-z0-9.-])([A-Za-z0-9-]{1,63})\.teamtailor\.com/i],
     format: "rss",
+    paging: { pageSize: 100, pageUrl: (b, offset) => `https://${enc(b)}.teamtailor.com/jobs.rss?per_page=100&offset=${offset}` },
   },
   recruitee: {
     type: "recruitee",

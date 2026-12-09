@@ -1,7 +1,7 @@
 // Lever: GET api.lever.co/v0/postings/{site}?mode=json -> a top-level array of postings.
 import type { RawItem } from "../../types.ts";
-import { compact, html, isRecord, joinLocations, line, MAX_POSTINGS, plain, salarySummary, str, textToHtml, toIso } from "./shared.ts";
-import type { BoardMeta } from "./shared.ts";
+import { capPostings, compact, html, isRecord, joinLocations, line, plain, salarySummary, str, textToHtml, toIso } from "./shared.ts";
+import type { BoardMeta, ParsedBoard } from "./shared.ts";
 
 /** Lever's description is split in three: the opening, named lists (responsibilities and so on) and a closing part. */
 function describe(p: Record<string, unknown>): string | undefined {
@@ -28,11 +28,12 @@ function compensation(p: Record<string, unknown>): string | undefined {
   return line(p.salaryDescriptionPlain);
 }
 
-export function parseLever(body: string, meta: BoardMeta): RawItem[] {
+export function parseLever(body: string, meta: BoardMeta): ParsedBoard {
   const data: unknown = JSON.parse(body);
   if (!Array.isArray(data)) throw new Error("expected a top-level array of postings");
   const items: RawItem[] = [];
-  for (const p of data.slice(0, MAX_POSTINGS)) {
+  const { entries, listed } = capPostings(data);
+  for (const p of entries) {
     if (!isRecord(p)) continue;
     const title = line(p.text);
     const url = str(p.hostedUrl) ?? str(p.applyUrl);
@@ -61,7 +62,7 @@ export function parseLever(body: string, meta: BoardMeta): RawItem[] {
       ...(extra ? { extra } : {}),
     });
   }
-  return items;
+  return { items, listed };
 }
 
 export function renderLever(items: RawItem[]): string {

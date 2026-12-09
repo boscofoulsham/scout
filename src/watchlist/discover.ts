@@ -2,7 +2,7 @@
 import { ATS_ENDPOINTS, BOARD_ATS } from "../sources/ats/endpoints.ts";
 import type { BoardAts } from "../sources/ats/endpoints.ts";
 import type { AtsType, HttpResponse, RunContext } from "../types.ts";
-import { foldForMatch } from "../util/text.ts";
+import { companyNameWords } from "../dedupe/index.ts";
 import { looksLikeJobList } from "./careers.ts";
 import { detectAll } from "./detect.ts";
 import type { Detected } from "./detect.ts";
@@ -23,8 +23,6 @@ export interface DiscoverOptions {
 
 const DEFAULT_MAX_REQUESTS = 20;
 const DOMAIN = /^[a-z0-9.-]+\.[a-z]{2,}$/i;
-/** Words that end a company name without being part of the brand. */
-const LEGAL_SUFFIXES = new Set(["ltd", "limited", "inc", "incorporated", "llc", "plc", "gmbh", "ag", "corp", "corporation", "co", "bv", "sa", "sas", "ab", "oy"]);
 
 /** Lowercased bare domain without a leading "www.", or undefined when it is not a plausible domain. */
 export function cleanDomain(domain: string | undefined): string | undefined {
@@ -32,11 +30,9 @@ export function cleanDomain(domain: string | undefined): string | undefined {
   return d && DOMAIN.test(d) ? d : undefined;
 }
 
-/** Folded company name with legal suffixes removed: "Kestrel Health Ltd." -> "kestrel health". */
+/** Folded company name with legal forms removed, brand words kept: "Heron Labs Ltd." -> "heron labs". */
 export function companyNameKey(name: string): string {
-  const words = foldForMatch(name).split(" ").filter(Boolean);
-  while (words.length > 1 && LEGAL_SUFFIXES.has(words[words.length - 1] ?? "")) words.pop();
-  return words.join(" ");
+  return companyNameWords(name, { keepDescriptors: true }).join(" ");
 }
 
 /** Likely board ids for a company, most specific first. Guesses only: every one must be verified. */
@@ -62,8 +58,15 @@ export function domainCandidates(domain: string): string[] {
   ];
 }
 
+/** A request that got no answer at all (DNS, refused connection, timeout), as opposed to an HTTP error. */
+export interface FailedRequest {
+  url: string;
+  reason: string;
+}
+
 class Budget {
   readonly tried: string[] = [];
+  readonly failures: FailedRequest[] = [];
   private readonly max: number;
   private readonly ctx: RunContext;
   constructor(ctx: RunContext, max: number) {
@@ -73,13 +76,17 @@ class Budget {
   get exhausted(): boolean {
     return this.tried.length >= this.max;
   }
-  /** One GET. Null when the cap is reached or the request fails: a dead candidate is not an error. */
+  /**
+   * One GET. Null when the cap is reached or the request fails: a dead candidate is not an error,
+   * but the failure is kept so a run that reached nothing is not reported as "no board".
+   */
   async get(url: string): Promise<HttpResponse | null> {
     if (this.exhausted) return null;
     this.tried.push(url);
     try {
       return await this.ctx.http.request({ url });
-    } catch {
+    } catch (err) {
+      this.failures.push({ url, reason: err instanceof Error ? err.message : String(err) });
       return null;
     }
   }
@@ -98,20 +105,24 @@ export async function discoverBoard(
   return (await discoverWithTrace(entry, ctx, opts)).found;
 }
 
-/** Same as discoverBoard, but also reports the URLs tried when nothing was found (for warnings). */
+/** What discovery found, every URL it tried, and the requests among them that got no answer. */
+export interface DiscoveryTrace {
+  found: Discovery | null;
+  tried: string[];
+  failures: FailedRequest[];
+}
+
+/** Same as discoverBoard, but also reports the URLs tried and the requests that failed (for warnings). */
 export async function discoverWithTrace(
   entry: { name: string; domain?: string; careersUrl?: string },
   ctx: RunContext,
   opts: DiscoverOptions = {},
-): Promise<{ found: Discovery | null; tried: string[] }> {
+): Promise<DiscoveryTrace> {
   const budget = new Budget(ctx, opts.maxRequests ?? DEFAULT_MAX_REQUESTS);
   const checked = new Set<string>();
   const listPages: Array<{ url: string; html: string }> = [];
-
-  const found = (d: Detected): { found: Discovery; tried: string[] } => ({
-    found: { ats: d.ats, board: d.board, tried: budget.tried },
-    tried: budget.tried,
-  });
+  const trace = (d: Discovery | null): DiscoveryTrace => ({ found: d, tried: budget.tried, failures: budget.failures });
+  const found = (d: Detected): DiscoveryTrace => trace({ ats: d.ats, board: d.board, tried: budget.tried });
 
   /** Calls the vendor's list endpoint once per board and says whether it answers with a real board. */
   async function verify(d: Detected): Promise<boolean> {
@@ -164,8 +175,5 @@ export async function discoverWithTrace(
 
   // (d) no ATS, but the company's own page lists jobs.
   const page = listPages[0];
-  if (page) {
-    return { found: { ats: "careers-page", careersUrl: page.url, tried: budget.tried }, tried: budget.tried };
-  }
-  return { found: null, tried: budget.tried };
+  return trace(page ? { ats: "careers-page", careersUrl: page.url, tried: budget.tried } : null);
 }

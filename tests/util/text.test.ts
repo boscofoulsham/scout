@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findWatchEntries, watchHandle } from "../../src/util/id.ts";
+import { expectLinearTime, repeatTo } from "../helpers/timing.ts";
 import { clip, decodeEntities, escapeRegExp, foldForMatch, htmlToText, singleLine, stripControls, tidy } from "../../src/util/text.ts";
 
 describe("decodeEntities", () => {
@@ -25,6 +26,40 @@ describe("htmlToText", () => {
   it("replaces em dashes and caps output length", () => {
     expect(htmlToText("<p>a \u2014 b</p>")).toBe("a - b");
     expect(htmlToText("<p>" + "x".repeat(100) + "</p>", 10)).toHaveLength(10);
+  });
+  it("drops comments and every kind of raw element, whatever the case of the closing tag", () => {
+    expect(htmlToText("a<!-- hidden -->b")).toBe("a b");
+    expect(htmlToText("a<STYLE>p{}</style >b<noscript>x</NOSCRIPT>c<template><p>t</p></template>d")).toBe("a b c d");
+    expect(htmlToText("<script>var s = '<!--';</script>shown<!-- -->")).toBe("shown");
+  });
+  it("leaves an unclosed comment or script as text, and keeps reading after it", () => {
+    expect(htmlToText("a <!-- no end")).toBe("a <!-- no end");
+    expect(htmlToText("<script>x = 1; <p>after</p>")).toBe("x = 1; after");
+    expect(htmlToText("<script>one</script>a<script>no end")).toBe("a no end");
+  });
+  it("reads br and li with attributes, and keeps a stray < that starts no tag", () => {
+    expect(htmlToText('a<br class="x">b<li class="y">c')).toBe("a\nb\n- c");
+    expect(htmlToText("1 < 2 and 3")).toBe("1 < 2 and 3");
+  });
+  it("leaves a tag longer than 2000 characters as text instead of searching across the page", () => {
+    const out = htmlToText(`<p title="${"x".repeat(2001)}">a</p>`);
+    expect(out.startsWith('<p title="xxx')).toBe(true);
+    expect(out.endsWith('">a')).toBe(true);
+  });
+});
+
+describe("htmlToText on hostile input stays linear", () => {
+  const units = ["<!--", "<!-- -->", "<script>", "<script", "</script", "<style>", "<li", "<br", "<b", "</p", "<", "<a href=", "&amp", "-->"];
+
+  // maxChars as large as the input, so the whole input is scanned rather than the default cut.
+  const read = (html: string) => htmlToText(html, html.length);
+
+  it.each(units)("200 KB of %j takes time in proportion to its size", (unit) => {
+    expectLinearTime((n) => repeatTo(unit, n), read, 200_000);
+  });
+
+  it.each(units)("1 MB of %j takes time in proportion to its size", (unit) => {
+    expectLinearTime((n) => repeatTo(unit, n), read);
   });
 });
 

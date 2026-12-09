@@ -1,4 +1,5 @@
 // Helpers shared by the vendor parsers and renderers. Everything here treats input as untrusted data.
+import type { RawItem } from "../../types.ts";
 import { htmlToText, tidy } from "../../util/text.ts";
 
 export interface BoardMeta {
@@ -12,6 +13,21 @@ export type Extra = Record<string, string | number | boolean | null>;
 
 /** Largest number of postings taken from one board response: a guard against absurd bodies. */
 export const MAX_POSTINGS = 5000;
+
+/** What a vendor parser read from one response. */
+export interface ParsedBoard {
+  items: RawItem[];
+  /**
+   * Postings the response listed, before the MAX_POSTINGS cap and before entries without a title
+   * or link were dropped. More than MAX_POSTINGS means the board was cut short.
+   */
+  listed: number;
+}
+
+/** The first MAX_POSTINGS entries of a vendor's list, and how many it listed in all. */
+export function capPostings<T>(list: T[]): { entries: T[]; listed: number } {
+  return { entries: list.slice(0, MAX_POSTINGS), listed: list.length };
+}
 
 const MAX_TEXT = 50_000;
 

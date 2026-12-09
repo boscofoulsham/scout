@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { normalise } from "../../src/dedupe/index.ts";
 import { verifyLeads } from "../../src/run/verify.ts";
 import type { Lead, RawItem, RunContext } from "../../src/types.ts";
-import { scriptedHttp, type HttpRoute } from "../../evals/scenarios/fakes.ts";
+import { scriptedHttp, type HttpRoute } from "../fixtures/run/fakes.ts";
 
 const NOW = "2026-12-09T07:00:00.000Z";
 const fixture = (name: string): string => readFileSync(join(import.meta.dirname, "../fixtures/run", name), "utf8");

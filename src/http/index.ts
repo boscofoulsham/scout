@@ -1,5 +1,4 @@
 // HTTP for every source, with record and replay so runs are reproducible and CI needs no network.
-// Owned by the lead.
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

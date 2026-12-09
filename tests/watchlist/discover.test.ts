@@ -89,6 +89,8 @@ describe("discoverBoard guesses", () => {
     expect(slugGuesses("Kestrel Health", "kestrelhealth.example")).toEqual(["kestrelhealth", "kestrel-health", "kestrel"]);
     expect(slugGuesses("Kestrel Health Ltd.", undefined)).toEqual(["kestrelhealth", "kestrel-health", "kestrel"]);
     expect(slugGuesses("Io", "io.example")).toEqual([]);
+    // Brand words stay in a guess; only the legal form goes.
+    expect(slugGuesses("Heron Labs B.V.", undefined)).toEqual(["heronlabs", "heron-labs", "heron"]);
   });
 
   it("accepts a guess only when the endpoint returns 200 and a valid board", async () => {

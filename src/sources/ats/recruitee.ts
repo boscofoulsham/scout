@@ -1,7 +1,7 @@
 // Recruitee: GET {company}.recruitee.com/api/offers/ -> { offers: [...] }.
 import type { RawItem } from "../../types.ts";
-import { compact, html, isRecord, joinLocations, line, MAX_POSTINGS, salarySummary, str, textToHtml, toIso } from "./shared.ts";
-import type { BoardMeta } from "./shared.ts";
+import { capPostings, compact, html, isRecord, joinLocations, line, salarySummary, str, textToHtml, toIso } from "./shared.ts";
+import type { BoardMeta, ParsedBoard } from "./shared.ts";
 
 function offerLocations(o: Record<string, unknown>): Array<string | undefined> {
   if (Array.isArray(o.locations) && o.locations.length > 0) {
@@ -13,11 +13,12 @@ function offerLocations(o: Record<string, unknown>): Array<string | undefined> {
   return [line(o.location)];
 }
 
-export function parseRecruitee(body: string, meta: BoardMeta): RawItem[] {
+export function parseRecruitee(body: string, meta: BoardMeta): ParsedBoard {
   const data: unknown = JSON.parse(body);
   if (!isRecord(data) || !Array.isArray(data.offers)) throw new Error("expected an object with an offers array");
   const items: RawItem[] = [];
-  for (const o of data.offers.slice(0, MAX_POSTINGS)) {
+  const { entries, listed } = capPostings(data.offers);
+  for (const o of entries) {
     if (!isRecord(o)) continue;
     const title = line(o.title);
     const url = str(o.careers_url);
@@ -45,7 +46,7 @@ export function parseRecruitee(body: string, meta: BoardMeta): RawItem[] {
       ...(extra ? { extra } : {}),
     });
   }
-  return items;
+  return { items, listed };
 }
 
 /** Recruitee writes "YYYY-MM-DD HH:MM:SS UTC". */

@@ -1,13 +1,14 @@
 // Ashby: GET api.ashbyhq.com/posting-api/job-board/{board}?includeCompensation=true -> { jobs: [...] }.
 import type { RawItem } from "../../types.ts";
-import { compact, html, isRecord, joinLocations, line, MAX_POSTINGS, plain, str, textToHtml, toIso } from "./shared.ts";
-import type { BoardMeta } from "./shared.ts";
+import { capPostings, compact, html, isRecord, joinLocations, line, plain, str, textToHtml, toIso } from "./shared.ts";
+import type { BoardMeta, ParsedBoard } from "./shared.ts";
 
-export function parseAshby(body: string, meta: BoardMeta): RawItem[] {
+export function parseAshby(body: string, meta: BoardMeta): ParsedBoard {
   const data: unknown = JSON.parse(body);
   if (!isRecord(data) || !Array.isArray(data.jobs)) throw new Error("expected an object with a jobs array");
   const items: RawItem[] = [];
-  for (const job of data.jobs.slice(0, MAX_POSTINGS)) {
+  const { entries, listed } = capPostings(data.jobs);
+  for (const job of entries) {
     if (!isRecord(job) || job.isListed === false) continue;
     const title = line(job.title);
     const url = str(job.jobUrl) ?? str(job.applyUrl);
@@ -38,7 +39,7 @@ export function parseAshby(body: string, meta: BoardMeta): RawItem[] {
       ...(extra ? { extra } : {}),
     });
   }
-  return items;
+  return { items, listed };
 }
 
 export function renderAshby(items: RawItem[]): string {

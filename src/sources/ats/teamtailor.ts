@@ -1,7 +1,7 @@
 // Teamtailor: GET {slug}.teamtailor.com/jobs.rss -> RSS 2.0, one <item> per published job.
 import type { RawItem } from "../../types.ts";
-import { asList, compact, escapeHtml, html, isRecord, joinLocations, line, MAX_POSTINGS, str, textToHtml, toIso } from "./shared.ts";
-import type { BoardMeta } from "./shared.ts";
+import { asList, capPostings, compact, escapeHtml, html, isRecord, joinLocations, line, str, textToHtml, toIso } from "./shared.ts";
+import type { BoardMeta, ParsedBoard } from "./shared.ts";
 import { parseXml } from "./xml.ts";
 
 /** Teamtailor puts job extras in a `tt:` namespace; prefixes are stripped, so these are plain names. */
@@ -16,12 +16,13 @@ function locations(item: Record<string, unknown>): Array<string | undefined> {
   return [line(item.location)];
 }
 
-export function parseTeamtailor(body: string, meta: BoardMeta): RawItem[] {
+export function parseTeamtailor(body: string, meta: BoardMeta): ParsedBoard {
   const doc = parseXml(body, "Teamtailor RSS");
   const channel = isRecord(doc.rss) ? doc.rss.channel : undefined;
   if (!isRecord(channel)) throw new Error("expected an rss document with a channel");
   const items: RawItem[] = [];
-  for (const it of asList(channel.item).slice(0, MAX_POSTINGS)) {
+  const { entries, listed } = capPostings(asList(channel.item));
+  for (const it of entries) {
     if (!isRecord(it)) continue;
     const title = line(it.title);
     const url = str(it.link);
@@ -47,7 +48,7 @@ export function parseTeamtailor(body: string, meta: BoardMeta): RawItem[] {
       ...(extra ? { extra } : {}),
     });
   }
-  return items;
+  return { items, listed };
 }
 
 export function renderTeamtailor(board: string, items: RawItem[]): string {

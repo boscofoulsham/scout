@@ -182,6 +182,7 @@ describe("scout run", () => {
   it("lists warnings on stderr and counts them in the summary", async () => {
     const { h, deps } = setup(undefined, runSummary({ warnings: ["board 404: acme-demo"] }));
     expect(await h.run(["run", FIXTURE_PIPELINE], deps)).toBe(0);
+    expect(h.stderr().split("board 404: acme-demo")).toHaveLength(2);
     expect(h.stderr()).toContain("warning: board 404: acme-demo");
     expect(h.stdout()).toContain("warnings: 1");
   });
