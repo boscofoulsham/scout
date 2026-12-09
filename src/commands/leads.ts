@@ -1,4 +1,5 @@
 // scout approve, reject and stage: move one lead through the pipeline by hand.
+import { findLead, seenFromDecision } from "../pipeline/index.ts";
 import { STAGES, type Lead, type SeenEntry, type Stage } from "../types.ts";
 import { COMMON_OPTIONS, EXIT_FAIL, EXIT_OK, UsageError, err, openSession, out, parseFlags, type Command, type Ctx } from "./shared.ts";
 
@@ -37,19 +38,6 @@ Options:
   --help              Show this help
 `;
 
-export type LeadMatch = { lead: Lead } | { error: string };
-
-/** Finds a lead by full id, or by a prefix of it that only one lead has. Ids are long, so a prefix is a kindness. */
-export function findLead(leads: Lead[], idOrPrefix: string): LeadMatch {
-  const exact = leads.find((l) => l.id === idOrPrefix);
-  if (exact) return { lead: exact };
-  if (idOrPrefix.length < 4) return { error: `no lead has the id "${idOrPrefix}" (a prefix needs at least 4 characters)` };
-  const matches = leads.filter((l) => l.id.startsWith(idOrPrefix));
-  if (matches.length === 1) return { lead: matches[0] as Lead };
-  if (matches.length === 0) return { error: `no lead has the id "${idOrPrefix}"` };
-  return { error: `"${idOrPrefix}" matches ${matches.length} leads (${matches.slice(0, 3).map((l) => l.id).join(", ")}${matches.length > 3 ? ", ..." : ""}); give more of the id` };
-}
-
 interface Move {
   id: string;
   stage: Stage;
@@ -62,21 +50,23 @@ function applyMove(ctx: Ctx, pipelineFile: string | undefined, state: string | u
   const { loaded, store } = openSession(ctx, pipelineFile, state);
   const name = loaded.pipeline.name;
   const leads = store.loadLeads(name);
-  const found = findLead(leads, move.id);
-  if ("error" in found) {
-    err(io, `scout: ${found.error}`);
+  let found: Lead;
+  try {
+    found = findLead(leads, move.id);
+  } catch (e) {
+    err(io, `scout: ${(e as Error).message}`);
     return EXIT_FAIL;
   }
   const at = deps.now().toISOString();
   let updated: Lead;
   try {
-    updated = deps.setStage(found.lead, move.stage, at, loaded.pipeline.stages, move.note);
+    updated = deps.setStage(found, move.stage, at, loaded.pipeline.stages, move.note);
   } catch (e) {
     throw new UsageError((e as Error).message);
   }
   store.saveLeads(name, leads.map((l) => (l.id === updated.id ? updated : l)));
   if (move.seen) {
-    store.addSeen(name, [{ leadId: updated.id, aliases: [], outcome: move.seen.outcome, at, ...(move.seen.reason ? { reason: move.seen.reason } : {}) }]);
+    store.addSeen(name, [seenFromDecision(updated, move.seen.outcome, move.seen.reason, at)]);
   }
   out(io, `${updated.company}: ${updated.title} is now ${move.stage}`);
   return EXIT_OK;

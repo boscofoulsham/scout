@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { findLead } from "../../src/commands/leads.ts";
 import { FIXTURE_PIPELINE, NOW, fakeSetStage, harness, lead, memoryStore, tempDir } from "./helpers.ts";
 
 function setup() {
@@ -12,16 +11,6 @@ function setup() {
 
 const P = ["--pipeline", FIXTURE_PIPELINE];
 
-describe("findLead", () => {
-  const leads = [lead({ id: "ashby:a:1" }), lead({ id: "ashby:a:2" }), lead({ id: "lever:b:9" })];
-  it("matches an exact id, a unique prefix, and explains misses", () => {
-    expect(findLead(leads, "lever:b:9")).toEqual({ lead: leads[2] });
-    expect(findLead(leads, "lever")).toEqual({ lead: leads[2] });
-    expect(findLead(leads, "ashby")).toMatchObject({ error: expect.stringContaining("matches 2 leads") });
-    expect(findLead(leads, "nope")).toMatchObject({ error: expect.stringContaining("no lead has the id") });
-    expect(findLead(leads, "l")).toMatchObject({ error: expect.stringContaining("at least 4") });
-  });
-});
 
 describe("scout approve", () => {
   it("moves the lead to approved and records it as seen", async () => {
@@ -31,7 +20,7 @@ describe("scout approve", () => {
     expect(updated?.stage).toBe("approved");
     expect(updated?.stageHistory.at(-1)).toEqual({ stage: "approved", at: NOW.toISOString() });
     expect(store.leads[1]?.stage).toBe("found");
-    expect(store.seen).toEqual([{ leadId: updated?.id, aliases: [], outcome: "approved", at: NOW.toISOString() }]);
+    expect(store.seen).toEqual([{ leadId: updated?.id, aliases: ["fuzzy:kestrel health|product analyst"], outcome: "approved", at: NOW.toISOString() }]);
     expect(h.stdout()).toContain("Kestrel Health: Product Analyst is now approved");
   });
 

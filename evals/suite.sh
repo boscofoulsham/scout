@@ -12,7 +12,7 @@ case "$MARKSCHEME_INPUT" in
     name="${MARKSCHEME_INPUT#demo:}"
     state="$(mktemp -d)"
     node src/cli.ts run "examples/$name/pipeline.yml" --replay --state "$state" --now 2026-12-09T07:00:00Z --no-notify >/dev/null
-    cat "$state/$name/digests/"*.md
+    cat "$state"/*/digests/*.md
     rm -rf "$state"
     ;;
   *)
