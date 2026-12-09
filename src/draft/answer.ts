@@ -27,7 +27,6 @@ export interface StoryAnswer {
 const MAX_SENTENCES = 4;
 /** Pull toward a run that ends on the story's last sentence, usually its result: worth more than a figure, less than a matching sentence. */
 const RESULT_BONUS = 12;
-const MIN_SENTENCES = 1;
 const STOPWORDS = new Set(
   "about after also and any are because been but can did does for from had has have how into its not our out that the their them then there these they this those was were what when where which who why will with would you your tell time describe give example share walk through most more much very really some each every ever one two three four five first last year years month months see yourself need like get got work worked working make made use used using new went go going take took put without within above beyond below under over around just only even still quite well better best good great lot lots thing things way ways someone something people person situation".split(" "),
 );
