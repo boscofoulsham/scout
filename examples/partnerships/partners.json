@@ -1,0 +1,52 @@
+[
+  {
+    "id": "par-001",
+    "headline": "Brightpath and Hollis Pharmacies announce partnership",
+    "firm": "Brightpath Benefits",
+    "link": "https://brightpath.example/news/hollis-partnership",
+    "base": "London, UK",
+    "summary": "Brightpath Benefits (London, series B, 140 employees) announces a partnership with Hollis Pharmacies. Staff of Brightpath's employer customers can now book a free health check at any of 300 UK Hollis branches. The integration uses Brightpath's open API, and the company launches a second pharmacy offer in the new year. Brightpath has 200,000 members and is 6 years old.",
+    "published": "2026-12-02T12:30:00Z",
+    "domain": "brightpath.example"
+  },
+  {
+    "id": "par-002",
+    "headline": "Shamrock Wellbeing announces payroll partnership",
+    "firm": "Shamrock Wellbeing",
+    "link": "https://shamrock.example/news/payroll-partnership",
+    "base": "Dublin, Ireland",
+    "summary": "Shamrock Wellbeing, which sells employee benefits and wellbeing allowances in Ireland only, announces a partnership with a payroll provider. Staff will claim allowances through their payslips. The work uses Shamrock's API and was built in 8 weeks. Shamrock is a series A company with 90 employees and 50,000 members. Priya Sample, the chief executive, leads the project.",
+    "published": "2026-12-03T14:00:00Z",
+    "domain": "shamrock.example"
+  },
+  {
+    "id": "par-003",
+    "headline": "Ironleaf Gyms adds wearable integrations for members",
+    "firm": "Ironleaf Gyms",
+    "link": "https://ironleaf.example/news/wearable-integrations",
+    "base": "Birmingham, UK",
+    "summary": "Ironleaf Gyms, a Birmingham fitness chain with 150 staff and 22 sites, now supports wearable integrations so members can sync workouts to the gym app. The company, a series B business, built the integration on a public API. Ironleaf has 55,000 members and was founded 8 years ago. Chief executive Tamsin Sample said more connections are planned.",
+    "published": "2026-12-05T11:30:00Z",
+    "domain": "ironleaf.example"
+  },
+  {
+    "id": "par-004",
+    "headline": "Tandem Wellbeing: gym network partnership",
+    "firm": "Tandem Wellbeing",
+    "link": "https://tandem.example/news/gym-network-partnership",
+    "base": "London, UK",
+    "summary": "Tandem Wellbeing (London, series A, 85 employees) announces a partnership with a UK gym network. Employees of Tandem's 150 customers get discounted gym memberships from this month, and fitness partners can integrate through the public API. Tandem has 90,000 users and is 4 years old. The company launches a second offer, for nutrition, in spring.",
+    "published": "2026-12-01T13:00:00Z",
+    "domain": "tandem.example"
+  },
+  {
+    "id": "par-005",
+    "headline": "Rhein Apotheken partners with a health app",
+    "firm": "Rhein Apotheken",
+    "link": "https://rhein-apotheken.example/news/app-partnership",
+    "base": "Cologne, Germany",
+    "summary": "Rhein Apotheken, a Cologne pharmacy group with 180 staff, has partnered with a health app to offer medication reminders to its customers. The series B company runs 25 pharmacies in Germany and offers an API to app partners. It has 90,000 customers and is 15 years old. The group serves Germany only and has no operations elsewhere.",
+    "published": "2026-12-04T12:00:00Z",
+    "domain": "rhein-apotheken.example"
+  }
+]

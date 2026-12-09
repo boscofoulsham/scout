@@ -1,0 +1,218 @@
+# Example pipeline: find investors who recently led early rounds in digital or consumer health.
+#
+# The scenario is fictional. Alex Example runs Fernwell, a consumer health app, and is raising a
+# pre-seed or seed round in the UK. Each item scout finds is one piece of investor activity: a
+# news story or portfolio post saying that a fund led a round. scout scores the item against the
+# criteria below and drafts a short, warm intro request for the strong ones. It never sends it.
+#
+# Run it:   scout run examples/fundraising/pipeline.yml
+# Check it: the schema is in src/config/schema.ts; criteria semantics are in docs/DESIGN.md.
+
+version: 1
+name: fundraising-uk-health
+kind: investor
+description: Investors who recently led pre-seed, seed or series A rounds in digital or consumer health in the UK or Europe.
+
+profile:
+  # Used in drafts. Say who you are and what you are raising in two or three plain sentences.
+  summary: >-
+    Fernwell is a consumer health app with 30,000 monthly users. It is raising a pre-seed round
+    in the UK and looking for an investor who writes first cheques in digital health.
+  name: Alex Example
+  sign_off: Thanks, Alex
+
+sources:
+  # Funding headlines. Only headlines that mention one of these phrases become signals.
+  - id: funding-news
+    type: funding-rss
+    url: https://funding-news.example/feed.xml
+    keywords: [leads, led, co-led, seed, pre-seed, series a]
+
+  # Investor blogs and portfolio posts. "company" means each entry names an organisation.
+  - id: investor-blogs
+    type: rss
+    url: https://portfolio-posts.example/investors.xml
+    item_kind: company
+
+  # A hand-kept list of investors, exported from a spreadsheet. The path is relative to this file.
+  - id: investors-json
+    type: json
+    path: investors.json
+    mapping:
+      title: headline
+      company: firm
+      url: link
+      location: base
+      description: summary
+      postedAt: published
+      externalId: id
+      companyDomain: domain
+
+# Investor pipelines have no careers pages to watch, so the watchlist stays empty and funding
+# signals are only used as items, not as a way to grow a list.
+signals:
+  auto_add: false
+  warm_leads: false
+
+criteria:
+  # Hard must-haves. Fail two and the item is a reject; fail exactly one and it is logged as a
+  # near-miss with the rule name, so you can see what to loosen.
+  must:
+    - id: led-the-round
+      description: The fund led or co-led the round, not just took part.
+      when:
+        field: text
+        any: [led, leads, co-led, lead investor]
+
+    - id: early-stage
+      description: The round was pre-seed, seed or series A.
+      when:
+        field: text
+        any: [pre-seed, seed, series a, series-a]
+
+    - id: uk-or-europe
+      description: The fund or the company it backed is in the UK or Europe.
+      when:
+        field: text
+        any:
+          - UK
+          - United Kingdom
+          - Britain
+          - England
+          - Scotland
+          - Wales
+          - London
+          - Manchester
+          - Edinburgh
+          - Glasgow
+          - Bristol
+          - Leeds
+          - Birmingham
+          - Liverpool
+          - Belfast
+          - Cardiff
+          - Oxford
+          - Cambridge
+          - Ireland
+          - Dublin
+          - Europe
+          - European
+          - Berlin
+          - Munich
+          - Paris
+          - Amsterdam
+          - Stockholm
+          - Copenhagen
+          - Lisbon
+          - Madrid
+          - Zurich
+          - Helsinki
+
+    - id: recent-round
+      description: >-
+        Not an old lead. Feeds are already limited to new items by the lookback, so this only
+        catches pages (such as a portfolio list) that say the lead happened in 2024 or earlier.
+      when:
+        not:
+          field: text
+          regex: '\b(led|leads|co-led)\b[^.]{0,80}\b(in|back in)\s+(\w+\s+)?(201\d|202[0-4])\b'
+
+  # Any match rejects the item outright.
+  exclude:
+    - id: crypto
+      description: Crypto and web3 funds and companies.
+      when:
+        field: text
+        any: [crypto, cryptocurrency, token, tokens, web3, blockchain, digital assets, NFT]
+
+    - id: gambling
+      description: Gambling and betting.
+      when:
+        field: text
+        any: [gambling, betting, casino, igaming, sportsbook]
+
+    - id: follow-on-only
+      description: Funds that only follow other investors cannot lead our round.
+      when:
+        field: text
+        any:
+          - follow-on only
+          - follow on only
+          - follow-on investments only
+          - does not lead
+          - doesn't lead
+          - do not lead
+          - never leads
+
+  # Preferences add their weight when they match. The weights sum to 100, so the value is the
+  # percentage of preferences met. Fit needs 70, so a typical fit is health + first cheque + UK.
+  prefer:
+    - id: health-sector
+      weight: 30
+      when:
+        field: text
+        any:
+          - digital health
+          - consumer health
+          - healthtech
+          - health tech
+          - health app
+          - wellbeing
+          - wellness
+          - femtech
+          - fertility
+          - mental health
+          - preventative health
+          - men's health
+          - women's health
+
+    - id: first-cheque
+      weight: 20
+      description: Wants to be the first institutional money in.
+      when:
+        field: text
+        any: [first cheque, first-cheque, first institutional cheque, first money in]
+
+    - id: uk-based
+      weight: 20
+      when:
+        field: text
+        any: [UK, United Kingdom, Britain, England, Scotland, Wales, London, Manchester, Edinburgh, Glasgow, Bristol, Leeds, Birmingham, Liverpool, Belfast, Cardiff, Oxford, Cambridge]
+
+    - id: cheque-size
+      weight: 15
+      description: States a cheque size in money terms, so we can see it fits a small round.
+      when:
+        field: text
+        regex: 'cheques?[^.]{0,40}[£€$]\d|[£€$]\d[^.]{0,30}cheques?'
+
+    - id: consumer-focus
+      weight: 15
+      when:
+        field: text
+        any: [consumer, b2c, direct-to-consumer, consumer-facing]
+
+  thresholds:
+    fit: 70
+    stretch: 45
+    near_miss: 30
+
+drafts:
+  enabled: true
+  for: [fit]
+  max_words: 90
+  style_notes:
+    - Warm and short. One specific reference to the round or the fund, then the ask.
+    - Ask for a short intro call, not for money.
+    - No flattery and no hype words.
+  template: >-
+    Hi {name}, I saw that {company} {reason}. {profile} Would you be open to a short
+    intro call? {sign_off}
+
+digest:
+  max_items: 20
+  include_near_misses: true
+
+follow_up:
+  after_days: 10
+  max_nudges: 1

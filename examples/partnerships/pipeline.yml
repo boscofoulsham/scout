@@ -1,0 +1,163 @@
+# Example pipeline: find UK companies worth partnering with.
+#
+# The scenario is fictional. Fernwell is a small UK consumer health app. It wants partners that
+# already reach people through work or through health services: employee benefits platforms,
+# pharmacies, gyms, fertility clinics, wellbeing programmes run by insurers, and period or
+# fertility tracking apps. Each item is company news: a product launch, a partnership
+# announcement or an integration. scout scores the item against the criteria and logs the reason.
+#
+# Run it:   scout run examples/partnerships/pipeline.yml
+# Check it: the schema is in src/config/schema.ts; criteria semantics are in docs/DESIGN.md.
+
+version: 1
+name: partnerships-uk-health
+kind: partner
+description: UK companies reaching consumers or employees with health services, that could distribute or integrate with Fernwell.
+
+profile:
+  summary: >-
+    Fernwell is a small UK consumer health app. We are looking for distribution and
+    integration partners that already serve people's health at work or on the high street.
+  name: Alex Example
+  sign_off: Thanks, Alex
+
+sources:
+  # Company news and partnership announcements.
+  - id: partner-news
+    type: rss
+    url: https://partner-news.example/uk-health.xml
+    item_kind: company
+
+  # Product launch posts.
+  - id: product-launches
+    type: rss
+    url: https://launch-notes.example/feed.xml
+    item_kind: company
+
+  # A hand-kept list of target companies. The path is relative to this file.
+  - id: partners-json
+    type: json
+    path: partners.json
+    mapping:
+      title: headline
+      company: firm
+      url: link
+      location: base
+      description: summary
+      postedAt: published
+      externalId: id
+      companyDomain: domain
+
+signals:
+  auto_add: false
+  warm_leads: false
+
+criteria:
+  # Hard must-haves. One failure is a near-miss, two is a reject.
+  must:
+    - id: uk-presence
+      description: The company operates in the UK today.
+      when:
+        field: text
+        any:
+          - UK
+          - United Kingdom
+          - Britain
+          - British
+          - England
+          - Scotland
+          - Wales
+          - London
+          - Manchester
+          - Birmingham
+          - Leeds
+          - Bristol
+          - Edinburgh
+          - Glasgow
+          - Cardiff
+          - Belfast
+          - Nottingham
+          - Sheffield
+          - Liverpool
+
+    - id: health-audience
+      description: Serves consumers or employees on health, wellbeing or fitness.
+      when:
+        field: text
+        any: [health, wellbeing, wellness, fertility, fitness, pharmacy, pharmacies, gym, gyms, employee benefits]
+
+  exclude:
+    - id: direct-competitor
+      description: Other apps in exactly our niche (men's fertility and sperm health).
+      when:
+        field: text
+        any:
+          - men's fertility app
+          - male fertility app
+          - men's fertility tracker
+          - sperm health app
+
+    - id: prescribing-only
+      description: Regulated services that only prescribe have no audience for an app partnership.
+      when:
+        field: text
+        any: [prescribing-only, prescription-only, prescriber-only, online prescribing service, regulated prescribing]
+
+    - id: too-large
+      description: Companies of 5,000 staff or more do not partner with a team our size.
+      when:
+        field: extraction.headcount
+        gte: 5000
+
+  # Weights sum to 100.
+  prefer:
+    - id: recent-partnership
+      weight: 25
+      when:
+        field: text
+        any: [partners with, partnership, partnerships, partnered with, teams up, partnering, joins forces]
+
+    - id: api-or-integration
+      weight: 20
+      when:
+        field: text
+        any: [API, APIs, integration, integrations, integrates, SDK]
+
+    - id: growth-stage
+      weight: 20
+      when:
+        field: text
+        any: [series a, series-a, series b, series-b]
+
+    - id: right-size
+      weight: 20
+      description: 20 to 500 staff, big enough to ship an integration and small enough to answer an email.
+      when:
+        all_of:
+          - field: extraction.headcount
+            gte: 20
+          - field: extraction.headcount
+            lte: 500
+
+    - id: product-launch
+      weight: 15
+      when:
+        field: text
+        any: [launches, launched, new product, rolls out, unveils]
+
+  thresholds:
+    fit: 70
+    stretch: 45
+    near_miss: 30
+
+drafts:
+  enabled: true
+  for: [fit]
+  max_words: 90
+  style_notes:
+    - Plain and specific. Name the announcement, say what an integration would give their users.
+    - Propose a 20 minute call.
+
+digest:
+  max_items: 20
+  include_near_misses: true
