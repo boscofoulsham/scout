@@ -3,8 +3,11 @@
 # Everything below is fictional placeholder data. Replace it with your own, then check the file:
 #   scout validate pipelines/fundraising.yml
 #
-# scout reads funding news to see who is writing cheques in your space, scores each investor
+# scout reads funding news and lists to see who is writing cheques in your space, scores each investor
 # against the rules in "criteria" and drafts a short introduction request. It never sends anything.
+#
+# The first run works offline: it reads the two example investors in inbox.csv (next to this file).
+# Try it, approve or reject a lead, then replace the examples with real sources.
 
 version: 1
 name: fundraising
@@ -20,59 +23,79 @@ profile:
   sign_off: Thanks, Jordan
 
 sources:
-  # Each funding headline names a round and often the investors in it.
-  - id: funding-news
-    type: funding-rss
-    url: https://news.example/funding.rss
-    keywords: [pre-seed, seed, led by]
+  # Every active company in the watchlist below, through whichever board scout finds for it.
+  - id: watchlist
+    type: watchlist
 
+  # Your own list, read from a file. This one makes the first run work offline.
+  # Paths are relative to this pipeline file. mapping says which column holds which field:
+  # title, company and url are required; location, description, postedAt, externalId and
+  # companyDomain are optional.
+  - id: inbox
+    type: csv
+    path: inbox.csv   # Investors you found by hand: one row per investor, with its website as the url.
+    mapping: { title: title, company: company, url: url, description: description }
+
+  # More sources to try. Uncomment one, edit it, then run "scout validate".
   # Investor newsletters and "who invested in what" feeds, one organisation per entry.
-  - id: investor-feed
-    type: rss
-    url: https://investors.example/feed.xml
-    item_kind: company
+  # - id: investor-feed
+  #   type: rss
+  #   url: https://investors.example/feed.xml
+  #   item_kind: company
 
-watchlist: []
+  # Funding news. A headline that matches a keyword becomes a signal: a company worth watching.
+  # - id: funding-news
+  #   type: funding-rss
+  #   url: https://news.example/funding.rss
+  #   keywords: [pre-seed, seed, led by]
 
+# Investors you already follow. Give a domain or a careers_url (any page that names what they back).
+watchlist: []   # replace with the list below when you have companies to add
+# watchlist:
+#   - name: Example Capital
+#     domain: yourcompany.example
+#   - name: Another Ventures
+#     careers_url: https://another.example/about
+
+# Signals come from funding-rss sources. They are off until you add one above: set both to true
+# to propose the companies they name for the watchlist (you approve each one) and to show them as
+# "warm, no role yet" with an outreach draft. "match" limits which headlines count.
 signals:
-  auto_add: true
-  warm_leads: true
-  match:
-    field: text
-    any: [pre-seed, seed, led by, backed by]
+  auto_add: false
+  warm_leads: false
+  # match:
+  #   field: text
+  #   any: [health, clinical]
 
+# How to judge a lead. Phrase matching ignores case and works on whole words.
 criteria:
   must:
     - id: early-stage
-      description: Invests at pre-seed or seed.
+      description: Invests at your stage.
       when:
         field: text
-        any: [pre-seed, seed, angel]
+        any: [pre-seed, seed, angel]   # EDIT: the stage you are raising at
   exclude:
     - id: late-stage-only
       when:
         field: text
-        any: [growth equity, series c, buyout]
+        any: [growth equity, series c, buyout]   # EDIT: investors who are not a fit
   prefer:
-    - id: health-focus
+    - id: sector-focus
       weight: 50
       when:
         field: text
-        any: [health, clinical, care, medical]
-    - id: europe
-      weight: 25
-      when:
-        field: text
-        any: [london, uk, europe, european]
+        any: [health, clinical, care]   # EDIT: your sector
     - id: recent-activity
-      weight: 25
+      weight: 50
       when:
         field: text
-        any: [led, announces, backs, invests]
+        any: [led, announces, backs, invests]   # EDIT: signs that they are active
   thresholds:
     fit: 60
     stretch: 40
     near_miss: 25
+
 
 stages: [found, approved, applied, replied, interview, offer, rejected, withdrawn]
 # For fundraising, read the stages as: applied = introduced, replied = replied, interview = meeting, offer = term sheet.

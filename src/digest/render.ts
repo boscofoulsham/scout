@@ -60,7 +60,7 @@ function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-function summaryLine(d: Digest): string {
+function itemSummary(d: Digest): string {
   const n = (k: string) => d.counts[k] ?? 0;
   return [
     n("newFits") && plural(n("newFits"), "new fit", "new fits"),
@@ -74,6 +74,33 @@ function summaryLine(d: Digest): string {
     .filter(Boolean)
     .join(", ");
 }
+
+const MAX_WARNINGS_SHOWN = 10;
+
+/** A failed source must not look like a quiet day, so problems are in the digest itself, not only on stderr. */
+function sourceProblems(warnings: string[]): string[] {
+  if (warnings.length === 0) return [];
+  const shown = warnings.slice(0, MAX_WARNINGS_SHOWN).map((w) => `- ${escapeInline(w, 300)}`);
+  const rest = warnings.length - shown.length;
+  return [
+    "## Source problems",
+    "",
+    ...shown,
+    ...(rest > 0 ? [`- and ${rest} more`] : []),
+    "",
+    "The full list is in the run output.",
+    "",
+  ];
+}
+
+// Friendly, non-overlapping run counts for an empty day. The raw keys overlap (nearMiss and nearMisses).
+const EMPTY_DAY_COUNTS: [key: string, label: string][] = [
+  ["fetched", "fetched"],
+  ["new", "new"],
+  ["merged", "merged as duplicates"],
+  ["duplicatesSkipped", "already seen"],
+  ["closed", "closed"],
+];
 
 function reviewItem(i: ReviewItem, withCommands: boolean): string[] {
   const url = safeUrl(i.url);
@@ -117,19 +144,20 @@ function more(shown: number, total: number | undefined): string[] {
 export function renderDigestMarkdown(digest: Digest): string {
   const c = digest.counts;
   const lines = [`# ${escapeInline(digest.pipeline, 80)}: ${escapeInline(digest.date, 40)}`, ""];
-  const summary = summaryLine(digest);
+  const items = itemSummary(digest);
+  const problems = digest.warnings.length;
+  const problemText = plural(problems, "source problem", "source problems");
 
-  if (!summary) {
-    lines.push("Nothing new today.", "");
-    const counts = Object.entries(c)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([k, v]) => `${escapeInline(k, 40)} ${v}`)
-      .join(", ");
+  if (!items) {
+    lines.push(problems ? `Nothing new today, but ${problemText}.` : "Nothing new today.", "");
+    lines.push(...sourceProblems(digest.warnings));
+    const counts = EMPTY_DAY_COUNTS.filter(([k]) => c[k] !== undefined).map(([k, label]) => `${c[k]} ${label}`).join(", ");
     if (counts) lines.push(`Counts: ${counts}`, "");
     return lines.join("\n").replace(/\u2014/g, "-").trimEnd() + "\n";
   }
 
-  lines.push(summary, "");
+  lines.push(problems ? `${items}, ${problemText}` : items, "");
+  lines.push(...sourceProblems(digest.warnings));
   lines.push(...section("New fits", digest.newFits.map((i) => reviewItem(i, true))), ...more(digest.newFits.length, c.newFits));
   lines.push(...section("Stretches", digest.newStretches.map((i) => reviewItem(i, true))), ...more(digest.newStretches.length, c.newStretches));
   lines.push(...section("Warm, no role yet", digest.warmNoRole.map((i) => reviewItem(i, true))), ...more(digest.warmNoRole.length, c.warmNoRole));

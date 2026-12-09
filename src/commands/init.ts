@@ -8,8 +8,9 @@ export type InitKind = (typeof INIT_KINDS)[number];
 
 export const INIT_HELP = `Usage: scout init [dir] [--kind jobs|sales-prospects|fundraising|partnerships]
 
-Write a commented starter pipeline (pipelines/<kind>.yml), a GitHub Actions workflow
-(.github/workflows/scout.yml) and a .gitignore. Existing files are never overwritten.
+Write a commented starter pipeline (pipelines/<kind>.yml) with two example leads next to it
+(pipelines/inbox.csv), a GitHub Actions workflow (.github/workflows/scout.yml) and a .gitignore.
+The first "scout run" reads the example leads, so it works offline. Existing files are never overwritten.
 
 Options:
   --kind <kind>   What the pipeline tracks (default jobs)
@@ -30,6 +31,11 @@ export function readTemplate(name: string): string {
 
 export function pipelineTemplate(kind: InitKind): string {
   return readTemplate(`${kind}.yml`);
+}
+
+/** Two fictional example leads the starter pipeline reads through its csv source, so a first run needs no network. */
+export function inboxTemplate(kind: InitKind): string {
+  return readTemplate(`${kind}-inbox.csv`);
 }
 
 /** The workflow points at the pipeline file init writes. The jobs one is the same text as examples/schedule/github-actions.yml. */
@@ -84,14 +90,16 @@ export const initCommand: Command = async (args, ctx) => {
   mkdirSync(root, { recursive: true });
 
   writeNew(io, join(root, "pipelines", `${kind}.yml`), pipelineTemplate(kind as InitKind));
+  writeNew(io, join(root, "pipelines", "inbox.csv"), inboxTemplate(kind as InitKind));
   writeNew(io, join(root, ".github", "workflows", "scout.yml"), workflowTemplate(kind as InitKind));
   ensureGitignore(io, join(root, ".gitignore"));
 
   out(io);
   out(io, "Next:");
-  out(io, `  1. Open pipelines/${kind}.yml and fill in the profile section.`);
+  out(io, `  1. Open pipelines/${kind}.yml: fill in the profile section and edit the lines marked EDIT in criteria.`);
   out(io, `  2. scout validate pipelines/${kind}.yml`);
-  out(io, `  3. scout run pipelines/${kind}.yml --state state`);
-  out(io, "  4. Push to a private GitHub repository to run it on a schedule.");
+  out(io, `  3. scout run pipelines/${kind}.yml --state state   (reads the two examples in pipelines/inbox.csv; no network needed)`);
+  out(io, "  4. Read the digest it prints, then try scout approve <id> or scout reject <id> on an example.");
+  out(io, "  5. Replace inbox.csv with your own list, or uncomment a source in the pipeline, then push to a private GitHub repository to run it on a schedule.");
   return EXIT_OK;
 };

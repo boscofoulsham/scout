@@ -3,8 +3,11 @@
 # Everything below is fictional placeholder data. Replace it with your own, then check the file:
 #   scout validate pipelines/sales-prospects.yml
 #
-# scout watches public news for companies that fit your ideal customer, scores them against
+# scout watches news and lists for companies that fit your ideal customer, scores them against
 # the rules in "criteria" and drafts a first note. It never sends anything.
+#
+# The first run works offline: it reads the two example companies in inbox.csv (next to this file).
+# Try it, approve or reject a lead, then replace the examples with real sources.
 
 version: 1
 name: sales-prospects
@@ -20,66 +23,79 @@ profile:
   sign_off: Best, Sam
 
 sources:
-  # Funding news: a company that just raised is a company with a budget and a new plan.
-  - id: funding-news
-    type: funding-rss
-    url: https://news.example/funding.rss
-    keywords: [seed, series a, raises]
+  # Every active company in the watchlist below, through whichever board scout finds for it.
+  - id: watchlist
+    type: watchlist
 
+  # Your own list, read from a file. This one makes the first run work offline.
+  # Paths are relative to this pipeline file. mapping says which column holds which field:
+  # title, company and url are required; location, description, postedAt, externalId and
+  # companyDomain are optional.
+  - id: inbox
+    type: csv
+    path: inbox.csv   # Companies you already know about: one row per company, with its website as the url.
+    mapping: { title: title, company: company, url: url, description: description }
+
+  # More sources to try. Uncomment one, edit it, then run "scout validate".
   # Any feed whose entries each name a company (a launch list, a directory, a newsletter).
-  - id: launch-list
-    type: rss
-    url: https://launches.example/feed.xml
-    item_kind: company
+  # - id: launch-list
+  #   type: rss
+  #   url: https://launches.example/feed.xml
+  #   item_kind: company
 
-  # Prefer a spreadsheet? Export a CSV and map its columns (path is relative to this file):
-  # - id: my-list
-  #   type: csv
-  #   path: prospects.csv
-  #   mapping: { title: Company, company: Company, url: Website }
+  # Funding news. A headline that matches a keyword becomes a signal: a company worth watching.
+  # - id: funding-news
+  #   type: funding-rss
+  #   url: https://news.example/funding.rss
+  #   keywords: [seed, series a, raises]
 
-# Companies you already follow. Optional.
-watchlist: []
+# Companies you already follow. Give a domain or a careers_url.
+watchlist: []   # replace with the list below when you have companies to add
+# watchlist:
+#   - name: Example Co
+#     domain: yourcompany.example
+#   - name: Another Co
+#     careers_url: https://another.example/careers
 
+# Signals come from funding-rss sources. They are off until you add one above: set both to true
+# to propose the companies they name for the watchlist (you approve each one) and to show them as
+# "warm, no role yet" with an outreach draft. "match" limits which headlines count.
 signals:
-  auto_add: true
-  warm_leads: true
-  match:
-    field: text
-    any: [health, clinical, patient, care]
+  auto_add: false
+  warm_leads: false
+  # match:
+  #   field: text
+  #   any: [health, clinical]
 
+# How to judge a lead. Phrase matching ignores case and works on whole words.
 criteria:
   must:
     - id: right-sector
-      description: Health or care software.
+      description: A company in a sector you sell to.
       when:
         field: text
-        any: [health, clinical, patient, care, medical]
+        any: [health, clinical, patient, care]   # EDIT: words that describe your ideal customer
   exclude:
     - id: already-large
       when:
         field: text
-        any: [series c, series d, ipo, publicly listed]
+        any: [series c, series d, ipo]   # EDIT: companies you would not approach
   prefer:
     - id: recent-round
-      weight: 40
+      weight: 50
       when:
         field: text
-        any: [seed, series a, raises, funding]
-    - id: small-team
-      weight: 30
-      when:
-        field: extraction.headcount
-        lte: 100
+        any: [seed, series a, raises]   # EDIT: signs that a company has budget
     - id: hiring-data
-      weight: 30
+      weight: 50
       when:
         field: text
-        any: [data engineer, analytics, reporting]
+        any: [data engineer, analytics, reporting]   # EDIT: signs that they need what you sell
   thresholds:
     fit: 65
     stretch: 40
     near_miss: 25
+
 
 stages: [found, approved, applied, replied, interview, offer, rejected, withdrawn]
 # For sales, read the stages as: applied = contacted, replied = replied, interview = call booked, offer = won.

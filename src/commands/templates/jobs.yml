@@ -5,6 +5,9 @@
 #
 # scout reads public job boards and feeds, scores what it finds against the rules in "criteria",
 # drafts a short note for the best matches and writes one digest. It never applies for you.
+#
+# The first run works offline: it reads the two example roles in inbox.csv (next to this file).
+# Try it, approve or reject a lead, then replace the examples with real sources.
 
 version: 1
 name: jobs
@@ -22,114 +25,93 @@ profile:
 
 # Where to look. Each source has a unique id (lowercase, digits, hyphens).
 sources:
-  # A company's job board, read through its applicant tracking system (ATS).
-  # Supported: ashby, lever, greenhouse, workable, teamtailor, recruitee, personio.
-  - id: kestrel-ashby
-    type: ashby
-    board: kestrel-health-demo
-    company: Kestrel Health
-
   # Every active company in the watchlist below, through whichever board scout finds for it.
   - id: watchlist
     type: watchlist
 
+  # Your own list, read from a file. This one makes the first run work offline.
+  # Paths are relative to this pipeline file. mapping says which column holds which field:
+  # title, company and url are required; location, description, postedAt, externalId and
+  # companyDomain are optional.
+  - id: inbox
+    type: csv
+    path: inbox.csv   # Jobs you found by hand: one row per role.
+    mapping: { title: title, company: company, url: url, description: description }
+
+  # More sources to try. Uncomment one, edit it, then run "scout validate".
+  # A company's job board, read through its applicant tracking system (ATS).
+  # Supported: ashby, lever, greenhouse, workable, teamtailor, recruitee, personio.
+  # - id: example-board
+  #   type: ashby
+  #   board: your-company-slug     # the last part of the company's board URL
+  #   company: Example Co
+
+  # A news or job feed (RSS or Atom).
+  # - id: example-feed
+  #   type: rss
+  #   url: https://jobs.example/feed.xml
+  #   item_kind: role   # role: each entry is a job post. company: each entry names an organisation.
+
   # Funding news. A headline that matches a keyword becomes a signal: a company worth watching.
-  - id: funding-news
-    type: funding-rss
-    url: https://news.example/funding.rss
-    keywords: [seed, series a]
+  # - id: funding-news
+  #   type: funding-rss
+  #   url: https://news.example/funding.rss
+  #   keywords: [seed, series a]
 
-# Companies you want to follow. Give a domain, a careers_url, or ats + board.
-# scout finds the job board itself, and tells you what it tried ("scout watchlist discover").
-watchlist:
-  - name: Kestrel Health
-    domain: kestrelhealth.example
-  - name: Linden Labs
-    careers_url: https://lindenlabs.example/careers
-  - name: Marlow Analytics
-    ats: lever
-    board: marlow-demo
+# Companies you want to follow. Give a domain, a careers_url, or ats + board;
+# scout finds the job board itself and tells you what it tried ("scout watchlist discover").
+watchlist: []   # replace with the list below when you have companies to add
+# watchlist:
+#   - name: Example Co
+#     domain: yourcompany.example
+#   - name: Another Co
+#     careers_url: https://another.example/careers
 
-# What to do with funding signals.
+# Signals come from funding-rss sources. They are off until you add one above: set both to true
+# to propose the companies they name for the watchlist (you approve each one) and to show them as
+# "warm, no role yet" with an outreach draft. "match" limits which headlines count.
 signals:
-  auto_add: true      # propose the company for the watchlist (it waits for your approval)
-  warm_leads: true    # show it as "warm, no role yet" with an outreach draft
-  match:
-    field: text
-    any: [health, care, clinical, patient]
+  auto_add: false
+  warm_leads: false
+  # match:
+  #   field: text
+  #   any: [health, clinical]
 
 # How to judge a lead. Phrase matching ignores case and works on whole words.
 criteria:
   # must: a lead that fails one of these is at best a near-miss.
   must:
     - id: right-kind-of-role
-      description: The title is a product or operations role.
+      description: The title is a role you would take.
       when:
         field: title
-        any: [product, operations, analyst, strategy]
-    - id: right-place
-      description: London, or remote.
-      when:
-        any_of:
-          - { field: location, any: [london, remote, united kingdom] }
-          - { field: extraction.workplace, eq: remote }
-    - id: soft-experience
-      description: Asks for no more than four years. Soft, so it caps a lead at stretch.
-      soft: true
-      when:
-        field: extraction.yearsExperience
-        lte: 4
-        missing: pass
-
+        any: [product, operations]   # EDIT: words your ideal job title contains
   # exclude: a lead that matches any of these is rejected outright.
   exclude:
     - id: too-senior
       when:
         field: title
-        any: [director, head of, vice president, principal]
-    - id: sponsored-agency
-      when:
-        field: description
-        any: [recruitment agency, on behalf of our client]
-
+        any: [director, head of, vice president]   # EDIT: levels you do not want
   # prefer: points toward the score. Weights are relative; the score is the share you hit, out of 100.
   prefer:
-    - id: pay-stated
-      weight: 20
+    - id: right-sector
+      weight: 50
       when:
-        field: extraction.payMax
-        gte: 40000
-    - id: small-team
-      weight: 25
+        field: text
+        any: [health, data]   # EDIT: topics you care about
+    - id: right-working-pattern
+      weight: 50
       when:
-        field: extraction.headcount
-        lte: 100
-    - id: early-stage
-      weight: 25
-      when:
-        field: extraction.companyStage
-        any: [seed, series-a]
-    - id: few-office-days
-      weight: 30
-      when:
-        field: extraction.officeDaysPerWeek
-        lte: 3
-        missing: pass
-
-  # fit: act on it today. stretch: worth a look. near_miss: fails exactly one hard must but scores this much,
+        field: text
+        any: [remote, hybrid]   # EDIT: where or how you want to work
+  # fit: act on it today. stretch: worth a look. near_miss: fails one hard must but scores this much,
   # so it is logged with the reason and "scout tune" can learn from it.
   thresholds:
     fit: 70
     stretch: 45
     near_miss: 30
 
-  # Optional: let a model nudge the score by a few points. Off by default.
-  # It needs ANTHROPIC_API_KEY in the environment and is skipped, never faked, without it.
-  # model:
-  #   enabled: true
-  #   max_adjust: 15
 
-# Stages a lead can move through. "found" is required.
 stages: [found, approved, applied, replied, interview, offer, rejected, withdrawn]
 
 # The very first run looks back this far. Later runs reach back to the last completed run,
