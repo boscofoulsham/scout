@@ -1,6 +1,6 @@
 // Does a fetched page list jobs itself? Evidence for the "careers-page" fallback.
+import { anchorTagAttributes, jsonLdScripts } from "../sources/html-scan.ts";
 
-const MAX_SCAN_CHARS = 1_000_000;
 const MIN_JOB_LINKS = 3;
 
 /** Walks parsed JSON-LD looking for a JobPosting node. Depth-limited: the input is untrusted. */
@@ -14,10 +14,9 @@ function hasJobPosting(node: unknown, depth = 0): boolean {
 }
 
 export function hasJobPostingJsonLd(html: string): boolean {
-  const re = /<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script\s*>/gi;
-  for (const m of html.slice(0, MAX_SCAN_CHARS).matchAll(re)) {
+  for (const raw of jsonLdScripts(html)) {
     try {
-      if (hasJobPosting(JSON.parse(m[1] ?? ""))) return true;
+      if (hasJobPosting(JSON.parse(raw))) return true;
     } catch {
       // Broken JSON-LD is common; it simply is not evidence.
     }
@@ -30,8 +29,9 @@ const JOB_PATH = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:jobs?|careers?|positions?|o
 
 export function countJobLinks(html: string): number {
   const hrefs = new Set<string>();
-  for (const m of html.slice(0, MAX_SCAN_CHARS).matchAll(/<a\b[^>]*?\bhref\s*=\s*["']([^"'#]+)["']/gi)) {
-    const href = (m[1] ?? "").trim();
+  for (const attrs of anchorTagAttributes(html)) {
+    const href = (/\bhref\s{0,20}=\s{0,20}["']([^"'#]+)["']/i.exec(attrs)?.[1] ?? "").trim();
+    if (!href) continue;
     const path = /^https?:\/\/[^/]+(\/.*)?$/i.exec(href)?.[1] ?? (href.startsWith("/") ? href : "");
     if (JOB_PATH.test(path)) hrefs.add(path.split("?")[0] ?? path);
   }
