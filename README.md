@@ -100,7 +100,7 @@ Warnings
 
 Insights stays empty until a lead reaches `applied`, and it says so rather than inventing a trend.
 
-The replay run took about 0.6 seconds when I timed it for this page. The fixtures are rendered from the labelled eval dataset into each vendor's documented response format, so the replay exercises the real parsers, dedupe and scoring on made-up postings.
+The replay run took about half a second (0.5 seconds) when I timed it for this page. The fixtures are rendered from the labelled eval dataset into each vendor's documented response format, so the replay exercises the real parsers, dedupe and scoring on made-up postings.
 
 The four example pipelines all run the same way: `examples/<name>/pipeline.yml`.
 
@@ -153,6 +153,8 @@ The evals were written before the features. Here is what `node evals/run.ts --sp
 ```text
 scout eval, split "test", 125 labelled leads across 4 pipelines
 
+
+Gates, set before the first full run (evals/thresholds.json):
 PASS  fit_precision                 0.914  (gate >= 0.8)
 PASS  fit_recall                    0.914  (gate >= 0.7)
 PASS  label_accuracy                0.944  (gate >= 0.7)
@@ -163,11 +165,20 @@ PASS  copy_check_pass_rate              1  (gate >= 0.95)  template sanity check
 PASS  lookback_correctness              1  (gate >= 1)
 PASS  closed_role_detection             1  (gate >= 1)
 PASS  closed_role_false_closures        0  (gate <= 0)
+
+Regression floors, just below the scores reached (evals/floors.json):
+PASS  fit_precision                 0.914  (floor >= 0.85)
+PASS  fit_recall                    0.914  (floor >= 0.85)
+PASS  label_accuracy                0.944  (floor >= 0.9)
+PASS  extraction_accuracy           0.983  (floor >= 0.95)
+PASS  dedupe_precision                  1  (floor >= 0.95)
+PASS  dedupe_recall                 0.958  (floor >= 0.87)
+PASS  cross_source_dedupe               1  (floor >= 1)
 ```
 
 Seven of the 125 test leads are misclassified, and the full run lists each one. Per pipeline, fit precision runs from 0.818 (partnerships) to 1 (jobs and sales-prospects). Run the command and read the whole report.
 
-**The dataset.** About 200 fictional leads across the four pipelines: 75 in a `dev` split I tuned against, 125 in a `test` split I report. A separate set of agents labelled them from the written criteria, without seeing the scoring or extraction code. The thresholds in `evals/thresholds.json` were set before the first full run. The multi-run scenarios (a skipped day, a closed role, the same role from three sources) are in `evals/scenarios`.
+**The dataset.** About 200 fictional leads across the four pipelines: 75 in a `dev` split I tuned against, 125 in a `test` split I report. A separate set of agents labelled them from the written criteria, without seeing the scoring or extraction code. The gates in `evals/thresholds.json` were pre-registered: set before the first full run and never changed. The regression floors in `evals/floors.json` were added at the end, just below the scores reached on both splits, so CI fails if a change makes the numbers worse. The multi-run scenarios (a skipped day, a closed role, the same role from three sources) are in `evals/scenarios`.
 
 **What the labels measure.** Agreement between the code and a careful reading of the written criteria. They do not measure real-world job quality, and 35 leads labelled "fit" in the test split means one wrong call moves fit precision by about three points. Dedupe has a smaller sample still: the test split holds 24 gold duplicate pairs (two leads in the same `dupGroup`), so one missed pair moves dedupe recall by about four points. Read the numbers as "the rules do what the YAML says", not "scout finds good jobs".
 
@@ -184,7 +195,7 @@ Both columns come from today's `evals/run.ts`, which pools duplicate pairs acros
 
 **Does a model help?** Each pipeline can let a model nudge the rules score by up to 15 points (off by default, never able to overturn an exclusion). I measured it on the test split with `node evals/model-eval.ts` in CI, using `claude-haiku-5-5`: it made things worse. Label accuracy fell from 0.944 to 0.92 and fit precision from 0.914 to 0.868, while fit recall rose from 0.914 to 0.943; it changed five labels, and four of those changes were wrong. The misses that remain are idioms ("spearheaded the round", "betting on" as a figure of speech, British Columbia read as British) that a bounded nudge cannot reach, so model scoring stays off in every example.
 
-**In CI.** [`eval.yml`](.github/workflows/eval.yml) runs the eval through [markscheme](https://github.com/boscofoulsham/markscheme) on every push and publishes the badge from `main`. [`smoke.yml`](.github/workflows/smoke.yml) checks the ATS adapters every week against each vendor's own live careers board; on 9 December 2026 Ashby, Greenhouse, Lever, Workable, Teamtailor and Personio boards all parsed (73, 14, 10, 1, 19 and 53 postings), and Recruitee was inconclusive because I could not find Recruitee's own board.
+**In CI.** [`eval.yml`](.github/workflows/eval.yml) runs the gates and the floors on the test split through [markscheme](https://github.com/boscofoulsham/markscheme) on every push and publishes the badge from `main`. [`smoke.yml`](.github/workflows/smoke.yml) checks the ATS adapters every week against each vendor's own live careers board; on 9 December 2026 Ashby, Greenhouse, Lever, Workable, Teamtailor and Personio boards all parsed (73, 14, 10, 1, 20 and 54 postings), and Recruitee was inconclusive because I could not find Recruitee's own board.
 
 ## Use it from Claude (MCP)
 
@@ -248,7 +259,7 @@ I checked the server with a raw MCP client over stdio (initialise, then list the
 | `scout_watchlist` | List watched companies, or approve or reject one waiting in review. |
 | `scout_insights` | Reply and interview rates with Wilson 95% intervals and the sample size. Read only. |
 
-Every result that carries lead text puts it inside one `<lead_data id="...">` block, with a fresh id per call and a notice before and after it saying the text is untrusted web content and not to be followed as instructions. `scout_lead` and `scout_set_stage` accept the same 7-character handle the digest prints.
+Every result that carries lead text puts it inside one `<lead_data id="...">` block, with a fresh id per call and a notice before and after it saying the text is untrusted web content and not to be followed as instructions. `scout_lead` and `scout_set_stage` find a lead the same way the CLI does: the exact id, the 7-character handle the digest prints, an id prefix of at least 6 characters, or text from the title and company. A stage change over MCP writes the same seen entry as the CLI.
 
 **HTTP mode.** `--http` (port 8787) or `--http=<port>` serves `POST /mcp` instead of stdio. It binds to `127.0.0.1` by default and refuses requests with a foreign `Host` header. On loopback no token is needed, but if `SCOUT_MCP_TOKEN` is set every request must send it as a bearer token. `--host` to any other address will not start without `SCOUT_MCP_TOKEN`. I tried it: `--host 0.0.0.0` exits 1 with "Refusing to listen on 0.0.0.0 without a bearer token".
 
@@ -291,6 +302,8 @@ scout ships no default news feeds. I did not verify any news site's terms, so yo
 - The eval labels are agreement with the written criteria, not a measure of real-world quality.
 - The address check that keeps redirects away from your network resolves a name before the request, and the connection resolves it again. A DNS answer that changes in between is not caught ([docs/architecture.md](docs/architecture.md)).
 - Intranet careers pages and feeds on your own network are refused unless you set `SCOUT_ALLOW_PRIVATE_NETWORK=1`.
+- A run does not see a decision you make while it is running until it saves; your decision is kept, but that run's digest may still list the lead.
+- Two overlapping runs of the same pipeline can overwrite each other's run records; the scheduled workflow's concurrency group prevents overlap.
 - GitHub can delay or drop scheduled runs, and switches them off in a public repository after 60 days without activity. The lookback means a dropped run loses nothing.
 
 ## Contributing and licence

@@ -2,7 +2,7 @@
 
 This is the map. [DESIGN.md](DESIGN.md) is the specification: the run step by step, the scoring rules and the eval definitions. Read this first to find your way around, then DESIGN.md for the rules.
 
-scout is about 11,000 lines of TypeScript in `src/` (89 `.ts` files, plus the starter templates for `scout init`) with four runtime dependencies (`yaml`, `zod`, `fast-xml-parser`, `@modelcontextprotocol/sdk`). It runs directly under Node 22.18 or newer using type stripping, so there is no build step and no `dist/`.
+scout is about 11,000 lines of TypeScript in `src/` (91 `.ts` files, counted with `find src -name '*.ts'`, plus the starter templates for `scout init`) with four runtime dependencies (`yaml`, `zod`, `fast-xml-parser`, `@modelcontextprotocol/sdk`). It runs directly under Node 22.18 or newer using type stripping, so there is no build step and no `dist/`.
 
 ## Module map
 
@@ -63,11 +63,11 @@ One folder per pipeline, `<state>/<pipeline-name>/`. Plain files, safe to commit
 | `runs.json` | Run records. `lastCompletedRunStartedAt` here is the lookback anchor. |
 | `watchlist.json` | The watchlist with discovered boards, review status and when a search last found nothing (the 7 day wait). |
 | `seen.json` | Extra detail for the seen list (aliases, full timestamps). |
-| `seen.md` | The seen list as readable markdown. This file is the authority: a line you add or delete by hand counts. |
+| `seen.md` | The seen list as readable markdown. This file is the authority: a line you add or delete by hand counts, and a line without an id matches a lead by company and title. |
 | `near-misses.md`, `pipeline.md`, `runs.md`, `watchlist.md` | The same facts in readable form, one fact per line, with a provenance tag and date, in the frontmatter-plus-bullets format used by mcp-commonplace. |
 | `digests/YYYY-MM-DD.md` | One digest per run day. |
 
-Writes are atomic (write to a temporary file, then rename) so a killed run cannot leave half a file. A state file that is not the shape scout expects stops the run with the file name instead of being overwritten.
+Writes are atomic (write to a temporary file, then rename) so a killed run cannot leave half a file. A run's final save re-reads `leads.json`, the watchlist and the seen list, so a stage change, draft or approval made by the CLI or MCP while the run was going is kept. A state file that is not the shape scout expects stops the run with the file name instead of being overwritten.
 
 ## Contracts
 

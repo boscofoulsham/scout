@@ -57,10 +57,12 @@ jobs tracks role leads from 2 sources (1 watchlist, 1 csv) and a watchlist of 0 
 ```
 
 ```text
-jobs: run run-20261209T145537509Z fetching since 2026-12-02T14:55:37.509Z
+jobs: run run-20261209T154635873Z fetching since 2026-12-02T15:46:35.873Z
 # jobs: 2026-12-09
 
 1 new fit, 1 stretch
+
+Before you send: Plain and specific. Name one thing about the company.
 
 ## New fits
 
@@ -81,7 +83,7 @@ stretch: 50/100, matched prefer "right-sector"
 
 `scout approve 4f8cbb7` · `scout reject 4f8cbb7`
 stdout: printed digest
-jobs: run run-20261209T145537509Z completed
+jobs: run run-20261209T154635873Z completed
   2 new leads, 0 closed (2 fetched, 0 merged as duplicates, 0 already known, 0 on the seen list, 1 fit, 1 stretch, 0 near-miss, 0 reject, 0 warm (no role yet), 0 follow-ups due)
   digest: /tmp/my-search/state/jobs/digests/2026-12-09.md
   warnings: 0
@@ -289,7 +291,7 @@ scout run pipelines/jobs.yml --state state
 The first run looks back `first_run_days` (7 by default). Later runs reach back to the start of the last run that completed, so a day you missed loses nothing. In the walk-through, with five made-up roles in a CSV, it printed:
 
 ```text
-jobs: run run-20261209T145545767Z fetching since 2026-12-02T14:55:45.767Z
+jobs: run run-20261209T154731633Z fetching since 2026-12-02T15:47:31.633Z
 # jobs: 2026-12-09
 
 1 new fit, 1 stretch, 2 near misses logged, 3 source problems
@@ -301,6 +303,8 @@ jobs: run run-20261209T145545767Z fetching since 2026-12-02T14:55:45.767Z
 - watchlist: board marlow-demo not found on lever
 
 The full list is in the run output.
+
+Before you send: Plain and specific. Name one thing about the company.
 
 ## New fits
 
@@ -334,7 +338,7 @@ stdout: printed digest
 warning: Kestrel Health: no board found on 2026-12-09; will retry after 2026-12-16
 warning: Linden Labs: no board found on 2026-12-09; will retry after 2026-12-16
 warning: watchlist: board marlow-demo not found on lever
-jobs: run run-20261209T145545767Z completed
+jobs: run run-20261209T154731633Z completed
   5 new leads, 0 closed (5 fetched, 0 merged as duplicates, 0 already known, 0 on the seen list, 1 fit, 1 stretch, 2 near-miss, 1 reject, 0 warm (no role yet), 0 follow-ups due)
   digest: /tmp/my-search/state/jobs/digests/2026-12-09.md
   warnings: 3 (listed on stderr)
@@ -355,7 +359,7 @@ Nothing is sent anywhere. The digest is a file in `state/<pipeline>/digests/`. P
 **Running twice in a day.** A second run the same day looks back to the start of the last completed run, so it only finds what is new since then. It writes `<date>-2.md` next to the first digest (`2026-12-09-2.md`), not over it. Mine found nothing new:
 
 ```text
-jobs: run run-20261209T145546570Z fetching since 2026-12-09T14:55:45.767Z
+jobs: run run-20261209T154732203Z fetching since 2026-12-09T15:47:31.633Z
 # jobs: 2026-12-09
 
 Nothing new today, but 3 source problems.
@@ -373,7 +377,7 @@ stdout: printed digest
 warning: Kestrel Health: no board found on 2026-12-09; will retry after 2026-12-16
 warning: Linden Labs: no board found on 2026-12-09; will retry after 2026-12-16
 warning: watchlist: board marlow-demo not found on lever
-jobs: run run-20261209T145546570Z completed
+jobs: run run-20261209T154732203Z completed
   0 new leads, 0 closed (5 fetched, 0 merged as duplicates, 5 already known, 0 on the seen list, 0 fit, 0 stretch, 0 near-miss, 0 reject, 0 warm (no role yet), 0 follow-ups due)
   digest: /tmp/my-search/state/jobs/digests/2026-12-09-2.md
   warnings: 3 (listed on stderr)
@@ -381,7 +385,7 @@ jobs: run run-20261209T145546570Z completed
 
 ## 7. Read the digest and decide
 
-Each item names the rule that decided it, so you never have to guess why something is there. The short id in the backticks is what you pass to the commands:
+Each item names the rule that decided it, so you never have to guess why something is there. The digest also prints a `Before you send:` line with your `style_notes` from the pipeline, as a reminder when you edit a draft. The short id in the backticks is what you pass to the commands. The exact id, an id prefix of at least 6 characters, or part of the title and company (`"operations associate ledgerlark"`) also work, as long as they match one lead; if they match several, scout lists them and asks for more:
 
 ```sh
 scout approve 158c2d8 --pipeline pipelines/jobs.yml --state state

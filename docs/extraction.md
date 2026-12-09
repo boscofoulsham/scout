@@ -146,7 +146,7 @@ Ranges give the lower bound. `null` when the count is a department (`a data team
 
 Every field is stored as a pair: `value`, and `evidence`, a verbatim snippet of the lead text of at most 200 characters (both are null when the field is not stated). The snippet is the whole line when it fits, otherwise the sentence, otherwise a window around the match cut on spaces. It never spans lines, so for pay under a heading it is the amount line alone. Search the posting for the snippet to see it in context.
 
-Over MCP, call `scout_lead` with the lead's `id` (a unique prefix is enough; find ids with `scout_search`) and `pipeline` if more than one pipeline is served. The `Extraction:` section has one line per field:
+Over MCP, call `scout_lead` with the lead's exact id, its 7-character handle, an id prefix of at least 6 characters, or part of the title and company (find leads with `scout_search`) and `pipeline` if more than one pipeline is served. The `Extraction:` section has one line per field:
 
 ```
 Extraction:

@@ -9,7 +9,7 @@ You need Node 22.18 or newer.
 ```sh
 npm ci
 npm run check                    # typecheck, eslint and every test
-node evals/run.ts --split dev    # the eval gates on the dev split
+node evals/run.ts --split dev    # the eval gates and regression floors on the dev split
 ```
 
 `npm run check` must pass before a pull request. CI also runs the examples end to end on recorded data, fails on any em dash (U+2014) in a tracked file, and runs the eval suite.
