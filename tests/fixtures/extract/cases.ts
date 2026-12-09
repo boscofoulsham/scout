@@ -169,6 +169,68 @@ export const PAY_CASES: ExtractCase[] = [
     text: "Salary £45,000 and a day off on your birthday.",
     want: { payMin: 45000, payPeriod: "year" },
   },
+  // Investors' cheques, tickets and fund sizes are not pay, and nor is anything without a sign
+  // that it pays for a role.
+  {
+    name: "first cheque is not pay",
+    text: "Ottermill Ventures writes a first cheque of £400k and expects to lead.",
+    want: { payMin: null, payMax: null, payCurrency: null, payPeriod: null },
+  },
+  {
+    name: "cheque range is not pay even with the word range",
+    text: "Bramblecote Capital has an initial cheque range of £250k to £1m.",
+    want: { payMin: null, payMax: null, payCurrency: null },
+  },
+  {
+    name: "tickets in euros are not pay",
+    text: "The syndicate writes €300k tickets and has a €45m fund.",
+    want: { payMin: null, payMax: null, payCurrency: null },
+  },
+  {
+    name: "US checks are not pay",
+    text: "Pinecliff invests $650k checks into seed companies.",
+    want: { payMin: null, payMax: null, payCurrency: null },
+  },
+  {
+    name: "cheques of a range are not pay",
+    text: "Quayside Angels writes cheques of £60k to £120k.",
+    want: { payMin: null, payMax: null, payCurrency: null },
+  },
+  {
+    name: "typical investment is not pay",
+    text: "Its typical investment is £350k.",
+    want: { payMin: null, payMax: null },
+  },
+  {
+    name: "currency amount with no sign of a role is not pay",
+    text: "Fernhollow sold £300,000 of sleep kits through pharmacies.",
+    want: { payMin: null, payMax: null, payCurrency: null },
+  },
+  {
+    name: "bare amount in a job posting is pay",
+    text: "You will own the forecast and report to the CFO. £58,000 - £64,000.",
+    want: { payMin: 58000, payMax: 64000, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "amount followed by plus share options is pay",
+    text: "Data analyst at Pebblewise: £61k-£69k plus share options.",
+    want: { payMin: 61000, payMax: 69000, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "amount followed by basic is pay",
+    text: "£27,500 basic, rising after probation.",
+    want: { payMin: 27500, payMax: 27500, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "commission only role has no pay",
+    text: "This is a commission-only role, so there is no basic salary. Last year our best closer earned more than £95,000.",
+    want: { payMin: null, payMax: null, payCurrency: null, payPeriod: null },
+  },
+  {
+    name: "no base salary has no pay",
+    text: "There is no base salary: you will keep 25% of each deal, and top performers took home £80,000.",
+    want: { payMin: null, payMax: null },
+  },
 ];
 
 export const EQUITY_CASES: ExtractCase[] = [
@@ -184,6 +246,10 @@ export const EQUITY_CASES: ExtractCase[] = [
   { name: "private equity", text: "Brackenridge is backed by a private equity firm.", want: { equity: null } },
   { name: "equity funding round", text: "We recently closed an equity funding round.", want: { equity: null } },
   { name: "DEI then real equity", text: "We value equity and inclusion. Package: salary plus equity.", want: { equity: true } },
+  { name: "plus options after a salary", text: "Salary £44,000 - £49,000 plus options.", want: { equity: true } },
+  { name: "with options after a salary", text: "£63,000 - £71,000, with options, and a four-day week.", want: { equity: true } },
+  { name: "options to work from home are not equity", text: "Salary £40,000, with options to work from home.", want: { equity: null } },
+  { name: "payment options are not equity", text: "We give shoppers more payment options at checkout.", want: { equity: null } },
 ];
 
 export const YEARS_CASES: ExtractCase[] = [
@@ -206,10 +272,12 @@ export const YEARS_CASES: ExtractCase[] = [
   { name: "word range", text: "two to three years' experience in consulting", want: { yearsExperience: 2 } },
   { name: "past years ignored", text: "Over the past 3 years we have grown tenfold.", want: { yearsExperience: null } },
   { name: "contract length ignored", text: "This is a 2 year fixed-term contract. 1+ years in research.", want: { yearsExperience: 1 } },
+  { name: "company age in operation ignored", text: "Pebblewise employs 90 people across its 7 years in operation.", want: { yearsExperience: null } },
+  { name: "years live ignored", text: "The app has been live for 4 years. You need 2 years of experience.", want: { yearsExperience: 2 } },
 ];
 
 export const WORKPLACE_CASES: ExtractCase[] = [
-  { name: "fully remote", text: "This role is fully remote.", want: { workplace: "remote", officeDaysPerWeek: 0 } },
+  { name: "fully remote states no office days", text: "This role is fully remote.", want: { workplace: "remote", officeDaysPerWeek: null } },
   { name: "remote-first", text: "We are remote-first with an office in Bristol.", want: { workplace: "remote", officeDaysPerWeek: null } },
   { name: "hybrid word", text: "Hybrid working from our Manchester office.", want: { workplace: "hybrid", officeDaysPerWeek: null } },
   {
@@ -248,9 +316,9 @@ export const WORKPLACE_CASES: ExtractCase[] = [
   { name: "hybrid cloud is not hybrid", text: "Experience with hybrid cloud infrastructure.", want: { workplace: null } },
   { name: "four-day week is not office days", text: "We work a 4-day week and offer 25 days holiday.", want: { officeDaysPerWeek: null } },
   {
-    name: "full time in the office",
+    name: "full time in the office is onsite without a day count",
     text: "You'll work full-time in the office alongside the founders.",
-    want: { workplace: "onsite", officeDaysPerWeek: 5 },
+    want: { workplace: "onsite", officeDaysPerWeek: null },
   },
   { name: "once a week", text: "We get together once a week in the office.", want: { workplace: "hybrid", officeDaysPerWeek: 1 } },
   {
@@ -259,6 +327,42 @@ export const WORKPLACE_CASES: ExtractCase[] = [
     want: { workplace: "remote", officeDaysPerWeek: null },
   },
   { name: "nothing stated", text: "We build tools for accountants.", want: { workplace: null, officeDaysPerWeek: null } },
+  // Office days only from a stated number of days or named days.
+  { name: "100% remote states no office days", text: "We are 100% remote across Scotland.", want: { workplace: "remote", officeDaysPerWeek: null } },
+  { name: "hybrid then a count", text: "Hybrid, two days a week.", want: { workplace: "hybrid", officeDaysPerWeek: 2 } },
+  { name: "hybrid colon count in a named office", text: "Hybrid: 3 days per week at our Leith office.", want: { workplace: "hybrid", officeDaysPerWeek: 3 } },
+  {
+    name: "office name with an apostrophe",
+    text: "Two days a week in our St John's Wood office.",
+    want: { workplace: "hybrid", officeDaysPerWeek: 2 },
+  },
+  {
+    name: "count a week in a named place",
+    text: "Hybrid working, with three days a week in Didsbury.",
+    want: { workplace: "hybrid", officeDaysPerWeek: 3 },
+  },
+  { name: "count a week in a month is not office days", text: "Induction runs 3 days a week in March.", want: { officeDaysPerWeek: null } },
+  {
+    name: "in the office on a count",
+    text: "The sales team is in the Glasgow office on two days per week.",
+    want: { workplace: "hybrid", officeDaysPerWeek: 2 },
+  },
+  {
+    name: "office-based role with a count stays onsite",
+    text: "This is an office-based position, four days a week.",
+    want: { workplace: "onsite", officeDaysPerWeek: 4 },
+  },
+  {
+    name: "office based in a town with a count",
+    text: "Office based in Derby, five days a week.",
+    want: { workplace: "onsite", officeDaysPerWeek: 5 },
+  },
+  {
+    name: "remote-first with a stated count is hybrid",
+    text: "We're remote-first, but the team meets in our Bath office one day a week.",
+    want: { workplace: "hybrid", officeDaysPerWeek: 1 },
+  },
+  { name: "remote with meet-ups", text: "Fully remote within the UK; we meet up twice a year.", want: { workplace: "remote", officeDaysPerWeek: null } },
 ];
 
 export const COMPANY_CASES: ExtractCase[] = [
@@ -293,6 +397,44 @@ export const COMPANY_CASES: ExtractCase[] = [
   { name: "functional team is not the company", text: "You'll join a data team of 4.", want: { headcount: null } },
   { name: "headcount label", text: "Headcount: 35", want: { headcount: 35 } },
   { name: "employees count with comma", text: "Brackenridge employs over 1,200 employees worldwide.", want: { headcount: 1200 } },
+  {
+    name: "recruiter's client is the employer",
+    text: "We are recruiting on behalf of our client, a Series B healthtech in Leeds.",
+    want: { companyStage: "series-b" },
+  },
+  { name: "agency's clients are not the employer", text: "Our clients are mostly Series A startups.", want: { companyStage: null } },
+  {
+    name: "company of about N people beats a team you join",
+    text: "Pebblewise is a Series C company of about 700 people. You will join a team of five.",
+    want: { headcount: 700 },
+  },
+  {
+    name: "N-person with words before company",
+    text: "Bramblecote, a 52-person seed-stage climate company, is hiring.",
+    want: { headcount: 52, companyStage: "seed" },
+  },
+  { name: "N-person functional team is not the company", text: "You'll join a 6-person data team.", want: { headcount: null } },
+  { name: "waiting list is not staff", text: "Pebblewise has a waiting list of 18,000 people.", want: { headcount: null } },
+  {
+    name: "investee staff in a deal announcement are not the investor's",
+    text: "Ottermill Capital led the £3m seed round in Pebblewise. Pebblewise has 30,000 users and 25 staff.",
+    want: { headcount: null, companyStage: "seed" },
+  },
+  {
+    name: "investee employs people in a deal announcement",
+    text: "Bramblecote Partners has led a $40m series C in Quayline Labs. Quayline Labs employs 450 people.",
+    want: { headcount: null, companyStage: "series-c-plus" },
+  },
+  {
+    name: "investor's own staff in a deal announcement",
+    text: "Ottermill Capital led the £2m pre-seed round in Pebblewise. The firm has 6 staff and a £30m fund.",
+    want: { headcount: 6, payMin: null },
+  },
+  {
+    name: "named company employs people outside deal news",
+    text: "Quayline Labs employs 450 people and is hiring an analyst.",
+    want: { headcount: 450 },
+  },
 ];
 
 export const FULL_CASES: ExtractCase[] = [
@@ -337,7 +479,7 @@ export const FULL_CASES: ExtractCase[] = [
       equity: true,
       yearsExperience: 5,
       workplace: "remote",
-      officeDaysPerWeek: 0,
+      officeDaysPerWeek: null,
       companyStage: "series-b",
       headcount: 120,
     },
@@ -376,6 +518,28 @@ export const FULL_CASES: ExtractCase[] = [
       yearsExperience: null,
       workplace: "onsite",
       officeDaysPerWeek: 5,
+      companyStage: "seed",
+      headcount: null,
+    },
+  },
+  {
+    name: "investor deal announcement",
+    title: "Ottermill Capital leads £2.5m seed in Pebblewise",
+    location: "London, UK",
+    text: [
+      "Ottermill Capital has led a £2.5m seed round in Pebblewise, a London sleep app.",
+      "Partner Sam Sample said the fund, which has a £50m fund, writes a first cheque of £400k to £1.2m.",
+      "Pebblewise has 120,000 users, 35 staff and is 4 years old.",
+    ].join("\n"),
+    want: {
+      payMin: null,
+      payMax: null,
+      payCurrency: null,
+      payPeriod: null,
+      equity: null,
+      yearsExperience: null,
+      workplace: null,
+      officeDaysPerWeek: null,
       companyStage: "seed",
       headcount: null,
     },

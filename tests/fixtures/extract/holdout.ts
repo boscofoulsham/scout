@@ -102,12 +102,12 @@ export const HOLDOUT_CASES: ExtractCase[] = [
   {
     name: "fully onsite",
     text: "This is a fully on-site role.",
-    want: { workplace: "onsite", officeDaysPerWeek: 5 },
+    want: { workplace: "onsite", officeDaysPerWeek: null },
   },
   {
     name: "100% remote",
     text: "100% remote, async-friendly team.",
-    want: { workplace: "remote", officeDaysPerWeek: 0 },
+    want: { workplace: "remote", officeDaysPerWeek: null },
   },
   {
     name: "remote-friendly",
