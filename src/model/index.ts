@@ -34,8 +34,14 @@ export function modelFromEnv(
       if (res.status !== 200) {
         throw new Error(`model call failed with HTTP ${res.status}: ${res.body.slice(0, 200)}`);
       }
-      const data = JSON.parse(res.body) as { content?: { type: string; text?: string }[] };
-      return (data.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
+      const data = JSON.parse(res.body) as { content?: { type: string; text?: string }[]; stop_reason?: string };
+      const text = (data.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
+      // A reply with no text (for example, the token budget went on thinking) is a failed call, not an empty answer.
+      if (!text.trim()) {
+        const kinds = (data.content ?? []).map((b) => b.type).join(", ") || "none";
+        throw new Error(`model returned no text (stop_reason ${data.stop_reason ?? "unknown"}, blocks: ${kinds})`);
+      }
+      return text;
     },
   };
 }

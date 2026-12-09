@@ -55,7 +55,7 @@ export async function scoreWithModel(lead: Lead, criteria: Criteria, rules: Scor
 
   let output: string;
   try {
-    output = await model.complete(prompt, { system, maxTokens: 300 });
+    output = await model.complete(prompt, { system, maxTokens: 1024 });
   } catch {
     return { ...rules, summary: `${rules.summary} (model call failed, rules score kept)` };
   }
