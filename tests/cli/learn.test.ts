@@ -36,8 +36,10 @@ describe("scout insights", () => {
 
 describe("scout tune", () => {
   function proposal(file: string): TuneProposal {
-    // A real change to a threshold line, so applying it is visible in the file.
+    // A real, visible change, so writing it shows up in the file.
+    const before = readFileSync(file, "utf8");
     return {
+      proposedYaml: before.replace("kind: role", "kind: role # tuned"),
       changes: [{ kind: "raise-threshold", detail: "raise near_miss to 35", evidence: "4 of 5 near-misses were rejected" }],
       diff: [
         `--- ${file}`, `+++ ${file}`, "@@ -1,3 +1,3 @@", " version: 1", " name: jobs", "-kind: role", "+kind: role # tuned", "",
@@ -81,17 +83,8 @@ describe("scout tune", () => {
     expect(readFileSync(file, "utf8")).toContain("kind: role # tuned");
   });
 
-  it("does not write when the diff no longer matches the file", async () => {
-    const stale = (file: string): TuneProposal => ({ ...proposal(file), diff: "@@ -1,1 +1,1 @@\n-version: 2\n+version: 3\n" });
-    const { h, file, deps } = setup(stale);
-    const before = readFileSync(file, "utf8");
-    expect(await h.run(["tune", "--pipeline", file, "--write"], deps)).toBe(1);
-    expect(h.stderr()).toContain("not written");
-    expect(readFileSync(file, "utf8")).toBe(before);
-  });
-
   it("does not write a result that would not load as a pipeline", async () => {
-    const breaking = (file: string): TuneProposal => ({ ...proposal(file), diff: "@@ -1,1 +1,1 @@\n-version: 1\n+version: 2\n" });
+    const breaking = (file: string): TuneProposal => ({ ...proposal(file), proposedYaml: readFileSync(file, "utf8").replace("version: 1", "version: 2") });
     const { h, file, deps } = setup(breaking);
     const before = readFileSync(file, "utf8");
     expect(await h.run(["tune", "--pipeline", file, "--write"], deps)).toBe(1);
@@ -100,7 +93,7 @@ describe("scout tune", () => {
   });
 
   it("says when there is nothing to propose", async () => {
-    const { h, file, deps } = setup(() => ({ changes: [], diff: "" }));
+    const { h, file, deps } = setup((file) => ({ changes: [], diff: "", proposedYaml: readFileSync(file, "utf8") }));
     expect(await h.run(["tune", "--pipeline", file, "--write"], deps)).toBe(0);
     expect(h.stdout()).toContain("Nothing to propose yet");
   });

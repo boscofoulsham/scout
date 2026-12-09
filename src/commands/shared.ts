@@ -26,7 +26,7 @@ export interface CliIo {
 /** The transports another module provides. Loaded lazily so a missing file is a clear error, not a crash at start-up. */
 export interface ServeModule {
   serveStdio(server: McpServer): Promise<void>;
-  serveHttp(server: McpServer, opts: { port: number; host: string }): Promise<void>;
+  serveHttp(makeServer: () => McpServer, opts: { port: number; host: string }): Promise<unknown>;
 }
 
 /** Everything a command touches outside its own arguments. Tests replace any of it. */
@@ -52,10 +52,9 @@ export interface CliDeps {
   loadServe: () => Promise<ServeModule>;
 }
 
-/** The serve module is written separately; a variable specifier keeps the type checker from needing it. */
+/** Loaded lazily so commands that do not serve MCP never load the HTTP and stdio transports. */
 async function importServe(): Promise<ServeModule> {
-  const specifier = "../mcp/serve.ts";
-  return (await import(specifier)) as ServeModule;
+  return import("../mcp/serve.ts");
 }
 
 export function defaultDeps(): CliDeps {

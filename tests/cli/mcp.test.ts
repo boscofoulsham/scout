@@ -15,8 +15,8 @@ function setup(cwd?: string) {
       expect(s).toBe(server);
       served.stdio++;
     },
-    serveHttp: async (s, opts) => {
-      expect(s).toBe(server);
+    serveHttp: async (make, opts) => {
+      expect(make()).toBe(server);
       served.http.push(opts);
     },
   };

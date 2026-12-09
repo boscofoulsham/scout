@@ -1,7 +1,6 @@
 // scout insights and scout tune: what has worked so far, and a proposed change to the criteria.
 import { readFileSync, writeFileSync } from "node:fs";
 import { parsePipeline } from "../config/load.ts";
-import { applyUnifiedDiff } from "./patch.ts";
 import { COMMON_OPTIONS, EXIT_FAIL, EXIT_OK, err, openSession, out, parseFlags, type Command } from "./shared.ts";
 
 export const INSIGHTS_HELP = `Usage: scout insights --pipeline <file> [options]
@@ -21,7 +20,7 @@ Propose changes to the pipeline's criteria from what you approved and rejected. 
 reasons and a diff; the file is only changed if you add --write.
 
 Options:
-  --write             Apply the diff to the pipeline file (after printing it)
+  --write             Write the proposed pipeline file (after printing the diff)
   --pipeline <file>   The pipeline (required)
   --state <dir>       State folder (default .scout)
   --help              Show this help
@@ -70,7 +69,7 @@ export const tuneCommand: Command = async (args, ctx) => {
     return EXIT_OK;
   }
   try {
-    const next = applyUnifiedDiff(yamlText, proposal.diff);
+    const next = proposal.proposedYaml;
     parsePipeline(next, loaded.file); // never write a file scout itself would refuse to load
     writeFileSync(loaded.file, next);
   } catch (e) {

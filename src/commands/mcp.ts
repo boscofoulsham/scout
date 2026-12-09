@@ -53,7 +53,7 @@ export const mcpCommand: Command = async (rawArgs, ctx) => {
 
   const pipelines: LoadedPipeline[] = pipelineFiles(io.cwd, values.pipeline).map((f) => deps.loadPipeline(f));
   const store = deps.fileStore(stateRoot(io, values.state), deps.now);
-  const server = deps.createScoutMcpServer({ store, pipelines, now: deps.now });
+  const makeServer = () => deps.createScoutMcpServer({ store, pipelines, now: deps.now });
 
   let serve: ServeModule;
   try {
@@ -65,11 +65,11 @@ export const mcpCommand: Command = async (rawArgs, ctx) => {
   if (values.http === undefined) {
     // stdout carries the protocol here, so status goes to stderr only.
     err(io, `scout mcp: serving ${pipelines.map((p) => p.pipeline.name).join(", ")} on stdio`);
-    await serve.serveStdio(server);
+    await serve.serveStdio(makeServer());
     return EXIT_OK;
   }
   const host = values.host ?? "127.0.0.1";
   err(io, `scout mcp: serving ${pipelines.map((p) => p.pipeline.name).join(", ")} on http://${host}:${port}`);
-  await serve.serveHttp(server, { port, host });
+  await serve.serveHttp(makeServer, { port, host });
   return EXIT_OK;
 };
