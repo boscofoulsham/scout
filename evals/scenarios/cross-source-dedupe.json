@@ -1,0 +1,598 @@
+{
+  "category": "crossSourceDedupe",
+  "cases": [
+    {
+      "name": "direct-ats-and-watchlist-same-posting",
+      "description": "One posting fetched through a direct Ashby source and through the watchlist (which reports its own source type) is one lead with two sources.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "kestrel-ashby",
+            "type": "ashby",
+            "board": "kestrel-health-demo",
+            "company": "Kestrel Health"
+          },
+          {
+            "id": "watchlist",
+            "type": "watchlist"
+          }
+        ],
+        "watchlist": [
+          {
+            "name": "Kestrel Health",
+            "ats": "ashby",
+            "board": "kestrel-health-demo"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "kestrel-ashby": {
+              "items": [
+                {
+                  "ref": "direct",
+                  "externalId": "1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "London, UK"
+                }
+              ]
+            },
+            "watchlist/Kestrel Health": {
+              "items": [
+                {
+                  "ref": "watch",
+                  "externalId": "1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "London, UK",
+                  "sourceType": "watchlist"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "sameLead": [
+              [
+                "direct",
+                "watch"
+              ]
+            ],
+            "leadCount": 1,
+            "merged": 1,
+            "surfaced": [
+              "direct"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "feed-links-to-posting-with-tracking",
+      "description": "A feed entry links to the Ashby posting with utm parameters and a fragment: same lead, and the lead keeps the clean ATS URL.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "kestrel-ashby",
+            "type": "ashby",
+            "board": "kestrel-health-demo",
+            "company": "Kestrel Health"
+          },
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.example/startup-jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "feed",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11?utm_source=newsletter&utm_medium=email#apply",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                }
+              ]
+            },
+            "kestrel-ashby": {
+              "items": [
+                {
+                  "ref": "ats",
+                  "externalId": "1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "London, UK"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "sameLead": [
+              [
+                "ats",
+                "feed"
+              ]
+            ],
+            "leadCount": 1,
+            "merged": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "ats-feed-and-csv-are-one-lead",
+      "description": "Ashby, a job feed and a CSV import report the same role with different titles, company suffixes and links: one lead with three sources.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "kestrel-ashby",
+            "type": "ashby",
+            "board": "kestrel-health-demo",
+            "company": "Kestrel Health"
+          },
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.example/startup-jobs.xml"
+          },
+          {
+            "id": "import",
+            "type": "csv",
+            "path": "leads.csv",
+            "mapping": {
+              "title": "title",
+              "company": "company",
+              "url": "url",
+              "location": "location"
+            }
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "kestrel-ashby": {
+              "items": [
+                {
+                  "ref": "ats",
+                  "externalId": "1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "London, UK"
+                }
+              ]
+            },
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "feed",
+                  "url": "https://www.startupjobs.example/jobs/kestrel-health-product-analyst-88123",
+                  "title": "Product Analyst (m/f/d) - London",
+                  "company": "Kestrel Health Ltd",
+                  "location": "London"
+                }
+              ]
+            },
+            "import": {
+              "items": [
+                {
+                  "ref": "csv",
+                  "url": "https://recruiter.example/roles/4471?ref=linkedin",
+                  "title": "Product analyst, London",
+                  "company": "KESTREL HEALTH LIMITED",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "sameLead": [
+              [
+                "ats",
+                "feed",
+                "csv"
+              ]
+            ],
+            "leadCount": 1,
+            "merged": 2,
+            "surfaced": [
+              "ats"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "two-openings-same-title-stay-apart",
+      "description": "Two postings with the same title on the same board are two openings, not duplicates.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "kestrel-ashby",
+            "type": "ashby",
+            "board": "kestrel-health-demo",
+            "company": "Kestrel Health"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "kestrel-ashby": {
+              "items": [
+                {
+                  "ref": "first",
+                  "externalId": "1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "title": "Customer Success Manager",
+                  "company": "Kestrel Health",
+                  "location": "London, UK"
+                },
+                {
+                  "ref": "second",
+                  "externalId": "2c8d3f81-5e2b-4a1f-8b62-7d4e3f2a1b22",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/2c8d3f81-5e2b-4a1f-8b62-7d4e3f2a1b22",
+                  "title": "Customer Success Manager",
+                  "company": "Kestrel Health",
+                  "location": "London, UK"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "sameLead": [
+              [
+                "first"
+              ],
+              [
+                "second"
+              ]
+            ],
+            "leadCount": 2,
+            "merged": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "senior-and-junior-stay-apart",
+      "description": "Senior and junior versions of the same role at the same company are different roles.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.example/startup-jobs.xml"
+          },
+          {
+            "id": "import",
+            "type": "csv",
+            "path": "leads.csv",
+            "mapping": {
+              "title": "title",
+              "company": "company",
+              "url": "url",
+              "location": "location"
+            }
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "senior",
+                  "url": "https://www.startupjobs.example/jobs/1201",
+                  "title": "Senior Data Analyst - Platform Insights Team",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                }
+              ]
+            },
+            "import": {
+              "items": [
+                {
+                  "ref": "junior",
+                  "url": "https://recruiter.example/roles/1202",
+                  "title": "Junior Data Analyst - Platform Insights Team",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "sameLead": [
+              [
+                "senior"
+              ],
+              [
+                "junior"
+              ]
+            ],
+            "leadCount": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "same-title-different-city-stay-apart",
+      "description": "The same title in London and in Berlin at the same company are two roles.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "kestrel-ashby",
+            "type": "ashby",
+            "board": "kestrel-health-demo",
+            "company": "Kestrel Health"
+          },
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.example/startup-jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "kestrel-ashby": {
+              "items": [
+                {
+                  "ref": "london",
+                  "externalId": "1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "London, UK"
+                }
+              ]
+            },
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "berlin",
+                  "url": "https://www.startupjobs.example/jobs/3301",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "Berlin, Germany"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "sameLead": [
+              [
+                "london"
+              ],
+              [
+                "berlin"
+              ]
+            ],
+            "leadCount": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "same-title-different-company-stay-apart",
+      "description": "Two companies hiring a Product Analyst in London are two leads.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "kestrel-ashby",
+            "type": "ashby",
+            "board": "kestrel-health-demo",
+            "company": "Kestrel Health"
+          },
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.example/startup-jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "kestrel-ashby": {
+              "items": [
+                {
+                  "ref": "kestrel",
+                  "externalId": "1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "London, UK"
+                }
+              ]
+            },
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "tallowmere",
+                  "url": "https://www.startupjobs.example/jobs/3302",
+                  "title": "Product Analyst",
+                  "company": "Tallowmere Freight",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "sameLead": [
+              [
+                "kestrel"
+              ],
+              [
+                "tallowmere"
+              ]
+            ],
+            "leadCount": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "duplicate-across-runs-is-not-surfaced-twice",
+      "description": "Ashby reports a role on day one; a feed reports the same role on day two. It merges into the known lead and is not surfaced again.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "kestrel-ashby",
+            "type": "ashby",
+            "board": "kestrel-health-demo",
+            "company": "Kestrel Health"
+          },
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.example/startup-jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "kestrel-ashby": {
+              "items": [
+                {
+                  "ref": "ats",
+                  "externalId": "1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "London, UK"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "surfaced": [
+              "ats"
+            ],
+            "leadCount": 1
+          }
+        },
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "fetch": {
+            "kestrel-ashby": {
+              "items": [
+                {
+                  "ref": "ats",
+                  "externalId": "1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "London, UK"
+                }
+              ]
+            },
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "feed",
+                  "url": "https://www.startupjobs.example/jobs/kestrel-product-analyst",
+                  "title": "Product Analyst - London",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "surfaced": [],
+            "sameLead": [
+              [
+                "ats",
+                "feed"
+              ]
+            ],
+            "leadCount": 1,
+            "merged": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "lever-direct-and-feed-with-domain",
+      "description": "A Lever posting and a feed entry naming the company by its domain and a legal suffix are one lead.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "tallowmere-lever",
+            "type": "lever",
+            "board": "tallowmere-freight-demo",
+            "company": "Tallowmere Freight"
+          },
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.example/startup-jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "tallowmere-lever": {
+              "items": [
+                {
+                  "ref": "lever",
+                  "url": "https://jobs.lever.co/tallowmere-freight-demo/7f3a9c10-2b4d-4e6f-8a1b-3c5d7e9f1a20",
+                  "title": "Operations Associate",
+                  "company": "Tallowmere Freight",
+                  "location": "London",
+                  "externalId": "7f3a9c10-2b4d-4e6f-8a1b-3c5d7e9f1a20",
+                  "companyDomain": "tallowmerefreight.example"
+                }
+              ]
+            },
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "feed",
+                  "url": "https://www.startupjobs.example/jobs/5512",
+                  "title": "Operations Associate (Hybrid)",
+                  "company": "Tallowmere Freight Group",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "sameLead": [
+              [
+                "lever",
+                "feed"
+              ]
+            ],
+            "leadCount": 1
+          }
+        }
+      ]
+    }
+  ]
+}
