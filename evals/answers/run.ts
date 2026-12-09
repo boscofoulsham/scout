@@ -26,7 +26,8 @@ const here = (p: string) => new URL(p, import.meta.url);
 const spec = JSON.parse(readFileSync(here(`${values.split}.json`), "utf8")) as { banks: Record<string, string>; cases: Case[] };
 const gates = JSON.parse(readFileSync(here("thresholds.json"), "utf8")) as Record<string, Gate | string>;
 const banks = Object.fromEntries(Object.entries(spec.banks).map(([k, p]) => [k, readFileSync(here(p), "utf8")]));
-const OPTS = { maxWords: 120, bannedWords: [] };
+// The example pipeline's word limit (examples/jobs/pipeline.yml), so trimming to fit is part of what is measured.
+const OPTS = { maxWords: 90, bannedWords: [] };
 
 interface Row {
   c: Case;
@@ -39,9 +40,17 @@ interface Row {
 }
 
 /**
- * The bank as one line of text, list markers and emphasis marks dropped. A wrapped line joins the one above it
- * with a space; every list item, paragraph and heading ends with " ¶", so a fragment cut from the middle of an
- * item cannot pass as a whole one.
+ * One token with markdown marks removed from its edges only ("**checked" -> "checked", "`customer_ref`," ->
+ * "customer_ref,"), so marks inside a word ("user_id") must survive in the draft. Written separately from the
+ * drafter's own emphasis handling so the check is not the code grading itself.
+ */
+function edgeClean(token: string): string {
+  return token.replace(/^[*_`]+/, "").replace(/[*_`]+(?=[.,;:!?)"']*$)/, "");
+}
+
+/**
+ * The bank as one line of tokens, list markers dropped. A wrapped line joins the one above it; every list
+ * item, paragraph and heading ends with " ¶", so a fragment cut from the middle of an item cannot pass.
  */
 function flatten(bank: string): string {
   let out = "";
@@ -51,12 +60,13 @@ function flatten(bank: string): string {
     else if (/^(?:[-*+]|\d{1,3}[.)])\s+/.test(line)) out += ` ¶ ${line.replace(/^(?:[-*+]|\d{1,3}[.)])\s+/, "")}`;
     else out += ` ${line}`;
   }
-  return `${out} ¶`.replace(/[*_`]/g, "").replace(/\s+/g, " ");
+  return `${out} ¶`.split(/\s+/).filter(Boolean).map(edgeClean).join(" ");
 }
 
 /** True when the sentence is in the bank word for word, allowing only a full stop added where an item or paragraph ends. */
 function inBank(sentence: string, flat: string): boolean {
-  return flat.includes(sentence) || (sentence.endsWith(".") && flat.includes(`${sentence.slice(0, -1)} ¶`));
+  const s = sentence.split(/\s+/).map(edgeClean).join(" ");
+  return flat.includes(` ${s} `) || flat.includes(` ${s}`) || (s.endsWith(".") && flat.includes(` ${s.slice(0, -1)} ¶`));
 }
 
 const rows: Row[] = spec.cases.map((c) => {

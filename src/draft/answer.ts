@@ -70,14 +70,18 @@ function splitSentences(lines: string[]): string[] {
   return out;
 }
 
-/** Abbreviations that never end a sentence: a name or figure always follows. Compared lower-case, without the stop. */
-const ABBREVIATIONS = new Set("e.g i.e vs cf al approx dept incl no nos fig mr mrs ms dr prof rev st sr jr mt".split(" "));
-/** Abbreviations that often end one ("...from Example Ltd. The plan..."), so a capital after them starts a new sentence. */
-const ENDING_ABBREVIATIONS = new Set("etc ltd inc co corp plc llc est u.s u.k e.u".split(" "));
+/**
+ * Abbreviations after which scout never ends a sentence. Some can end one ("...from Example Ltd. The plan..."),
+ * but splitting there can also cut a sentence in two ("At Example Ltd. I replaced..."), and a run-on sentence
+ * loses nothing while a cut one loses its start. Compared lower-case, without the stop.
+ */
+const ABBREVIATIONS = new Set(
+  "e.g i.e vs cf al approx dept incl no nos fig mr mrs ms dr prof rev st sr jr mt etc ltd inc co corp plc llc est u.s u.k e.u".split(" "),
+);
 
 /**
  * Sentence ends: ".", "!" or "?" followed by a space and then a capital, a digit, a currency sign or a quote.
- * Not after an abbreviation ("e.g.", "Dr.", "U.K.") or a single initial ("J."), and never before a lower-case
+ * Not after an abbreviation ("e.g.", "Dr.", "Ltd.") or a single initial ("J."), and never before a lower-case
  * word, so "e.g. pricing" and "Dr. Example" stay inside their sentence.
  */
 export function splitProse(text: string): string[] {
@@ -87,7 +91,7 @@ export function splitProse(text: string): string[] {
   for (let m = re.exec(text); m; m = re.exec(text)) {
     const before = text.slice(start, m.index + 1);
     const lastWord = (/(\S+)[.!?]+["')\]]?$/.exec(before.trimEnd())?.[1] ?? "").toLowerCase().replace(/[.]+$/, "");
-    if (text[m.index] === "." && !ENDING_ABBREVIATIONS.has(lastWord) && (ABBREVIATIONS.has(lastWord) || /^\p{L}$/u.test(lastWord))) continue;
+    if (text[m.index] === "." && (ABBREVIATIONS.has(lastWord) || /^\p{L}$/u.test(lastWord))) continue;
     out.push(text.slice(start, m.index + m[0].trimEnd().length));
     start = m.index + m[0].length;
   }
@@ -96,9 +100,19 @@ export function splitProse(text: string): string[] {
 }
 
 function addSentence(out: string[], raw: string): void {
-  // Light trim only: whitespace, markdown emphasis and a missing full stop. No rewording.
-  const s = raw.replace(/[*_`]/g, "").replace(/\s+/g, " ").trim();
+  // Light trim only: whitespace, markdown emphasis in matched pairs (**bold**, *em*, _em_, `code`) and a missing
+  // full stop. Marks inside a word stay, so "user_id" and "customer_ref" are copied as written.
+  const s = stripEmphasis(raw).replace(/\s+/g, " ").trim();
   if (s) out.push(/[.!?]$/.test(s) ? s : `${s}.`);
+}
+
+/** Removes markdown emphasis that wraps whole words, and nothing else. */
+export function stripEmphasis(text: string): string {
+  return text
+    .replace(/`([^`\n]+)`/g, "$1")
+    .replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, "$2")
+    .replace(/(?<![\p{L}\p{N}*])\*(?=\S)(.+?)(?<=\S)\*(?![\p{L}\p{N}*])/gu, "$1")
+    .replace(/(?<![\p{L}\p{N}_])_(?=\S)(.+?)(?<=\S)_(?![\p{L}\p{N}_])/gu, "$1");
 }
 
 /**
@@ -248,26 +262,44 @@ const MIN_SCORE = 3;
 /**
  * Questions that ask for a view, a habit or a plan rather than something done. A story bank holds
  * achievements, so these get a draft only when a story contains at least two of the question's own words.
- * Two signs, either of which is enough:
- * - Words that name a view or plan: "style", "philosophy", "approach to", "mistake", "conflict",
- *   "what ... means to you", "your first 90 days".
+ * Any one of four signs is enough:
+ * - Words that always name a view or plan: "style", "philosophy", "approach to", "weakness", "what ... means
+ *   to you", "outside work", "your first 90 days".
+ * - Words for the hard parts of work ("mistake", "failure", "setback", "conflict", "disagree", "culture",
+ *   "values") when no story uses the word. "Describe a time you predicted failures" is a real question if a
+ *   story is about failures; "Tell us about a time you disagreed with your manager" is a trick one if none
+ *   is. With "your" in front ("your biggest failure") they always ask about the user, not a story's topic.
  * - Hypothetical framing ("would", "could"), which an achievement never needs.
  * - Present framing ("How do you...", "Why do you...", "Are you...") with no sign of a past example ("Have
  *   you", "a time", "an example", "Tell us about") and not a general "your biggest achievement" question.
  */
 const VIEW_WORDS =
-  /\b(?:style|philosophy|approach to|your approach|values|culture|mistakes?|failures?|weakness(?:es)?|setbacks?|regrets?|conflicts?|prioriti[sz]\w*|motivat\w*|means? to you|to you|describe you|see yourself|outside (?:of )?work|difficult (?:colleague|stakeholder|person|people|customer|client|manager|guest|patient)s?|first (?:\d+|thirty|sixty|ninety) days|first (?:week|month|term|year|weeks|months) here)\b/i;
+  /\b(?:style|philosophy|approach to|your approach|weakness(?:es)?|prioriti[sz]\w*|motivat\w*|means? to you|to you|describe you|see yourself|outside (?:of )?work|difficult (?:colleague|stakeholder|person|people|customer|client|manager|guest|patient)s?|first (?:\d+|thirty|sixty|ninety) days|first (?:week|month|term|year|weeks|months) here)\b/i;
+const HARD_PARTS = /\b(mistakes?|failures?|setbacks?|regrets?|conflicts?|disagree\w*|disagreements?|culture|values)\b/gi;
+const YOUR_HARD_PART = /\byour (?:[\p{L}-]+ ){0,2}(?:mistakes?|failures?|setbacks?|regrets?|conflicts?|disagreements?|culture|values)\b/iu;
 const PRESENT_FRAME = /\b(?:do you|will you|are you|is your|are your|you think|you feel|can you)\b/i;
 /** Achievements never happen in the conditional, so "would" and "could" always mark a plan or a hypothetical. */
 const HYPOTHETICAL = /\b(?:would|could)\b/i;
 const PAST_FRAME = /\b(?:have you|has your|had you|did you|a time|an example|tell us about|describe (?:a|an|how you)|walk us through|what have you)\b/i;
 
-export function asksForView(question: string): boolean {
-  if (VIEW_WORDS.test(question) || HYPOTHETICAL.test(question)) return true;
+/** True when the question asks for a view, habit or plan. `stories` lets a story's own topic count as fair game. */
+export function asksForView(question: string, stories: Story[] = []): boolean {
+  if (VIEW_WORDS.test(question) || HYPOTHETICAL.test(question) || YOUR_HARD_PART.test(question)) return true;
+  const storyWords = stories.flatMap((st) => [...contentWords(`${st.title} ${st.sentences.join(" ")}`)]);
+  for (const m of question.matchAll(HARD_PARTS)) {
+    const word = foldForMatch(m[1] ?? "");
+    if (!storyWords.some((w) => w === word || wordsMatch(word, w))) return true;
+  }
   // "What is your biggest achievement?" is present tense but asks for something done.
   return PRESENT_FRAME.test(question) && !PAST_FRAME.test(question) && !GENERIC_QUESTION.test(question);
 }
 
+/** The story the user named: its exact title, or else the first whose title starts with the name, ignoring case and accents. */
+export function findStory(stories: Story[], name: string): Story | undefined {
+  const wanted = foldForMatch(name);
+  if (!wanted) return undefined;
+  return stories.find((st) => foldForMatch(st.title) === wanted) ?? stories.find((st) => foldForMatch(st.title).startsWith(wanted));
+}
 
 /** Questions that ask for any strong example; when nothing matches by word, the first story answers them. */
 const GENERIC_QUESTION = /\b(?:achievement|achievements|accomplish\w*|proud|proudest|biggest|impact\w*|success\w*|best work|strongest|most significant|highlight)\b/i;
@@ -315,7 +347,12 @@ const TITLE_BONUS = 4;
  *   else the first story in the file, flagged as weak. A view question never does ("your biggest weakness").
  * - `opts.story` names the story (exact title, or the start of one); the question then only picks sentences.
  */
-export function selectStories(stories: Story[], question: string, context = "", opts: { story?: string } = {}): Selection | null {
+export function selectStories(
+  stories: Story[],
+  question: string,
+  context = "",
+  opts: { story?: string; maxWords?: number } = {},
+): Selection | null {
   const q = makeQuery(question);
   const c = makeQuery(context);
   const texts = stories.map((s) => `${s.title} ${s.sentences.join(" ")}`);
@@ -327,7 +364,7 @@ export function selectStories(stories: Story[], question: string, context = "", 
   const numbers = (s: Story) => s.sentences.filter((t) => HAS_NUMBER.test(t)).length;
   const exactHits = (hs: Hit[]) => hs.filter((h) => h.exact).length;
   // A view question is a view whatever else it contains: "your biggest weakness" is not a general achievement question.
-  const view = asksForView(question);
+  const view = asksForView(question, stories);
 
   const scored = stories
     .map((story, index) => {
@@ -348,8 +385,8 @@ export function selectStories(stories: Story[], question: string, context = "", 
   let first = ranked[0];
   if (opts.story !== undefined) {
     // The user picked the story; the question only chooses which of its sentences to copy.
-    const wanted = foldForMatch(opts.story);
-    const match = scored.find((r) => foldForMatch(r.story.title) === wanted) ?? scored.find((r) => foldForMatch(r.story.title).startsWith(wanted));
+    const named = findStory(stories, opts.story);
+    const match = scored.find((r) => r.story === named);
     if (!match) return null;
     first = match;
     chosen = true;
@@ -368,15 +405,22 @@ export function selectStories(stories: Story[], question: string, context = "", 
 
   const sentenceScore = (text: string) => score(hits(q, text)) * 10 + (context ? score(hits(c, text)) : 0) + (HAS_NUMBER.test(text) ? 1 : 0);
   const s = first.story.sentences;
-  let best = { start: 0, score: -1 };
+  // Each candidate run already fits the word limit (dropping from its end, never below one sentence), so the run
+  // is chosen for the sentences the user will actually get, and "Matched on" describes those.
+  const fit = (start: number): string[] => {
+    let run = s.slice(start, start + MAX_SENTENCES);
+    while (opts.maxWords !== undefined && run.length > MIN_SENTENCES && countWords(run.join(" ")) > opts.maxWords) run = run.slice(0, -1);
+    return run;
+  };
+  let best = { run: fit(0), score: -1 };
   for (let start = 0; start < s.length; start++) {
     if (start > 0 && !standsAlone(s[start] ?? "")) continue;
-    const window = s.slice(start, start + MAX_SENTENCES);
+    const run = fit(start);
     // A small pull toward the story's last sentence, which is usually its result.
-    const total = window.reduce((sum, text) => sum + sentenceScore(text), 0) + (start + window.length === s.length ? 2 : 0);
-    if (total > best.score) best = { start, score: total };
+    const total = run.reduce((sum, text) => sum + sentenceScore(text), 0) + (start + run.length === s.length ? 2 : 0);
+    if (total > best.score) best = { run, score: total };
   }
-  const sentences = s.slice(best.start, best.start + MAX_SENTENCES);
+  const sentences = best.run;
   // What the user will read: the story's title and the drafted sentences, not sentences left out.
   const shown = fallback ? [] : hits(q, `${first.story.title} ${sentences.join(" ")}`);
   const pick = first.story;
@@ -428,13 +472,9 @@ export function draftAnswer(
   context = "",
 ): StoryAnswer | null {
   const stories = parseStoryBank(storyBankMarkdown);
-  const selection = selectStories(stories, question, context, { story: opts.story });
+  const selection = selectStories(stories, question, context, { story: opts.story, maxWords: opts.maxWords });
   if (!selection) return null;
-  let sentences = selection.picks.flatMap((p) => p.sentences);
-  // Short enough for the word limit if we can do it while keeping a real answer; the check reports the rest.
-  // Dropping from the end keeps every remaining sentence after the ones it leans on.
-  while (sentences.length > MIN_SENTENCES && countWords(sentences.join(" ")) > opts.maxWords) sentences = sentences.slice(0, -1);
-  sentences = sentences.slice(0, MAX_SENTENCES);
+  const sentences = selection.picks.flatMap((p) => p.sentences);
   const text = sentences.join(" ");
   const used = selection.picks.filter((p) => p.sentences.some((t) => sentences.includes(t)));
   return {

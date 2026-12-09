@@ -95,6 +95,9 @@ describe("scout answer", () => {
     const bad = harness();
     expect(await bad.run(["answer", "--pipeline", WITH_BANK, "--question", "x", "--story", "Nope"])).toBe(2);
     expect(bad.stderr()).toContain('Stories: "Reporting pack"');
+    const empty = harness();
+    expect(await empty.run(["answer", "--pipeline", WITH_BANK, "--question", "x", "--story", ""])).toBe(2);
+    expect(empty.stderr()).toContain("--story needs a title");
   });
 
   it("lists other stories that matched", async () => {

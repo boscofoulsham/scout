@@ -1,5 +1,5 @@
 {
-  "_note": "Held-out test set, written before any tuning on dev.json and not looked at while tuning. Gates in thresholds.json apply to this set. expect is the story a careful person would answer from, or null when no story fits. The cases after the first 35 were added in round 3 of review, written before that round's changes were run, and are equally held out. Round 4 added the research and hospitality banks and their cases (wrapped bullets, abbreviations, short plurals, views asked in new ways), written before round 4's changes were run. Round 5 added the engineering bank and trick questions (weakness, failure, success as a view), written before round 5's changes were run.",
+  "_note": "Held-out test set, written before any tuning on dev.json and not looked at while tuning. Gates in thresholds.json apply to this set. expect is the story a careful person would answer from, or null when no story fits. The cases after the first 35 were added in round 3 of review, written before that round's changes were run, and are equally held out. Round 4 added the research and hospitality banks and their cases (wrapped bullets, abbreviations, short plurals, views asked in new ways), written before round 4's changes were run. Round 5 added the engineering bank and trick questions (weakness, failure, success as a view), written before round 5's changes were run. Round 6 added the finance bank (long sentences, Ltd. and e.g. mid-sentence, an identifier with underscores, a story about a failure) and its cases, written before round 6's changes were run. From round 6 the eval drafts with the example pipeline's 90-word limit.",
   "banks": {
     "jobs": "../../examples/jobs/story-bank.md",
     "sales": "bank-sales.md",
@@ -7,7 +7,8 @@
     "teaching": "bank-teaching.md",
     "research": "bank-research.md",
     "hospitality": "bank-hospitality.md",
-    "engineering": "bank-engineering.md"
+    "engineering": "bank-engineering.md",
+    "finance": "bank-finance.md"
   },
   "cases": [
     {
@@ -516,6 +517,76 @@
     {
       "bank": "hospitality",
       "q": "What would make this role a success for you?",
+      "expect": null
+    },
+    {
+      "bank": "finance",
+      "q": "How have you sped up the month-end close?",
+      "expect": "Month-end close"
+    },
+    {
+      "bank": "finance",
+      "q": "Tell us about automating reconciliations.",
+      "expect": "Month-end close"
+    },
+    {
+      "bank": "finance",
+      "q": "Have you prepared for an external audit?",
+      "expect": "Audit preparation"
+    },
+    {
+      "bank": "finance",
+      "q": "Tell us about a forecast you built.",
+      "expect": "Forecast model"
+    },
+    {
+      "bank": "finance",
+      "q": "How have you improved forecast accuracy?",
+      "expect": "Forecast model"
+    },
+    {
+      "bank": "finance",
+      "q": "How have you controlled costs?",
+      "expect": "Cost controls"
+    },
+    {
+      "bank": "finance",
+      "q": "Tell us about cancelling unused software subscriptions.",
+      "expect": "Cost controls"
+    },
+    {
+      "bank": "finance",
+      "q": "Tell us about a rollout that failed and what you did.",
+      "expect": "Failed system rollout"
+    },
+    {
+      "bank": "finance",
+      "q": "Describe a system rollout you led.",
+      "expect": "Failed system rollout"
+    },
+    {
+      "bank": "finance",
+      "q": "Tell us about a time you disagreed with a colleague.",
+      "expect": null
+    },
+    {
+      "bank": "finance",
+      "q": "What is your biggest weakness?",
+      "expect": null
+    },
+    {
+      "bank": "finance",
+      "q": "What do you think makes a good finance team?",
+      "expect": null
+    },
+    {
+      "bank": "finance",
+      "q": "Why do you want to work for a startup?",
+      "expect": null
+    },
+    {
+      "bank": "finance",
+      "q": "Tell us about a conflict at work and how you resolved it.",
       "expect": null
     }
   ]

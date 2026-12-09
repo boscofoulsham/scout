@@ -3,7 +3,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { ConfigError } from "../config/load.ts";
-import { asksForView, draftAnswer, parseStoryBank } from "../draft/answer.ts";
+import { asksForView, draftAnswer, findStory, parseStoryBank } from "../draft/answer.ts";
 import { findLead } from "../pipeline/index.ts";
 import type { Lead } from "../types.ts";
 import { singleLine, stripControls } from "../util/text.ts";
@@ -13,14 +13,17 @@ export const ANSWER_HELP = `Usage: scout answer --pipeline <file> --question "..
 
 Draft an answer to an application question from the story bank named by the pipeline's
 story_bank key (a markdown file with one "## heading" per story). The draft is 1 to 3
-consecutive sentences copied from the one story that best matches the question, and the
-output names the words that matched.
+consecutive sentences copied word for word from the one story that best matches the
+question, as many as fit the pipeline's word limit. A sentence after "e.g.", "Dr." or
+"Ltd." is never cut there, so one copied sentence may run on.
 
 Matching is on shared words, plus short lists of related words (cost and saving, data and
 model, teams and handoffs). It is not a reading of meaning. A question that shares nothing
 with any story gets no draft. So does a question that asks for a view, habit or plan
 rather than something you did ("your leadership style", "How do you...", "Why do you
-want...", "What would you..."), unless a story matches two of its words exactly. A
+want...", "What would you...", "your biggest failure", "a time you disagreed"), unless
+a story contains two of its words. A word like "failure" or "culture" counts as a
+story's topic, not a trick, when one of your stories uses it. A
 general question such as "your biggest achievement" uses the story that best fits
 --lead, or else the first story in the file, so put your strongest one first.
 
@@ -90,13 +93,14 @@ export const answerCommand: Command = async (args, ctx) => {
     context = `${lead.title} ${lead.description}`;
     out(io, `Lead: ${singleLine(lead.company)}: ${singleLine(lead.title)} (${singleLine(lead.id)})`);
   }
-  if (values.story !== undefined && !stories.some((s) => s.title.toLowerCase().startsWith(values.story?.trim().toLowerCase() ?? ""))) {
-    throw new UsageError(`no story titled "${singleLine(values.story)}". Stories: ${stories.map((s) => `"${singleLine(s.title)}"`).join(", ")}`);
+  if (values.story !== undefined && !findStory(stories, values.story)) {
+    const said = values.story.trim() ? `no story titled "${singleLine(values.story)}"` : "--story needs a title";
+    throw new UsageError(`${said}. Stories: ${stories.map((s) => `"${singleLine(s.title)}"`).join(", ")}`);
   }
   const answer = draftAnswer(bank, question, { maxWords: pipeline.drafts.max_words, bannedWords: pipeline.drafts.banned_words, story: values.story?.trim() }, context);
   if (!answer) {
-    if (asksForView(question)) {
-      err(io, "scout answer: that reads as a question about a view, a habit or a plan, not something you did, and no story matches it strongly. scout only copies what you did, so this one is yours to write.");
+    if (asksForView(question, stories)) {
+      err(io, "scout answer: that reads as a question about a view, a habit or a plan, not something you did, and no story contains two of its words. scout only copies what you did, so this one is yours to write. If one of your stories does answer it, name it with --story \"<title>\".");
     } else {
       err(io, "scout answer: no story in your story bank shares a word (or a related word) with that question, so there is nothing honest to draft. If one of your stories does answer it, name it with --story \"<title>\".");
     }

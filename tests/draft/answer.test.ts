@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { asksForView, draftAnswer, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, wordsMatch } from "../../src/draft/answer.ts";
+import { asksForView, draftAnswer, findStory, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
 
 const BANK = `# Intro that belongs to no story
 
@@ -203,6 +203,38 @@ describe("alternatives and --story", () => {
   });
 });
 
+describe("round-5 review fixes", () => {
+  it("keeps marks inside words and strips only paired emphasis", () => {
+    expect(stripEmphasis("keyed on `customer_ref` and **checked nightly**, see user_id")).toBe("keyed on customer_ref and checked nightly, see user_id");
+    expect(stripEmphasis("2 * 3 * 4 = 24")).toBe("2 * 3 * 4 = 24");
+    const [story] = parseStoryBank("## Ledger\n\nI keyed the ledger on `customer_ref` and the user_id.\n");
+    expect(story?.sentences[0]).toBe("I keyed the ledger on customer_ref and the user_id.");
+  });
+
+  it("chooses sentences that fit the word limit and reports matches only from them", () => {
+    const long = "word ".repeat(40).trim();
+    const bank = `## Portal\n\nOur support team had no shared record and ${long}. They tried a shared inbox and ${long}. I built a portal on Airtable and email fell by 45%.\n`;
+    const a = draftAnswer(bank, "Tell us about a portal you built on Airtable.", { maxWords: 90, bannedWords: [] });
+    expect(a?.text).toContain("Airtable");
+    for (const m of a?.matched ?? []) expect(a?.text.toLowerCase()).toContain((m.split(" (")[0] ?? "").slice(0, 5));
+  });
+
+  it("treats a hard part of work as a story's topic when a story uses the word, and as a trick question otherwise", () => {
+    const stories = parseStoryBank("## Pumps\n\nI used sensor data to predict pump failures. Stops fell by 30%.\n\n## Team\n\nI changed the culture of a 12-person team. Missed deadlines fell.\n");
+    expect(asksForView("Describe a time you used data to predict failures.", stories)).toBe(false);
+    expect(asksForView("Tell us about changing a team's culture.", stories)).toBe(false);
+    expect(asksForView("Tell us about a time you disagreed with your manager.", stories)).toBe(true);
+    expect(asksForView("What is your biggest failure?", stories)).toBe(true);
+  });
+
+  it("finds a story by exact title, then by the start of one, ignoring case and accents, and never by an empty name", () => {
+    const stories = parseStoryBank("## Café launch\n\nI opened it.\n\n## Café launch party\n\nWe held it.\n");
+    expect(findStory(stories, "cafe launch")?.title).toBe("Café launch");
+    expect(findStory(stories, "CAFÉ LAUNCH P")?.title).toBe("Café launch party");
+    expect(findStory(stories, "  ")).toBeUndefined();
+  });
+});
+
 describe("splitProse", () => {
   it("does not end a sentence at an abbreviation, an initial or before a lower-case word", () => {
     expect(splitProse("I worked with Dr. Example on it. It took 3 weeks.")).toEqual(["I worked with Dr. Example on it.", "It took 3 weeks."]);
@@ -211,8 +243,8 @@ describe("splitProse", () => {
     expect(splitProse("Led by J. Example. Then it grew.")).toEqual(["Led by J. Example.", "Then it grew."]);
   });
 
-  it("ends a sentence after an abbreviation that often closes one, when a capital follows", () => {
-    expect(splitProse("We partnered with Example Ltd. The plan ran a quarter.")).toEqual(["We partnered with Example Ltd.", "The plan ran a quarter."]);
+  it("never cuts a sentence at Ltd., Inc. or etc., even before a capital", () => {
+    expect(splitProse("At Northwind Example Ltd. I replaced three ledgers. It worked.")).toEqual(["At Northwind Example Ltd. I replaced three ledgers.", "It worked."]);
     expect(splitProse("Launched in the U.K. and Ireland.")).toHaveLength(1);
   });
 
