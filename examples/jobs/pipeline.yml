@@ -1,0 +1,226 @@
+# A generalist job search at early-stage startups in London.
+#
+# Run it with:   scout run examples/jobs/pipeline.yml
+# Everything here is fictional: companies use .example domains and ATS board
+# slugs end in -demo, so the sources below will not return live data. Swap in
+# the companies, feeds and criteria you care about.
+version: 1
+name: jobs
+kind: role
+
+description: >
+  Founder's associate, strategy and operations, BizOps, product operations,
+  growth or GTM analyst and chief of staff roles at seed and Series A startups
+  in London, or remote within the UK.
+
+# Who you are. Drafts quote this, so write it the way you would say it.
+profile:
+  name: Alex Example
+  sign_off: Alex
+  summary: >
+    Three years in operations at a small logistics software company, where I
+    built the weekly performance pack and the pricing model. Looking for a
+    first role close to the founders at a seed or Series A startup in London.
+
+# Where to look. Each source returns open roles; scout merges duplicates, so a
+# role listed on an ATS, in a feed and in your own CSV becomes one lead.
+sources:
+  # Polls every company in the `watchlist` block below through its own board.
+  - id: watchlist
+    type: watchlist
+
+  # A direct board, for a company you want to follow without adding it to the
+  # watchlist. The type is the ATS, `board` is the slug in its public URL.
+  - id: brightloop-greenhouse
+    type: greenhouse
+    board: brightloop-demo
+    company: Brightloop
+
+  # A job feed. scout reads entries at or after the last completed run.
+  - id: startup-jobs-rss
+    type: rss
+    url: https://feeds.startupjobs.example/london/operations.xml
+    item_kind: role
+
+  # Roles you saved by hand. The path is relative to this file and the mapping
+  # names the CSV column behind each field.
+  - id: inbox-csv
+    type: csv
+    path: inbox.csv
+    mapping:
+      title: title
+      company: company
+      url: url
+      location: location
+      description: description
+      postedAt: posted
+      companyDomain: domain
+
+# Companies to watch. With `ats` and `board` given, scout skips board
+# discovery. Without them it would detect the ATS from the domain.
+watchlist:
+  - { name: Kestrel Health,    domain: kestrelhealth.example,    ats: ashby,      board: kestrel-health-demo }
+  - { name: Fennel Payments,   domain: fennelpayments.example,   ats: lever,      board: fennel-payments-demo }
+  - { name: Orchard Grid,      domain: orchardgrid.example,      ats: workable,   board: orchard-grid-demo }
+  - { name: Pebble Logistics,  domain: pebblelogistics.example,  ats: recruitee,  board: pebble-logistics-demo }
+  - { name: Lantern Learning,  domain: lanternlearning.example,  ats: teamtailor, board: lantern-learning-demo }
+  - { name: Quillon Robotics,  domain: quillonrobotics.example,  ats: personio,   board: quillon-robotics-demo }
+
+# How to judge a role. The order of evaluation is:
+#   1. any `exclude` rule matches                -> reject
+#   2. two or more hard `must` rules fail         -> reject
+#   3. exactly one hard `must` fails              -> near-miss (if the score is
+#                                                    at least thresholds.near_miss)
+#   4. all hard musts pass                        -> fit, stretch or reject by score
+#   5. a failed `soft` must caps a fit at stretch
+# The score is the share of `prefer` weight a role earns, from 0 to 100.
+criteria:
+  must:
+    - id: london-or-uk-remote
+      description: Based in London, or remote within the UK.
+      when:
+        field: location
+        any: ["London", "Remote, UK", "Remote (UK)", "Remote - UK", "Remote UK", "UK Remote", "UK-remote"]
+
+    - id: not-senior
+      description: Early-career to mid-level only, so no senior, lead or head-of titles.
+      when:
+        field: title
+        none: ["Senior", "Sr", "Lead", "Head of", "Director", "Principal", "VP"]
+
+    - id: three-office-days-or-fewer
+      description: Hybrid or remote. Unknown office days pass, because many postings do not say.
+      when:
+        field: extraction.officeDaysPerWeek
+        lte: 3
+        missing: pass
+
+    # Soft: asking for more years than I have caps a role at stretch instead of
+    # counting as a miss, because people often apply anyway.
+    - id: three-years-or-fewer
+      soft: true
+      description: Asks for three years of experience or fewer.
+      when:
+        field: extraction.yearsExperience
+        lte: 3
+        missing: pass
+
+  exclude:
+    - id: recruitment-agency
+      description: Agency posts hide the employer and the pay.
+      when:
+        field: text
+        any: ["recruitment agency", "recruitment consultancy", "staffing agency", "on behalf of our client"]
+
+    - id: unpaid
+      when:
+        field: text
+        any: ["unpaid", "expenses only"]
+
+    - id: internship
+      when:
+        field: text
+        any: ["internship", "intern"]
+
+    - id: commission-only
+      when:
+        field: text
+        any: ["commission only", "commission-only", "100% commission"]
+
+    - id: crypto-token-sale
+      when:
+        field: text
+        any: ["token sale", "token presale", "ICO"]
+
+  # Weights add up to 100, so the score reads as a percentage.
+  prefer:
+    - id: early-stage
+      weight: 20
+      description: Seed or Series A.
+      when:
+        any_of:
+          - { field: extraction.companyStage, eq: seed }
+          - { field: extraction.companyStage, eq: series-a }
+
+    - id: equity
+      weight: 15
+      description: Equity or share options are mentioned.
+      when:
+        field: extraction.equity
+        eq: true
+
+    - id: title-fits
+      weight: 25
+      description: The title is one of the roles I am looking for.
+      when:
+        field: title
+        any:
+          - "Founder's Associate"
+          - "Founders Associate"
+          - "Strategy and Operations"
+          - "Strategy & Operations"
+          - "BizOps"
+          - "Business Operations"
+          - "Product Operations"
+          - "Chief of Staff"
+          - "GTM Analyst"
+          - "Go-to-Market Analyst"
+          - "Growth Analyst"
+
+    - id: salary-floor
+      weight: 20
+      description: Pay starts at 50,000 or more. An unstated salary counts against a role.
+      when:
+        field: extraction.payMin
+        gte: 50000
+        missing: fail
+
+    - id: small-team
+      weight: 20
+      description: 60 people or fewer, close enough to the founders to matter.
+      when:
+        field: extraction.headcount
+        lte: 60
+        missing: fail
+
+  # Score bands. A fit is worth acting on today; a stretch is worth a look; a
+  # near-miss is logged with its reason so you can tune the rules.
+  thresholds:
+    fit: 70
+    stretch: 45
+    near_miss: 30
+
+stages: [found, approved, applied, replied, interview, offer, rejected, withdrawn]
+
+# The first run looks back this many days; later runs reach back to the last
+# completed run, so a missed day loses nothing.
+lookback:
+  first_run_days: 7
+
+# scout drafts a note for these classifications and never sends it.
+drafts:
+  enabled: true
+  for: [fit, warm]
+  max_words: 90
+  style_notes:
+    - Plain and short, like a message to a busy founder.
+    - Name one specific thing about the company, then one about me.
+    - Offer to send a CV and nothing more.
+  banned_words: [passionate, thrilled, synergy, rockstar]
+
+digest:
+  dir: digests
+  max_items: 25
+  include_near_misses: true
+
+# Instant notifications only above this score; everything else waits for the digest.
+notify:
+  instant_above: 90
+  channels:
+    - type: stdout
+
+# Nudge once a week after applying or hearing back, twice at most.
+follow_up:
+  after_days: 7
+  stages: [applied, replied]
+  max_nudges: 2
