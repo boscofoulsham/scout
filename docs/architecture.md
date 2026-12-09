@@ -65,7 +65,7 @@ One folder per pipeline, `<state>/<pipeline-name>/`. Plain files, safe to commit
 | `seen.json` | Extra detail for the seen list (aliases, full timestamps). |
 | `seen.md` | The seen list as readable markdown. This file is the authority: a line you add or delete by hand counts, and a line without an id matches a lead by company and title. |
 | `near-misses.md`, `pipeline.md`, `runs.md`, `watchlist.md` | The same facts in readable form, one fact per line, with a provenance tag and date, in the frontmatter-plus-bullets format used by mcp-commonplace. |
-| `digests/YYYY-MM-DD.md` | One digest per run day. |
+| `digests/YYYY-MM-DD.md` | One digest per run (`-2`, `-3` for later runs the same day). |
 
 Writes are atomic (write to a temporary file, then rename) so a killed run cannot leave half a file. A run's final save re-reads `leads.json`, the watchlist and the seen list, so a stage change, draft or approval made by the CLI or MCP while the run was going is kept. A state file that is not the shape scout expects stops the run with the file name instead of being overwritten.
 

@@ -17,7 +17,7 @@ One engine runs many pipelines. A pipeline is a YAML file (`src/config/schema.ts
    - investor and partner leads (news about an organisation): an event fingerprint of the headline and first sentence (money amounts normalised, rounds, other named parties, content words). Two items merge when they share enough of it and nothing contradicts (different amounts, rounds or named parties never merge).
    Merging unions the `sources` list, so one role reported by Ashby, an RSS feed and a CSV is one lead with three sources.
 6. **Seen list.** A lead whose id or any alias is in the seen list is not surfaced again, whatever its source. A `seen.md` line written by hand without an id matches a lead by company and title.
-7. **Re-verify.** Every open lead is checked each run (`src/run/verify.ts`), first match wins:
+7. **Re-verify.** Every open lead is checked each run, except leads you have rejected or withdrawn (`src/run/verify.ts`), first match wins:
    - The posting is listed on its own ATS board this run: it stays open.
    - Its ATS board was read in full this run and no longer lists it: it is closed with the date. The board is the authority, so a feed that still lists the role does not keep it open. Only a board read in full can close leads by omission (`boardAuthority` in `src/run/index.ts`): no warnings, not partial, and at least one posting listed. A partial board (over 5,000 postings, or paging cut short or failed) never closes anything. Neither does a board with any warning, or an empty one, because an outage can look like a board with no roles.
    - Any other source listed it this run: it stays open.
@@ -26,7 +26,7 @@ One engine runs many pipelines. A pipeline is a YAML file (`src/config/schema.ts
 8. **Extract** (`src/extract`): pay range, currency and period, equity, years of experience asked, workplace, office days per week, company stage, headcount. Each field carries the verbatim snippet that justifies it, or null. Deterministic: no model.
 9. **Score** (`src/score`): see Scoring below. Deterministic rules first; an optional model can adjust the score by a bounded amount.
 10. **Draft** (`src/draft`) for the classifications the pipeline asks for, with copy checks.
-11. **Digest** (`src/digest`): one ranked markdown digest. Warnings from sources that failed go in a `Source problems` section (the first 10, then a count), and the summary line counts them, so a failed source never looks like a quiet day. A second run on the same day writes `<date>-2.md` beside the first. Instant notifications only above `notify.instant_above`.
+11. **Digest** (`src/digest`): one ranked markdown digest. Warnings from sources that failed go in a `Source problems` section (the first 10, then a count), and the summary line counts them, so a failed source never looks like a quiet day. A second run on the same day writes `<date>-2.md` beside the first. Instant notifications only for leads at or above `notify.instant_above`.
 12. **Save** state (`src/memory`) and mark the run `completed`. The save re-reads `leads.json`, the watchlist and the seen list first, so a stage change, draft or approval made by the CLI or MCP while a run is going is kept.
 
 ## Scoring
@@ -57,7 +57,7 @@ State lives in one folder per pipeline (default `.scout/<pipeline>/`, set with `
 
 - `leads.json`: the full lead records (machine state, sorted by id with sorted keys, so a diff shows only what changed; open leads change on every run because `lastSeenAt` and `lastVerifiedAt` move). It keeps every lead ever seen, closed and rejected ones included, so it grows with your search; nothing prunes it yet. `runs.json`, `watchlist.json` and `seen.json` hold the rest of the machine state; `seen.md` is the authority for the seen list, so a line you add or delete by hand there is honoured.
 - `seen.md`, `near-misses.md`, `pipeline.md` (stages), `runs.md`, `watchlist.md`: the same facts as readable markdown in mcp-commonplace format: YAML frontmatter, then one fact per line with a provenance tag and date, e.g. `- [observed] applied: Product Analyst at Kestrel Health (ashby:kestrel-health-demo:4411) <!-- by:scout at:2026-12-09 -->`. Point `--state` at a folder inside an mcp-commonplace memory repository and your agents can search it like any other memory.
-- `digests/YYYY-MM-DD.md`: one digest per run day.
+- `digests/YYYY-MM-DD.md`: one digest per run; a second run the same day writes `YYYY-MM-DD-2.md`.
 
 ## Interfaces between modules
 
