@@ -15,7 +15,8 @@ Draft an answer to an application question from the story bank named by the pipe
 story_bank key (a markdown file with one "## heading" per story). The draft is
 consecutive sentences copied word for word from the one story that best matches the
 question: as many as fit the pipeline's word limit, always including one that matches,
-and ending on the story's last sentence (usually its result) when that fits.
+and ending on the story's last sentence (usually its result) whenever a run with a
+match that ends there fits.
 If the matching sentence, with any sentence before it that it leans on ("It cut..."), is
 over the limit, it is still drafted and the word-limit check says FAIL. A sentence is
 never cut at "e.g.", "Dr." or "Ltd.", so one may run on. When nothing fits, the
@@ -122,7 +123,7 @@ export const answerCommand: Command = async (args, ctx) => {
   out(io, "Draft:");
   for (const line of stripControls(answer.text).split("\n")) out(io, `  | ${line}`);
   out(io);
-  out(io, `Story used: ${answer.stories.join("; ")}${answer.chosen ? " (chosen with --story)" : ""}`);
+  out(io, `Story used: ${answer.story}${answer.chosen ? " (chosen with --story)" : ""}`);
   if (answer.matched.length) out(io, `Matched on: ${answer.matched.map((m) => singleLine(m)).join(", ")}`);
   const titleOnly = answer.matched.length > 0 && answer.matched.every((m) => m.endsWith("(title)"));
   if (answer.weak && !answer.fallback) {

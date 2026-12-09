@@ -241,6 +241,29 @@ cases:
         value: '"pass":true'
       - type: exit-code
         value: 0
+  - id: answers-result-when-fits
+    input: answers:result_when_fits
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: answers-no-markdown
+    input: answers:no_markdown
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: answers-fresh-split
+    input: answers-fresh
+    assert:
+      - type: not-contains
+        value: "FAIL "
+      - type: exit-code
+        value: 0
   - id: demo-jobs
     input: demo:jobs
     assert:

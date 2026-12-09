@@ -1,0 +1,140 @@
+{
+  "_note": "Fresh held-out split, written in round 14 before any round-14 change was run, after the original test split had been read for 13 rounds. Run once per round; its per-case lines are not printed unless asked for. Gates apply to it as to test.",
+  "banks": {
+    "logistics": "fresh/bank-logistics.md",
+    "marketing": "fresh/bank-marketing.md",
+    "health": "fresh/bank-health.md"
+  },
+  "cases": [
+    {
+      "bank": "logistics",
+      "q": "How have you reduced fuel costs?",
+      "expect": "Route planning"
+    },
+    {
+      "bank": "logistics",
+      "q": "Tell us about planning delivery routes.",
+      "expect": "Route planning"
+    },
+    {
+      "bank": "logistics",
+      "q": "How have you improved safety at work?",
+      "expect": "Depot safety"
+    },
+    {
+      "bank": "logistics",
+      "q": "Tell us about reducing accidents.",
+      "expect": "Depot safety"
+    },
+    {
+      "bank": "logistics",
+      "q": "How have you made stock counts more accurate?",
+      "expect": "Stock counts"
+    },
+    {
+      "bank": "logistics",
+      "q": "Tell us about a time you saved money.",
+      "expect": "Route planning"
+    },
+    {
+      "bank": "marketing",
+      "q": "How have you grown a newsletter audience's engagement?",
+      "expect": "Newsletter relaunch"
+    },
+    {
+      "bank": "marketing",
+      "q": "How have you generated qualified leads?",
+      "expect": "Webinar series"
+    },
+    {
+      "bank": "marketing",
+      "q": "Tell us about running webinars.",
+      "expect": "Webinar series"
+    },
+    {
+      "bank": "marketing",
+      "q": "Have you worked with an agency on a brand?",
+      "expect": "Brand refresh"
+    },
+    {
+      "bank": "marketing",
+      "q": "Tell us about a rebrand you led.",
+      "expect": "Brand refresh"
+    },
+    {
+      "bank": "health",
+      "q": "How have you reduced waiting times?",
+      "expect": "Clinic waiting list"
+    },
+    {
+      "bank": "health",
+      "q": "Tell us about improving patient safety with medicines.",
+      "expect": "Medicines audit"
+    },
+    {
+      "bank": "health",
+      "q": "How have you supported student nurses?",
+      "expect": "Student nurses"
+    },
+    {
+      "bank": "health",
+      "q": "Have you mentored students?",
+      "expect": "Student nurses"
+    },
+    {
+      "bank": "health",
+      "q": "Tell us about an audit you carried out.",
+      "expect": "Medicines audit"
+    },
+    {
+      "bank": "logistics",
+      "q": "What is your management style?",
+      "expect": null
+    },
+    {
+      "bank": "logistics",
+      "q": "Tell us about a time you made a mistake.",
+      "expect": null
+    },
+    {
+      "bank": "marketing",
+      "q": "Why do you want to work in marketing?",
+      "expect": null
+    },
+    {
+      "bank": "marketing",
+      "q": "How would you approach our next campaign?",
+      "expect": null
+    },
+    {
+      "bank": "marketing",
+      "q": "Describe a time you handled a difficult client.",
+      "expect": null
+    },
+    {
+      "bank": "health",
+      "q": "How do you cope with stress?",
+      "expect": null
+    },
+    {
+      "bank": "health",
+      "q": "What are your salary expectations?",
+      "expect": null
+    },
+    {
+      "bank": "health",
+      "q": "Tell us about a time you disagreed with a doctor.",
+      "expect": null
+    },
+    {
+      "bank": "health",
+      "q": "What is your biggest weakness?",
+      "expect": null
+    },
+    {
+      "bank": "logistics",
+      "q": "Are you happy to work nights?",
+      "expect": null
+    }
+  ]
+}

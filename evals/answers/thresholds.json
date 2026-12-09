@@ -1,16 +1,16 @@
 {
-  "_note": "Gates for scout answer on the held-out test split (test.json), written before the first run and not changed after it. dev.json is the only set looked at while tuning. verbatim was added in round 4 before its first run; the other gates are unchanged. candidates_include was added in round 5 before its first run. draft_has_match was added in round 7 before its first run. within_limit was added in round 8 before its first run. tight_limit and result_included were added in round 9 before their first run. fills_limit was added in round 13 before its first run.",
+  "_note": "Minimums for scout answer. Each was set before its first run and none was lowered; result_included was raised from 0.9 to 1 in round 12. History: evals/answers/HISTORY.md.",
   "story_accuracy": {
     "min": 0.85,
-    "about": "answerable questions whose first story is the one a person would pick"
+    "about": "answerable questions whose suggested story is the one a careful person would pick"
   },
   "abstain_accuracy": {
     "min": 0.9,
-    "about": "unrelated questions that correctly get no draft"
+    "about": "questions no story fits that get no draft"
   },
   "coherence": {
     "min": 1,
-    "about": "drafts, at 90, 40, 30 and 20 words, that start at the story's first sentence or at one that does not point back at an earlier one; checked by a rule written separately from the drafter (made independent and extended to 40 words in round 10 before that round's first run; 30 and 20 words were added after that run showed a 30-word draft opening on \"why that kept happening\", which neither rule caught; disclosed in evals/answers/README.md)"
+    "about": "drafts at 90, 40, 30 and 20 words that are consecutive sentences of one story and never open mid-story on a sentence that may point back"
   },
   "numbers_traceable": {
     "min": 1,
@@ -22,30 +22,38 @@
   },
   "verbatim": {
     "min": 1,
-    "about": "drafts whose every sentence appears word for word in the story bank, apart from list markers, STAR labels in emphasis, markdown marks at the edge of a word and a full stop added where an item ends (added in round 4, before its first run)"
+    "about": "drafts whose every sentence is in the bank word for word, apart from list markers, STAR labels, edge-of-word markdown and an added full stop"
   },
   "candidates_include": {
     "min": 0.95,
-    "about": "answerable questions where the right story is the pick or one of the alternatives scout lists (added in round 5, before its first run)"
+    "about": "answerable questions where the right story is suggested or listed as an alternative"
   },
   "draft_has_match": {
     "min": 1,
-    "about": "drafts whose own text contains a word the question matched, at the example's 90-word limit and at a tight 40-word limit, leaving out general-question fallbacks and stories picked on their title alone (no sentence uses the question's words, so there is nothing to include; scout flags those as weak). Added in round 7 before its first run; the title-only exclusion was added after that first run, which showed two such cases, and is disclosed in evals/answers/README.md."
+    "about": "drafts at 90 and 40 words whose own text contains a matched word (fallbacks and title-only picks left out)"
   },
   "within_limit": {
     "min": 1,
-    "about": "drafts at the example's 90-word limit whose word-limit check passes (added in round 8, before its first run)"
+    "about": "drafts that fit the 90-word limit"
   },
   "tight_limit": {
     "min": 1,
-    "about": "at 40 and 20 words, drafts that fit the limit whenever some run containing a match could, and otherwise are as short as the shortest such run (added in round 9, before its first run)"
+    "about": "at 40 and 20 words, drafts that fit when a run with a match could, and are otherwise no longer than the shortest such run"
   },
   "result_included": {
     "min": 1,
-    "about": "drafts that include the story's last sentence (usually its result) whenever the whole story fits the 90-word limit (added in round 9 with a minimum of 0.9; raised to 1 in round 12 before that round's first run, because 0.9 let a regression through)"
+    "about": "drafts that keep the story's last sentence whenever the whole story fits"
   },
   "fills_limit": {
     "min": 1,
-    "about": "at 90, 40, 30 and 20 words, drafts that fit the limit and could not take the story's next sentence without going over it, so a draft is as many sentences as fit (added in round 13, before its first run)"
+    "about": "at 90, 40, 30 and 20 words, fitting drafts that could not take the next sentence without going over"
+  },
+  "result_when_fits": {
+    "min": 1,
+    "about": "at 90, 40, 30 and 20 words, drafts that end on the result whenever a run with a match ending there fits"
+  },
+  "no_markdown": {
+    "min": 1,
+    "about": "drafts with no markdown marks left in them"
   }
 }

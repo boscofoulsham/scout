@@ -37,34 +37,31 @@ describe("selectStories", () => {
   const stories = parseStoryBank(BANK);
 
   it("picks the story whose words overlap the question most", () => {
-    const picks = selectStories(stories, "Tell us about a time you improved revenue with pricing")?.picks;
-    expect(picks?.[0]?.story.title).toBe("Pricing model");
+    expect(selectStories(stories, "Tell us about a time you improved revenue with pricing")?.pick.story.title).toBe("Pricing model");
   });
 
   it("answers from one story only", () => {
-    const picks = selectStories(stories, "Describe a result. Reporting pack carrier contracts renegotiated")?.picks;
-    expect(picks).toHaveLength(1);
-    expect(picks?.[0]?.story.title).toBe("Reporting pack");
+    expect(selectStories(stories, "Describe a result. Reporting pack carrier contracts renegotiated")?.pick.story.title).toBe("Reporting pack");
   });
 
   it("lets a lead break ties but never replace the question", () => {
     const question = "How have you saved money?";
     const lead = "Pricing analyst. Reporting pack, weekly reporting, pricing and revenue for 40 staff.";
-    expect(selectStories(stories, question, lead)?.picks[0]?.story.title).toBe("Supplier review");
+    expect(selectStories(stories, question, lead)?.pick.story.title).toBe("Supplier review");
     expect(selectStories(stories, "Why astronomy?", lead)).toBeNull();
   });
 
   it("answers a general question from the first story and says so", () => {
     const s = selectStories(stories, "What is your biggest achievement?");
     expect(s?.fallback).toBe("first-story");
-    expect(s?.picks[0]?.story.title).toBe("Reporting pack");
+    expect(s?.pick.story.title).toBe("Reporting pack");
     expect(selectStories(stories, "What is your notice period?")).toBeNull();
   });
 
   it("does not answer from a single coincidental short word", () => {
     const bank = parseStoryBank("## Events\n\nI booked 3,000 badge scans at 5 trade shows.\n");
     expect(selectStories(bank, "What is your favourite book?")).toBeNull();
-    expect(selectStories(bank, "Have you run a conference or event?")?.picks[0]?.story.title).toBe("Events");
+    expect(selectStories(bank, "Have you run a conference or event?")?.pick.story.title).toBe("Events");
   });
 
   it("returns null when nothing overlaps", () => {
@@ -104,7 +101,7 @@ describe("questions that do not fit a story bank", () => {
   });
 
   it("still answers a view question that a story matches strongly", () => {
-    expect(selectStories(stories, "What is your style when you renegotiate carrier contracts?")?.picks[0]?.story.title).toBe("Supplier cost review");
+    expect(selectStories(stories, "What is your style when you renegotiate carrier contracts?")?.pick.story.title).toBe("Supplier cost review");
   });
 
   it("treats 'most impactful' as a general question", () => {
@@ -127,7 +124,7 @@ Falls on the ward were the highest in the hospital. I set up hourly rounding on 
 `);
 
   it("count for less, so the story about the question wins over the one set in the same place", () => {
-    expect(selectStories(ward, "How have you reduced costs on your ward?")?.picks[0]?.story.title).toBe("Agency spend");
+    expect(selectStories(ward, "How have you reduced costs on your ward?")?.pick.story.title).toBe("Agency spend");
   });
 });
 
@@ -190,15 +187,15 @@ describe("alternatives and --story", () => {
     expect(s?.alternatives.length).toBeGreaterThan(0);
     expect(s?.alternatives.map((a) => a.title)).toContain("Pricing model");
     expect(s?.alternatives.every((a) => a.matched.length > 0)).toBe(true);
-    expect(s?.alternatives.map((a) => a.title)).not.toContain(s?.picks[0]?.story.title);
+    expect(s?.alternatives.map((a) => a.title)).not.toContain(s?.pick.story.title);
   });
 
   it("drafts from the story the user names, by title or its start, and picks its sentences by the question", () => {
     const s = selectStories(stories, "How did you find accounts priced too low?", "", { story: "pricing" });
     expect(s?.chosen).toBe(true);
     expect(s?.weak).toBe(false);
-    expect(s?.picks[0]?.story.title).toBe("Pricing model");
-    expect(s?.picks[0]?.sentences.join(" ")).toContain("14 accounts");
+    expect(s?.pick.story.title).toBe("Pricing model");
+    expect(s?.pick.sentences.join(" ")).toContain("14 accounts");
     expect(selectStories(stories, "anything", "", { story: "no such story" })).toBeNull();
   });
 });
@@ -305,7 +302,7 @@ I led the launch of a budgeting feature for small shops. Two weeks after launch,
   });
 
   it("answers 'a time you failed' from a story the user titled as a failure, and only then", () => {
-    expect(selectStories(parseStoryBank(bank), "Tell us about a time you failed and what you learned.")?.picks[0]?.story.title).toBe("Failed product launch");
+    expect(selectStories(parseStoryBank(bank), "Tell us about a time you failed and what you learned.")?.pick.story.title).toBe("Failed product launch");
     const noFailure = parseStoryBank("## Failure prediction\n\nI predicted pump failures. Stops fell by 30%.\n");
     expect(selectStories(noFailure, "Tell us about a time you failed.")).toBeNull();
   });
@@ -337,7 +334,7 @@ I ran a weekend pop-up shop staffed by 12 volunteers. My manager asked me to pla
   it("does not treat 'manager' as the same word as 'managed'", () => {
     expect(wordsMatch("managed", "manager")).toBe(false);
     expect(wordsMatch("managed", "manage")).toBe(true);
-    expect(selectStories(parseStoryBank(bank), "Have you managed volunteers?")?.picks[0]?.story.title).toBe("Pop-up shop");
+    expect(selectStories(parseStoryBank(bank), "Have you managed volunteers?")?.pick.story.title).toBe("Pop-up shop");
   });
 });
 
@@ -462,7 +459,7 @@ describe("parseStoryBank wrapped lines", () => {
 describe("plurals of short words", () => {
   it("count as the same word, so 'donor' alone can answer from 'donors'", () => {
     const bank = "## Donors\n\nIt brought in 3,000 new donors.\n\n## Shop\n\nI ran a shop.\n";
-    expect(selectStories(parseStoryBank(bank), "How have you grown a donor base?")?.picks[0]?.story.title).toBe("Donors");
+    expect(selectStories(parseStoryBank(bank), "How have you grown a donor base?")?.pick.story.title).toBe("Donors");
   });
 });
 
@@ -470,7 +467,7 @@ describe("Matched on", () => {
   it("lists only words in the title or the drafted sentences", () => {
     const bank = "## Board work\n\nI chaired the trust's audit committee. It met monthly. It reported to the board. It cut audit findings by half.\n";
     const s = selectStories(parseStoryBank(bank), "Tell us about audit committee work.");
-    const shown = (s?.picks[0]?.sentences ?? []).join(" ") + " Board work";
+    const shown = (s?.pick.sentences ?? []).join(" ") + " Board work";
     for (const m of s?.matched ?? []) expect(shown.toLowerCase()).toContain(m.split(" (")[0]?.slice(0, 4));
   });
 });
@@ -505,20 +502,19 @@ describe("answers read as one coherent story", () => {
     expect(standsAlone("Errors in returns also fell.")).toBe(false);
   });
 
-  it.each(questions)("never borrows a sentence that refers back into another story: %s", (q) => {
-    const picks = selectStories(exampleStories, q)?.picks ?? [];
-    for (const [i, pick] of picks.entries()) {
-      const all = pick.story.sentences;
-      const at = all.indexOf(pick.sentences[0] ?? "");
-      // Consecutive within the story, so every "it" and "those" still has its antecedent.
-      expect(all.slice(at, at + pick.sentences.length)).toEqual(pick.sentences);
-      if (at > 0 || i > 0) expect(standsAlone(pick.sentences[0] ?? "")).toBe(true);
-    }
+  it.each(questions)("never opens on a sentence that refers back: %s", (q) => {
+    const pick = selectStories(exampleStories, q)?.pick;
+    if (!pick) return;
+    const all = pick.story.sentences;
+    const at = all.indexOf(pick.sentences[0] ?? "");
+    // Consecutive within the story, so every "it" and "those" still has its antecedent.
+    expect(all.slice(at, at + pick.sentences.length)).toEqual(pick.sentences);
+    if (at > 0) expect(standsAlone(pick.sentences[0] ?? "")).toBe(true);
   });
 
   it("keeps the pricing answer about pricing and keeps the sentence 'those accounts' points at", () => {
     const a = draftAnswer(example, "How have you used pricing to grow revenue?", OPTS);
-    expect(a?.stories).toEqual(["Pricing model"]);
+    expect(a?.story).toBe("Pricing model");
     expect(a?.text).toContain("found 14 accounts");
     expect(a?.text).toContain("£210k");
     expect(a?.text).not.toContain("leadership team");
@@ -562,7 +558,7 @@ describe("numbersTraceable", () => {
 describe("draftAnswer", () => {
   it("copies sentences from the bank and passes every check", () => {
     const a = draftAnswer(BANK, "How did you reduce the time spent on reporting?", OPTS);
-    expect(a?.stories).toEqual(["Reporting pack"]);
+    expect(a?.story).toBe("Reporting pack");
     expect(a?.text).toContain("It cut the Monday job from 6 hours to 45 minutes.");
     expect(a?.checks.map((c) => c.id)).toContain("numbers-traceable");
     expect(a?.checks.every((c) => c.passed)).toBe(true);

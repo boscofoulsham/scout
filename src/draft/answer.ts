@@ -12,8 +12,8 @@ export interface Story {
 
 export interface StoryAnswer {
   text: string;
-  /** Titles of the stories the sentences came from, best match first. */
-  stories: string[];
+  /** Title of the story the sentences came from. */
+  story: string;
   /** See Selection. */
   matched: string[];
   weak: boolean;
@@ -25,8 +25,6 @@ export interface StoryAnswer {
 
 /** Without a word limit (only in direct calls; the command always has one), a draft is at most this many sentences. */
 const MAX_SENTENCES = 4;
-/** Pull toward a run that ends on the story's last sentence, usually its result: worth more than a figure, less than a matching sentence. */
-const RESULT_BONUS = 12;
 const STOPWORDS = new Set(
   "about after also and any are because been but can did does for from had has have how into its not our out that the their them then there these they this those was were what when where which who why will with would you your tell time describe give example share walk through most more much very really some each every ever one two three four five first last year years month months see yourself need like get got work worked working make made use used using new went go going take took put without within above beyond below under over around just only even still quite well better best good great lot lots thing things way ways someone something people person situation".split(" "),
 );
@@ -161,6 +159,7 @@ const ENDINGS = new Set(["", "s", "es", "d", "ed", "ing", "ment", "ments", "ly",
  */
 export function wordsMatch(a: string, b: string): boolean {
   if (a === b) return true;
+  if (sameVerb(a, b)) return true;
   const short = Math.min(a.length, b.length);
   if (short < 4) return false;
   let common = 0;
@@ -168,6 +167,20 @@ export function wordsMatch(a: string, b: string): boolean {
   // Try the shared start and a letter or two shorter, so "improve" and "improving" meet at "improv".
   for (let stem = common; stem >= 4 && stem >= common - 2; stem--) {
     if (ENDINGS.has(a.slice(stem)) && ENDINGS.has(b.slice(stem))) return true;
+  }
+  return false;
+}
+
+/** Verb endings that keep a short stem's meaning: "save", "saved", "saving", "saves" all share "sav". */
+const VERB_ENDINGS = new Set(["e", "es", "ed", "ing"]);
+
+/** "saved" and "saving", "cared" and "caring": the same verb, though their shared start is only three letters. */
+function sameVerb(a: string, b: string): boolean {
+  if (Math.min(a.length, b.length) < 4) return false;
+  const stem = a.slice(0, 3);
+  if (b.slice(0, 3) !== stem) return false;
+  for (let len = Math.min(a.length, b.length); len >= 3; len--) {
+    if (a.slice(0, len) === b.slice(0, len)) return VERB_ENDINGS.has(a.slice(len)) && VERB_ENDINGS.has(b.slice(len));
   }
   return false;
 }
@@ -373,7 +386,8 @@ export interface StoryPick {
 }
 
 export interface Selection {
-  picks: StoryPick[];
+  /** The story drafted from and the sentences copied from it. */
+  pick: StoryPick;
   /** What in the story matched the question, for display ("costs (related: saved)", "carrier"). Empty on a fallback. */
   matched: string[];
   /** True when only one word or group of the question matched, so the user should check the pick. */
@@ -394,13 +408,26 @@ const MAX_ALTERNATIVES = 2;
 /** Extra points per question word in a story's title: the title says what the story is about, the body only mentions things. */
 const TITLE_BONUS = 4;
 
+interface Run {
+  run: string[];
+  score: number;
+  fits: boolean;
+  /** Ends on the story's last sentence, which is usually its result. */
+  endsOnResult: boolean;
+}
+
 /**
- * Which of two runs of sentences to draft. A run within the word limit always beats one over it. Among runs that
- * fit, the higher score wins, and on equal scores the longer run, so a draft is as many sentences as fit; among
- * runs that do not fit, the shorter wins (then the higher score), so a tight limit is missed by as little as possible.
+ * Which of two runs of sentences to draft, in order of priority:
+ * 1. A run within the word limit beats one over it.
+ * 2. Among runs that fit, one that ends on the story's result beats one that does not.
+ * 3. Then the higher score (more matching sentences and figures), then the longer run, so a draft is as many
+ *    sentences as fit.
+ * Among runs that do not fit, the shorter wins (then the higher score), so a tight limit is missed by as little
+ * as possible.
  */
-function betterRun(a: { run: string[]; score: number; fits: boolean }, b: { run: string[]; score: number; fits: boolean }): boolean {
+function betterRun(a: Run, b: Run): boolean {
   if (a.fits !== b.fits) return a.fits;
+  if (a.fits && a.endsOnResult !== b.endsOnResult) return a.endsOnResult;
   if (a.fits) return a.score > b.score || (a.score === b.score && a.run.length > b.run.length);
   const aWords = countWords(a.run.join(" "));
   const bWords = countWords(b.run.join(" "));
@@ -491,18 +518,17 @@ export function selectStories(
   const fits = (run: string[]) => opts.maxWords === undefined || countWords(run.join(" ")) <= opts.maxWords;
   // Every run of consecutive sentences is a candidate if it starts at the story's first sentence or one that
   // stands alone and, when the story has a matching sentence, contains one. With a word limit a run can be any
-  // length; without one it is at most MAX_SENTENCES. betterRun picks between them: the run that fits and scores
-  // highest (more matching sentences, figures, and the story's last sentence, which is usually its result), or,
-  // when none fits, the shortest.
-  let best: { run: string[]; score: number; fits: boolean } = { run: s.slice(0, 1), score: -1, fits: fits(s.slice(0, 1)) };
+  // length; without one it is at most MAX_SENTENCES. betterRun picks between them: a run that fits, ending on the
+  // story's result when such a run exists, then scoring highest and longest; or, when none fits, the shortest.
+  let best: Run = { run: s.slice(0, 1), score: -1, fits: fits(s.slice(0, 1)), endsOnResult: s.length === 1 };
   for (let start = 0; start < s.length; start++) {
     if (start > 0 && !standsAlone(s[start] ?? "")) continue;
     const longest = opts.maxWords === undefined ? Math.min(s.length, start + MAX_SENTENCES) : s.length;
     for (let end = start + 1; end <= longest; end++) {
       const run = s.slice(start, end);
       if (anyMatch && !matches.slice(start, end).some(Boolean)) continue;
-      const total = run.reduce((sum, text) => sum + sentenceScore(text), 0) + (end === s.length ? RESULT_BONUS : 0);
-      const candidate = { run, score: total, fits: fits(run) };
+      const total = run.reduce((sum, text) => sum + sentenceScore(text), 0);
+      const candidate: Run = { run, score: total, fits: fits(run), endsOnResult: end === s.length };
       if (best.score < 0 || betterRun(candidate, best)) best = candidate;
     }
   }
@@ -519,7 +545,7 @@ export function selectStories(
   const shown = [...inDraft.map((h) => h.label), ...inTitleOnly];
   const pick = first.story;
   return {
-    picks: [{ story: pick, sentences }],
+    pick: { story: pick, sentences },
     matched: shown,
     weak: !chosen && (fallback !== false || shown.length <= 1 || inDraft.length === 0),
     fallback,
@@ -568,12 +594,10 @@ export function draftAnswer(
   const stories = parseStoryBank(storyBankMarkdown);
   const selection = selectStories(stories, question, context, { story: opts.story, maxWords: opts.maxWords });
   if (!selection) return null;
-  const sentences = selection.picks.flatMap((p) => p.sentences);
-  const text = sentences.join(" ");
-  const used = selection.picks.filter((p) => p.sentences.some((t) => sentences.includes(t)));
+  const text = selection.pick.sentences.join(" ");
   return {
     text,
-    stories: used.map((p) => p.story.title),
+    story: selection.pick.story.title,
     matched: selection.matched,
     weak: selection.weak,
     fallback: selection.fallback,
