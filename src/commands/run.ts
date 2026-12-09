@@ -14,18 +14,33 @@ except the notification channels the pipeline lists.
 Options:
   --state <dir>       State folder (default .scout, relative to the current folder)
   --replay[=dir]      Read recorded responses instead of the network (default <pipeline folder>/fixtures)
-  --record[=dir]      Run live and save every response as a fixture (same default folder)
+  --record[=dir]      Run live and save every source response as a fixture (same default folder)
   --now <ISO>         Pretend it is this moment (for demos and tests)
   --no-notify         Write the digest but skip notification channels
   --json              Print the run summary as JSON on stdout (progress goes to stderr)
   --help              Show this help
 `;
 
-function httpFor(ctx: Ctx, pipelineDir: string, replay: string | undefined, record: string | undefined, now: () => Date): HttpClient {
+/**
+ * One client for sources and one for everything that talks back out (notification channels and the
+ * model). With --record only the sources are recorded: webhook URLs, tokens and model prompts must
+ * never be written to a fixture folder that people commit.
+ */
+function httpFor(
+  ctx: Ctx,
+  pipelineDir: string,
+  replay: string | undefined,
+  record: string | undefined,
+  now: () => Date,
+): { sources: HttpClient; outbound: HttpClient } {
   const fixtureDir = (value: string) => (value ? resolve(ctx.io.cwd, value) : join(pipelineDir, "fixtures"));
-  if (replay !== undefined) return ctx.deps.replayHttp(fixtureDir(replay));
-  if (record !== undefined) return ctx.deps.recordingHttp(ctx.deps.liveHttp(), fixtureDir(record), now);
-  return ctx.deps.liveHttp();
+  if (replay !== undefined) {
+    const replayed = ctx.deps.replayHttp(fixtureDir(replay));
+    return { sources: replayed, outbound: replayed };
+  }
+  const live = ctx.deps.liveHttp();
+  if (record !== undefined) return { sources: ctx.deps.recordingHttp(live, fixtureDir(record), now), outbound: live };
+  return { sources: live, outbound: live };
 }
 
 /** The counts a person cares about after a run, in reading order. */
@@ -82,16 +97,16 @@ export const runCommand: Command = async (rawArgs, ctx) => {
 
   let model = null;
   if (pipeline.criteria.model?.enabled) {
-    model = deps.modelFromEnv(io.env, http, pipeline.criteria.model.model);
+    model = deps.modelFromEnv(io.env, http.outbound, pipeline.criteria.model.model);
     if (!model) err(io, "model scoring skipped: ANTHROPIC_API_KEY not set");
   }
 
-  const summary = await deps.runPipeline(loaded, { ctx: { now, http, log: (line) => err(io, line) }, store, model });
+  const summary = await deps.runPipeline(loaded, { ctx: { now, http: http.sources, log: (line) => err(io, line) }, store, model });
 
   if (!values["no-notify"]) {
     const lines = await deps.notify(summary.digest, deps.renderDigestMarkdown(summary.digest), pipeline, {
       env: io.env,
-      http,
+      http: http.outbound,
       stateDir: store.dir(pipeline.name),
       // With --json, stdout belongs to the JSON document alone.
       stdout: values.json ? (text) => io.stderr(text) : io.stdout,

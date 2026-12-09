@@ -121,6 +121,34 @@ describe("scout run", () => {
     expect(((calls.run[0] as RunArgs)[1].ctx.http as HttpClient & { name: string }).name).toBe("record");
   });
 
+  it("with --record, gives notification channels and the model the plain live client, so secrets never reach a fixture", async () => {
+    const { h, deps, calls, live } = setup();
+    const modelHttp: HttpClient[] = [];
+    const modelFromEnv: CliDeps["modelFromEnv"] = (_env, http) => {
+      modelHttp.push(http);
+      return { model: "claude-haiku-5-5", complete: async () => "" };
+    };
+    expect(await h.run(["run", MODEL_PIPELINE, "--record"], { ...deps, modelFromEnv })).toBe(0);
+    expect(((calls.run[0] as RunArgs)[1].ctx.http as HttpClient & { name: string }).name).toBe("record");
+    expect(modelHttp).toEqual([live]);
+    const notifyDeps = (calls.notify[0] as unknown[])[3] as { http: HttpClient };
+    expect(notifyDeps.http).toBe(live);
+  });
+
+  it("uses one live client for sources, notification and the model on a plain run", async () => {
+    const { h, deps, calls, live } = setup();
+    const modelHttp: HttpClient[] = [];
+    const modelFromEnv: CliDeps["modelFromEnv"] = (_env, http) => {
+      modelHttp.push(http);
+      return null;
+    };
+    await h.run(["run", MODEL_PIPELINE], { ...deps, modelFromEnv });
+    expect((calls.run[0] as RunArgs)[1].ctx.http).toBe(live);
+    expect(modelHttp).toEqual([live]);
+    expect(((calls.notify[0] as unknown[])[3] as { http: HttpClient }).http).toBe(live);
+    expect(calls.record).toEqual([]);
+  });
+
   it("refuses --replay together with --record", async () => {
     const { h, deps } = setup();
     expect(await h.run(["run", FIXTURE_PIPELINE, "--replay", "--record"], deps)).toBe(2);
