@@ -1,0 +1,93 @@
+# scout design
+
+scout is a pipeline agent: it watches sources, turns what it finds into leads, scores them against criteria you write, and hands you one digest a day with drafts. It never sends or submits anything. A human approves every outward action.
+
+One engine runs many pipelines. A pipeline is a YAML file (`src/config/schema.ts`): what you are looking for (roles, companies, investors, partners), where to look, how to judge, what to draft and when to follow up.
+
+## Run, step by step
+
+`scout run <pipeline.yml>` does this, in order (`src/run/index.ts`):
+
+1. **Lookback.** Read `RunState`. `since` is the `startedAt` of the last run whose status is `completed`; on the very first run it is `now - lookback.first_run_days`. A run that crashed or was skipped is never used as a start point, so a missed day loses nothing. The run is recorded as `running` at start and set to `completed` only at the very end.
+2. **Watchlist sync.** Config entries are merged with the cached watchlist. Companies with no cached board go through discovery (`src/watchlist`): detect the ATS from the careers URL or the careers page HTML; only as a last resort probe slug guesses, and accept one only when the endpoint answers 200 with a valid board. Signal-proposed companies wait in `pending-review` until a human approves them.
+3. **Fetch.** Every source returns `{ items, signals, warnings }` and never throws (`src/sources/index.ts`). ATS boards return everything open now; feeds return entries at or after `since`.
+4. **Normalise.** `RawItem` to `Lead` with a canonical id (`src/dedupe`): ATS type + board + posting id when there is one, else a hash of the normalised URL (scheme, `www.`, tracking parameters, trailing slash and fragment removed).
+5. **Dedupe.** Incoming leads merge into known leads by canonical id first, then by a fuzzy key: normalised company key + normalised title (seniority words and punctuation folded) + location bucket. Merging unions the `sources` list, so one role reported by Ashby, an RSS feed and a CSV is one lead with three sources.
+6. **Seen list.** A lead whose id or any alias is in the seen list is not surfaced again, whatever its source.
+7. **Re-verify.** Every open lead is checked each run. If the lead's ATS board was fetched successfully this run and the posting is missing, it is closed with the date. Leads from other sources get an HTTP check of their URL: 404 or 410 closes them; a page that says the role is no longer accepting applications closes them; network errors leave the status unchanged.
+8. **Extract** (`src/extract`): pay range, currency and period, equity, years of experience asked, workplace, office days per week, company stage, headcount. Each field carries the verbatim snippet that justifies it, or null. Deterministic: no model.
+9. **Score** (`src/score`): see Scoring below. Deterministic rules first; an optional model can adjust the score by a bounded amount.
+10. **Draft** (`src/draft`) for the classifications the pipeline asks for, with copy checks.
+11. **Digest** (`src/digest`): one ranked markdown digest. Instant notifications only above `notify.instant_above`.
+12. **Save** state (`src/memory`) and mark the run `completed`.
+
+## Scoring
+
+Rules come in three kinds: `must`, `exclude` and `prefer`. Each has a condition (`Condition` in `src/config/schema.ts`). Phrase matching is case-insensitive on word boundaries. A condition on an extraction field whose value is null uses its `missing` setting (default `fail`).
+
+- `value`: the sum of `weight` for matched prefer rules divided by the sum of all prefer weights, times 100, rounded. With no prefer rules, the value is 100.
+- Classification, in this order:
+  1. any `exclude` rule matched: **reject** (reason names the rule and quotes the match);
+  2. two or more hard `must` rules failed: **reject**;
+  3. exactly one hard `must` failed: **near-miss** if value >= `thresholds.near_miss`, else **reject**; the reason names the failed rule;
+  4. all hard musts passed: value >= `fit` is **fit**, value >= `stretch` is **stretch**, otherwise **reject** ("weak match");
+  5. a failed `soft` must caps a fit at **stretch** (it never makes a lead a near-miss on its own).
+- The digest summary line names the deciding rule, for example `near-miss: fails must "london-or-remote" (location: Berlin)`.
+
+These definitions are what the eval labels mean too:
+
+| Label | Plain meaning |
+|---|---|
+| fit | Meets every must-have, hits no exclusion, and is strong on the preferences. Act on it today. |
+| stretch | Meets every hard must-have and hits no exclusion, but is weaker on preferences or misses a soft must-have. Worth a look. |
+| near-miss | Relevant, hits no exclusion, but fails exactly one hard must-have. Logged with that reason, so tuning can learn from it. |
+| reject | Hits an exclusion, fails two or more must-haves, or is a weak or irrelevant match. |
+
+## State and memory
+
+State lives in one folder per pipeline (default `.scout/<pipeline>/`, set with `--state`). It is plain files you can read and commit:
+
+- `leads.json`: the full lead records (machine state, sorted, stable diffs).
+- `seen.md`, `near-misses.md`, `pipeline.md` (stages), `runs.md`, `watchlist.md`: the same facts as readable markdown in mcp-commonplace format: YAML frontmatter, then one fact per line with a provenance tag and date, e.g. `- [observed] applied: Product Analyst at Kestrel Health (ashby:kestrel-health-demo:4411) <!-- by:scout at:2026-12-09 -->`. Point `--state` at a folder inside an mcp-commonplace memory repository and your agents can search it like any other memory.
+- `digests/YYYY-MM-DD.md`: one digest per run day.
+
+## Interfaces between modules
+
+`src/types.ts` holds every shared type. Each module has one entry file with fixed signatures:
+
+| Module | Entry | Exports |
+|---|---|---|
+| config | `src/config/load.ts`, `schema.ts` | `loadPipeline`, `parsePipeline`, `ConfigError`, `PipelineSchema` and types |
+| http | `src/http/index.ts` | `liveHttp`, `replayHttp`, `recordingHttp`, `fakeHttp`, `fixtureKey` |
+| model | `src/model/index.ts` | `modelFromEnv` (null without a key) |
+| sources | `src/sources/index.ts` | `buildSource` |
+| ATS adapters | `src/sources/ats/index.ts`, `endpoints.ts`, `render.ts` | `fetchAtsBoard`, `parseAtsResponse`, `renderAtsResponse`, `ATS_ENDPOINTS` |
+| feeds | `src/sources/rss/index.ts`, `funding.ts`, `render.ts` | `parseFeed`, `fetchFeed`, `parseFundingHeadline`, `fetchFundingSignals`, `renderFeed` |
+| import, careers page | `src/sources/import/index.ts`, `src/sources/careers-page.ts` | `parseCsv`, `readImport`, `fetchCareersPage`, `parseCareersHtml` |
+| watchlist | `src/watchlist/index.ts` | `detectAts`, `discoverBoard`, `syncWatchlist`, `proposeFromSignals` |
+| extract | `src/extract/index.ts` | `extract` |
+| score | `src/score/index.ts` | `evalCondition`, `scoreLead`, `scoreWithModel` |
+| dedupe | `src/dedupe/index.ts` | `companyKey`, `canonicalId`, `normalise`, `dedupe` |
+| run | `src/run/index.ts` | `computeSince`, `runPipeline` |
+| memory | `src/memory/index.ts` | `fileStore` |
+| stages | `src/pipeline/index.ts` | `setStage`, `dueFollowUps` |
+| draft | `src/draft/index.ts` | `copyChecks`, `draftFor`, `followUpDraft` |
+| digest | `src/digest/index.ts` | `buildDigest`, `renderDigestMarkdown` |
+| notify | `src/notify/index.ts` | `notify` |
+| mcp | `src/mcp/index.ts` | `createScoutMcpServer` |
+| learn | `src/learn/index.ts` | `insights`, `renderInsights`, `tune` |
+| cli | `src/cli.ts`, `src/commands/*` | the `scout` command |
+
+## Fictional data rules
+
+Everything in this repository is made up. Example company domains use the reserved `.example` top-level domain (RFC 2606), e.g. `kestrelhealth.example`. Example ATS board slugs end in `-demo`. People are named like `Alex Example`. No real company someone has applied to, no real person and no personal detail ever goes in the repository; CI greps a denylist (`.denylist`) to enforce it.
+
+## Evals
+
+Written before the features (`evals/`). About 200 labelled fictional leads across the four example pipelines, written without access to `src/score` or `src/extract`. Each line of `evals/data/<pipeline>/{dev,test}.jsonl` is:
+
+```json
+{"case":"jobs-017","item":{ "...": "a RawItem" },"gold":{"label":"near-miss","reason":"asks for 5 days in the office","fields":{"payMin":55000,"payMax":65000,"payCurrency":"GBP","payPeriod":"year","equity":true,"yearsExperience":2,"workplace":"onsite","officeDaysPerWeek":5,"companyStage":"seed","headcount":null},"dupGroup":null}}
+```
+
+All ten `fields` are present; `null` means the text does not state it. Items sharing a `dupGroup` are the same opportunity reported differently. Scenario tests cover a skipped run (lookback must reach back to the last completed run) and closed roles. Metrics: fit precision and recall, per-field extraction accuracy, dedupe pairwise precision and recall, lookback correctness, closed-role detection, and copy-check pass rate on drafts. Tune on `dev`; the README reports `test`.

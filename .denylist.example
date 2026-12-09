@@ -1,0 +1,5 @@
+# Copy to .denylist (git-ignored) or put the same lines in the SCOUT_DENYLIST repository secret.
+# One term per line, case-insensitive. CI fails if any tracked file contains one.
+# Use it for your own email, phone number and the companies you have applied to.
+your.name@example.com
++44 7700 900000
