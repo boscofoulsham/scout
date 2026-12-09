@@ -186,7 +186,7 @@ warning: Linden Labs: no board found; tried 20 URLs
 
 A company with no board is not an error. scout keeps trying on later runs. You can also add a direct source (`type: ashby`, `board: ...`), a job feed (`type: rss`), a careers page, or a CSV of roles you saved by hand (`type: csv`). `examples/jobs/pipeline.yml` has each of them.
 
-Companies that scout proposes from funding news wait as `pending-review` until you run `scout watchlist approve "<name>"`. Nothing is polled on a signal's say-so alone.
+Companies that scout proposes from funding news wait as `pending-review` until you run `scout watchlist approve <handle>`, using the short handle the digest and `scout watchlist list` print (the exact company name works too). Nothing is polled on a signal's say-so alone.
 
 ## 6. Run it
 

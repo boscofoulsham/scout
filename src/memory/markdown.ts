@@ -34,7 +34,8 @@ export function sanitise(text: string, max: number): string {
     prev = s;
     s = s.replace(/<!--/g, "").replace(/-->/g, "");
   }
-  s = s.replace(/,\s*reason:/gi, "; reason:").replace(/\s+/g, " ").trim();
+  // "](" would let fetched text form a markdown link in a memory file read by other agents.
+  s = s.replace(/,\s*reason:/gi, "; reason:").replace(/\]\(/g, "] (").replace(/\s+/g, " ").trim();
   return clip(s, max);
 }
 

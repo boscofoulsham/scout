@@ -28,3 +28,10 @@ describe("memory line injection", () => {
     expect(safeId(`ashby:x${NEL}1\u2028(2)\u202e`)).toBe("ashby:x_1_2__");
   });
 });
+
+describe("sanitise and links", () => {
+  it("breaks markdown links so fetched text cannot plant one in a memory file", async () => {
+    const { sanitise } = await import("../../src/memory/markdown.ts");
+    expect(sanitise("Analyst [click](javascript:alert(1))", 200)).toBe("Analyst [click] (javascript:alert(1))");
+  });
+});

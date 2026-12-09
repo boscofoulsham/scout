@@ -3,6 +3,8 @@
 
 import type { LoadedPipeline } from "../config/load.ts";
 import type { Lead, Store } from "../types.ts";
+import { shortId } from "../util/id.ts";
+import { singleLine } from "../util/text.ts";
 
 export type Found<T> = { ok: true; value: T } | { ok: false; message: string };
 
@@ -32,17 +34,18 @@ export interface LeadMatch {
   lead: Lead;
 }
 
-/** Finds one lead by exact id, else by unique id prefix, across the selected pipelines. */
+/** Finds one lead by exact id, then by the 7-character handle the digest prints, then by unique id prefix. */
 export function findLead(store: Store, pipelines: LoadedPipeline[], id: string): Found<LeadMatch> {
   const all: LeadMatch[] = pipelines.flatMap((loaded) => store.loadLeads(loaded.pipeline.name).map((lead) => ({ loaded, lead })));
   const exact = all.filter((m) => m.lead.id === id);
-  const matches = exact.length > 0 ? exact : all.filter((m) => m.lead.id.startsWith(id));
+  const byHandle = exact.length > 0 ? [] : all.filter((m) => shortId(m.lead.id) === id.toLowerCase());
+  const matches = exact.length > 0 ? exact : byHandle.length > 0 ? byHandle : all.filter((m) => m.lead.id.startsWith(id));
   const [first] = matches;
-  if (!first) return fail(`No lead matches "${id}". Use scout_search to find ids.`);
+  if (!first) return fail(`No lead matches "${singleLine(id)}". Use scout_search to find ids.`);
   if (matches.length > 1) {
-    const shown = matches.slice(0, 5).map((m) => `${m.loaded.pipeline.name}:${m.lead.id}`);
+    const shown = matches.slice(0, 5).map((m) => singleLine(`${m.loaded.pipeline.name}:${m.lead.id}`));
     const more = matches.length > 5 ? ` and ${matches.length - 5} more` : "";
-    return fail(`"${id}" is ambiguous: it matches ${shown.join(", ")}${more}. Give a longer id${pipelines.length > 1 ? " or pass pipeline" : ""}.`);
+    return fail(`"${singleLine(id)}" is ambiguous: it matches ${shown.join(", ")}${more}. Give a longer id${pipelines.length > 1 ? " or pass pipeline" : ""}.`);
   }
   return ok(first);
 }

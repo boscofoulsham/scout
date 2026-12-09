@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { createScoutMcpServer, type ScoutMcpModules } from "../../src/mcp/index.ts";
 import { leadDetail, UNTRUSTED_NOTICE, withNotice } from "../../src/mcp/format.ts";
-import { watchHandle } from "../../src/util/id.ts";
+import { shortId, watchHandle } from "../../src/util/id.ts";
 import type { Lead } from "../../src/types.ts";
 import { call, connect, FakeStore, loadedPipeline, makeLead, makeWatch, stateRoot } from "./helpers.ts";
 
@@ -139,6 +139,12 @@ describe("scout_lead", () => {
     for (const part of ["Sources:", "Extraction:", "Score: 82, fit", "matched must london-or-remote", "Stage history:", "outreach (6 words", "I like your work."]) {
       expect(r.text).toContain(part);
     }
+  });
+  it("accepts the 7-character handle the digest prints", async () => {
+    const { client: c } = await client();
+    const r = await call(c, "scout_lead", { id: shortId("ashby:kestrel-health-demo:4411") });
+    expect(r.isError).toBe(false);
+    expect(r.text).toContain("Score: 82, fit");
   });
   it("accepts a unique prefix", async () => {
     const { client: c } = await client();
