@@ -10,9 +10,10 @@ export const HOLDOUT_CASES: ExtractCase[] = [
     want: { payMin: 42000, payMax: 48000, payCurrency: "GBP", payPeriod: "year" },
   },
   {
-    name: "OTE",
+    // Base pay is what the role guarantees, so it wins over OTE (changed deliberately after this table was written).
+    name: "OTE with base in brackets",
     text: "OTE £90k (£60k base).",
-    want: { payMin: 90000, payMax: 90000, payCurrency: "GBP", payPeriod: "year" },
+    want: { payMin: 60000, payMax: 60000, payCurrency: "GBP", payPeriod: "year" },
   },
   {
     name: "US hourly words",

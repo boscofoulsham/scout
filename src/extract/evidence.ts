@@ -57,11 +57,14 @@ export function snippet(text: string, start: number, end: number): string {
   return text.slice(from, to).trim();
 }
 
+/** A sentence end, except the full stop of "c." or "approx." ("c. £50k", "approx. 3 years"). */
+const BEFORE_BREAK = /(?<!\b(?:c|ca|approx|circa|est))\.(?=\s)|[!?;](?=\s)|\n/gi;
+
 /** Text before idx on the same line and in the same sentence, at most max characters. */
 export function before(text: string, idx: number, max = 60): string {
   const s = text.slice(Math.max(0, idx - max), idx);
   let cut = 0;
-  for (const m of s.matchAll(/[.!?;](?=\s)|\n/g)) cut = m.index + 1;
+  for (const m of s.matchAll(BEFORE_BREAK)) cut = m.index + 1;
   return s.slice(cut);
 }
 
