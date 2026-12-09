@@ -30,9 +30,9 @@ fit: 100/100, matched prefer "early-stage", "equity", "title-fits", "salary-floo
 
 ## Stretches
 
-**Product Operations Manager \(Payments\)**, Kestrel Health · 100/100 · [link](https://jobs.ashbyhq.com/kestrel-health-demo/96391261-98fb-4367-a860-be858929e6ae)
+**Product Operations Manager (Payments)**, Kestrel Health · 100/100 · [link](https://jobs.ashbyhq.com/kestrel-health-demo/96391261-98fb-4367-a860-be858929e6ae)
 
-stretch: 100/100, capped by soft must "three-years-or-fewer" \(extraction.yearsExperience is 4, wanted \<= 3\)
+stretch: 100/100, capped by soft must "three-years-or-fewer" (extraction.yearsExperience is 4, wanted \<= 3)
 
 ...
 
@@ -40,7 +40,7 @@ stretch: 100/100, capped by soft must "three-years-or-fewer" \(extraction.yearsE
 
 **Senior Product Operations Manager**, Brightloop · 100/100 · [link](https://boards.greenhouse.io/brightloop-demo/jobs/4058548)
 
-near-miss: fails must "not-senior" \(title matches "Senior"\)
+near-miss: fails must "not-senior" (title matches "Senior")
 ```
 
 Every line says why. A near-miss names the one rule it failed, so you can tell when a rule is too strict.
@@ -50,13 +50,13 @@ Every line says why. A near-miss names the one rule it failed, so you can tell w
 | Problem | What fixes it |
 |---|---|
 | Guessed ATS slugs 404, and some boards block access | A watchlist with ATS auto-discovery. Boards are found from the careers page, and a guess is verified against the vendor's endpoint before it is used. |
-| Listings show up late on aggregators | Funding signals add newly funded companies to the watchlist, and scout polls their boards directly at the source. |
+| Listings show up late on aggregators | Funding signals propose newly funded companies for the watchlist (you approve each one), and scout then polls their boards directly at the source. |
 | The same role arrives from several sources | Cross-source dedupe. One role reported by an ATS, a feed and your CSV is one lead with three sources. |
 | Closed roles linger | Every open lead is re-verified on every run and closed with the date. |
 | Four noisy alerts a day | One ranked daily digest. Instant alerts only above a score you set. |
 | Nothing tracks what happens after you apply | Stages and follow-up nudges, drafted when a lead has been quiet too long. |
-| No evidence of what works | Outcome analytics with honest intervals and the sample size beside every rate. |
-| Fixed fields get mis-scored | Structured extraction. Every field (pay, equity, years asked, office days, stage, headcount) carries the snippet that justifies it. |
+| No evidence of what works | Outcome analytics: Wilson 95% intervals and the sample size beside every rate. |
+| Fixed fields get mis-scored | [Structured extraction](docs/extraction.md). Every field (pay, equity, years asked, office days, stage, headcount) carries the snippet that justifies it. |
 
 ## Quick start (no keys, under 5 minutes)
 
@@ -95,18 +95,18 @@ Leads acted on: 0
 Nothing has reached the applied stage yet, so there is nothing to compare.
 
 Warnings
-  - only 0 acted-on leads: too few outcomes to trust differences yet
+  - no acted-on leads yet: nothing to compare
 ```
 
 Insights stays empty until a lead reaches `applied`, and it says so rather than inventing a trend.
 
-On my machine, a fresh clone, `npm ci` and the run took about 3 seconds in total (warm npm cache, no network for the run itself). The fixtures are rendered from the labelled eval dataset into each vendor's real response format, so the replay exercises the real parsers, dedupe and scoring on made-up postings.
+The replay run took about 0.6 seconds when I timed it for this page. The fixtures are rendered from the labelled eval dataset into each vendor's documented response format, so the replay exercises the real parsers, dedupe and scoring on made-up postings.
 
 The four example pipelines all run the same way: `examples/<name>/pipeline.yml`.
 
 ## Use it for your own job search in 15 minutes
 
-Install the `scout` command (`npm link`), run `scout init --kind jobs` in a private repository, write your criteria, add the companies you care about, and let the GitHub Action run it twice a day. The full walk-through, with real output at every step, is in [docs/guide-own-search.md](docs/guide-own-search.md).
+Install the `scout` command (`npm link`), run `scout init --kind jobs` in a private repository, write your criteria, add the companies you care about, and let the GitHub Action run it twice a day. `scout init` writes a minimal starter: a pipeline with a watchlist and an enabled `inbox.csv` source holding two example roles, the other sources commented out and signals off. The first run therefore works offline, before you have edited anything. The full walk-through, with real output at every step, is in [docs/guide-own-search.md](docs/guide-own-search.md).
 
 ## Four pipelines
 
@@ -156,7 +156,7 @@ scout eval, split "test", 125 labelled leads across 4 pipelines
 PASS  fit_precision                 0.914  (gate >= 0.8)
 PASS  fit_recall                    0.914  (gate >= 0.7)
 PASS  label_accuracy                0.944  (gate >= 0.7)
-PASS  extraction_accuracy           0.977  (gate >= 0.85)
+PASS  extraction_accuracy           0.983  (gate >= 0.85)
 PASS  dedupe_precision                  1  (gate >= 0.95)
 PASS  dedupe_recall                  0.96  (gate >= 0.85)
 PASS  copy_check_pass_rate              1  (gate >= 0.95)
@@ -169,18 +169,18 @@ Seven of the 125 test leads are misclassified, and the full run lists each one. 
 
 **The dataset.** About 200 fictional leads across the four pipelines: 75 in a `dev` split I tuned against, 125 in a `test` split I report. A separate set of agents labelled them from the written criteria, without seeing the scoring or extraction code. The thresholds in `evals/thresholds.json` were set before the first full run. The multi-run scenarios (a skipped day, a closed role, the same role from three sources) are in `evals/scenarios`.
 
-**What the labels measure.** Agreement between the code and a careful reading of the written criteria. They do not measure real-world job quality, and 35 leads labelled "fit" in the test split means one wrong call moves fit precision by about three points. Read the numbers as "the rules do what the YAML says", not "scout finds good jobs".
+**What the labels measure.** Agreement between the code and a careful reading of the written criteria. They do not measure real-world job quality, and 35 leads labelled "fit" in the test split means one wrong call moves fit precision by about three points. Dedupe has a smaller sample still: the test split holds 24 gold duplicate pairs (two leads in the same `dupGroup`), so one missed pair moves dedupe recall by about four points. Read the numbers as "the rules do what the YAML says", not "scout finds good jobs".
 
 **Before and after.** The first full run found two real weaknesses: investor cheque sizes ("first cheques of £500k") read as salaries, and the same news story from different feeds never merged. I fixed both by looking at the dev split only. On the untouched test split:
 
 | Metric (test split) | First run | Now |
 |---|---|---|
-| Extraction accuracy | 0.922 | 0.977 |
+| Extraction accuracy | 0.922 | 0.983 |
 | Dedupe recall | 0.335 | 0.96 |
 | Dedupe precision | 1 | 1 |
 | Fit precision / recall | 0.914 / 0.914 | 0.914 / 0.914 |
 
-**Does a model help?** Each pipeline can let a model nudge the rules score by up to 15 points (off by default, never able to overturn an exclusion). I measured it on the test split with `node evals/model-eval.ts` in CI, using `claude-haiku-5-5`: it made things worse. Label accuracy fell from 0.944 to 0.92 and fit precision from 0.914 to 0.868; it changed five labels, and four of those changes were wrong. The misses that remain are idioms ("spearheaded the round", "betting on" as a figure of speech, British Columbia read as British) that a bounded nudge cannot reach, so model scoring stays off in every example.
+**Does a model help?** Each pipeline can let a model nudge the rules score by up to 15 points (off by default, never able to overturn an exclusion). I measured it on the test split with `node evals/model-eval.ts` in CI, using `claude-haiku-5-5`: it made things worse. Label accuracy fell from 0.944 to 0.92 and fit precision from 0.914 to 0.868, while fit recall rose from 0.914 to 0.943; it changed five labels, and four of those changes were wrong. The misses that remain are idioms ("spearheaded the round", "betting on" as a figure of speech, British Columbia read as British) that a bounded nudge cannot reach, so model scoring stays off in every example.
 
 **In CI.** [`eval.yml`](.github/workflows/eval.yml) runs the eval through [markscheme](https://github.com/boscofoulsham/markscheme) on every push and publishes the badge from `main`. [`smoke.yml`](.github/workflows/smoke.yml) checks the ATS adapters every week against each vendor's own live careers board; on 9 December 2026 Ashby, Greenhouse, Lever, Workable, Teamtailor and Personio boards all parsed (73, 14, 10, 1, 19 and 53 postings), and Recruitee was inconclusive because I could not find Recruitee's own board.
 
@@ -227,7 +227,7 @@ I checked the server with a raw MCP client over stdio (initialise, then list the
 | `scout_set_stage` | Move a lead to a stage (approved, applied, rejected, and so on). Changes scout's own records only. |
 | `scout_followups` | Leads quiet long enough to need a nudge. Read only. |
 | `scout_watchlist` | List watched companies, or approve or reject one waiting in review. |
-| `scout_insights` | Reply and interview rates with intervals. Read only. |
+| `scout_insights` | Reply and interview rates with Wilson 95% intervals and the sample size. Read only. |
 
 Every result that carries lead text puts it inside one `<lead_data id="...">` block, with a fresh id per call and a notice before and after it saying the text is untrusted web content and not to be followed as instructions. `scout_lead` and `scout_set_stage` accept the same 7-character handle the digest prints.
 
@@ -260,15 +260,18 @@ scout ships no default news feeds. I did not verify any news site's terms, so yo
 ## Limits
 
 - English only. Extraction (pay, years, office days) and funding headline parsing are written for English text.
-- Pay extraction understands GBP, EUR and USD.
+- Pay extraction understands GBP, EUR and USD. A range that sits mid-sentence with no salary word, pay heading, period or pay word near it can be left unread, unless the rest of the text reads like a job posting. [docs/extraction.md](docs/extraction.md) lists what is read and what is not.
 - Funding headlines are parsed with strict heuristics. A miss costs a signal, and I would rather miss than put a wrong company in front of you, but a headline phrased in an unusual way will be missed.
 - Scoring is phrase matching on the text. A rule only matches words that appear. It does not understand synonyms you did not list.
 - SmartRecruiters and login-only boards are not supported.
-- The adapters are tested against each vendor's documented response shape and against fixtures rendered from those shapes, not captured from live boards. A weekly smoke test (`.github/workflows/smoke.yml`) checks each adapter against a vendor's own public board, but I have not seen it run yet. Teamtailor's element names and Personio's job URLs are inferred, not confirmed.
+- The adapters are tested against each vendor's documented response shape and against fixtures rendered from those shapes. The weekly smoke test (`.github/workflows/smoke.yml`) checks each one against a vendor's own public board. It ran on 9 December 2026: six vendors parsed, and Recruitee was inconclusive (see the Evals section). It confirmed Teamtailor's element names. It does not check that Personio's posting links open: scout builds them from the board address and the posting id.
 - A guessed board name is verified for shape, but a different company with the same name could be matched. Give `ats` and `board` yourself for companies where it matters.
-- Closing roles on non-ATS sources means one HTTP request per posting. scout checks at most 50 posting URLs per run and carries the rest to the next.
-- Dedupe misses a pair when titles differ a lot. On the test split, pairwise recall is 0.96.
+- Closing roles on non-ATS sources means one HTTP request per posting. scout checks at most 50 posting URLs per run, oldest check first, and carries the rest to the next run.
+- Only a board read in full, without warnings, with at least one posting, can close a lead by leaving it out. A board over 5,000 postings, a paged feed cut short and an empty board never do. Details are in [docs/DESIGN.md](docs/DESIGN.md).
+- Dedupe misses a pair when titles differ a lot. On the test split, pairwise recall is 0.96, from 24 duplicate pairs.
 - The eval labels are agreement with the written criteria, not a measure of real-world quality.
+- The address check that keeps redirects away from your network resolves a name before the request, and the connection resolves it again. A DNS answer that changes in between is not caught ([docs/architecture.md](docs/architecture.md)).
+- Intranet careers pages and feeds on your own network are refused unless you set `SCOUT_ALLOW_PRIVATE_NETWORK=1`.
 - GitHub can delay or drop scheduled runs, and switches them off in a public repository after 60 days without activity. The lookback means a dropped run loses nothing.
 
 ## Contributing and licence

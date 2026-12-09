@@ -36,7 +36,7 @@ Everything in the repository is made up, and it stays that way.
 - People are named like `Alex Example` or `Sam Sample`.
 - No real company, real person or real personal detail goes in code, tests, fixtures or docs, not even as a test string. Real vendor hostnames (`ashbyhq.com`, `lever.co`, `greenhouse.io` and so on) are fine where they are part of an endpoint URL.
 
-If you keep a private list of terms that must never appear in a public repository (your own name, an employer, companies you have applied to), put it in a git-ignored `.denylist` file, one term per line. `node scripts/check-denylist.ts` scans tracked files against it. CI reads the same list from a repository secret. `.denylist.example` shows the format.
+If you keep a private list of terms that must never appear in a public repository (your own name, an employer, companies you have applied to), put it in a git-ignored `.denylist` file, one term per line. `node scripts/check-denylist.ts` scans tracked files against it. The list is never committed. CI reads it from a repository secret named `SCOUT_DENYLIST`, and the script also reads that environment variable locally. `.denylist.example` shows the format.
 
 ## Pull requests
 

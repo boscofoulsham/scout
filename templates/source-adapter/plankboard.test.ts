@@ -18,10 +18,14 @@ function ctxWith(http: HttpClient): RunContext {
 }
 
 describe("parsePlankboard", () => {
-  const items = parsePlankboard(fixture, meta);
+  const { items, listed } = parsePlankboard(fixture, meta);
 
   it("keeps postings that have a title and a web link, and nothing else", () => {
     expect(items.map((i) => i.externalId)).toEqual(["pb-1001", "pb-1002"]);
+  });
+
+  it("reports how many postings the response listed, including the ones it left out", () => {
+    expect(listed).toBe(4);
   });
 
   it("maps the core fields", () => {
@@ -49,23 +53,25 @@ describe("parsePlankboard", () => {
   });
 
   it("reads an empty board as no postings", () => {
-    expect(parsePlankboard('{"roles":[]}', meta)).toEqual([]);
+    expect(parsePlankboard('{"roles":[]}', meta)).toEqual({ items: [], listed: 0 });
   });
 });
 
 describe("hostile input", () => {
   it("drops script content from descriptions", () => {
-    const text = parsePlankboard(fixture, meta)[1]?.description ?? "";
+    const text = parsePlankboard(fixture, meta).items[1]?.description ?? "";
     expect(text).toBe("Work with the founders on hiring and pricing.");
   });
 
   it("refuses a link that is not http or https", () => {
-    expect(parsePlankboard(fixture, meta).some((i) => i.url.startsWith("javascript:"))).toBe(false);
+    expect(parsePlankboard(fixture, meta).items.some((i) => i.url.startsWith("javascript:"))).toBe(false);
   });
 
   it("caps the number of postings read from one response", () => {
     const roles = Array.from({ length: 6000 }, (_, i) => ({ ref: `r${i}`, name: `Role ${i}`, link: `https://plankboard.example/x/${i}` }));
-    expect(parsePlankboard(JSON.stringify({ roles }), meta)).toHaveLength(5000);
+    const board = parsePlankboard(JSON.stringify({ roles }), meta);
+    expect(board.items).toHaveLength(5000);
+    expect(board.listed).toBe(6000);
   });
 
   it("throws on a body that is not the expected shape, so the caller can warn", () => {
@@ -76,8 +82,8 @@ describe("hostile input", () => {
 
 describe("renderPlankboard", () => {
   it("round-trips the fields the pipeline relies on", () => {
-    const items = parsePlankboard(fixture, meta);
-    const again = parsePlankboard(renderPlankboard(items), meta);
+    const { items } = parsePlankboard(fixture, meta);
+    const again = parsePlankboard(renderPlankboard(items), meta).items;
     const key = (it: RawItem) => ({
       externalId: it.externalId,
       url: it.url,

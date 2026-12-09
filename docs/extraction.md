@@ -57,7 +57,7 @@ Pay is `null` when:
 - it is a single figure on its own line with no period: `£300,000`;
 - the role is commission only: `commission-only`, `no basic salary`.
 
-Limits: only GBP, EUR and USD are recognised, and `$` is read as USD. `CHF 100,000` after a salary word gives the numbers with `payCurrency` null; `A$120k` gives nothing. Weekly pay is not recognised. When a posting gives several figures, the one with the strongest pay context wins, and the earliest among equals.
+Limits: only GBP, EUR and USD are recognised, and `$` is read as USD. `CHF 100,000` after a salary word gives the numbers with `payCurrency` null; `A$120k` gives nothing. Weekly pay is not recognised. A range in the middle of a sentence with no salary word before it, no period or pay word after it, no pay heading above it, and no job-posting wording elsewhere in the text is left null: `Offers land between £45,000 - £55,000 and we hire fast.` gives `payMin` null, while the same sentence after `You will own reporting.` gives 45000. When a posting gives several figures, the one with the strongest pay context wins, and the earliest among equals.
 
 ## Equity: `equity`
 
