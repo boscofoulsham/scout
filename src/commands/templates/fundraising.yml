@@ -1,7 +1,7 @@
 # scout pipeline: fundraising. Finds investors who back companies like yours.
 #
 # Everything below is fictional placeholder data. Replace it with your own, then check the file:
-#   npx github:boscofoulsham/scout validate pipelines/fundraising.yml
+#   scout validate pipelines/fundraising.yml
 #
 # scout reads funding news to see who is writing cheques in your space, scores each investor
 # against the rules in "criteria" and drafts a short introduction request. It never sends anything.

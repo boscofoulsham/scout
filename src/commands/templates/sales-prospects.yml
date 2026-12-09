@@ -1,7 +1,7 @@
 # scout pipeline: sales prospecting.
 #
 # Everything below is fictional placeholder data. Replace it with your own, then check the file:
-#   npx github:boscofoulsham/scout validate pipelines/sales-prospects.yml
+#   scout validate pipelines/sales-prospects.yml
 #
 # scout watches public news for companies that fit your ideal customer, scores them against
 # the rules in "criteria" and drafts a first note. It never sends anything.

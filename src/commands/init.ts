@@ -90,8 +90,8 @@ export const initCommand: Command = async (args, ctx) => {
   out(io);
   out(io, "Next:");
   out(io, `  1. Open pipelines/${kind}.yml and fill in the profile section.`);
-  out(io, `  2. npx github:boscofoulsham/scout validate pipelines/${kind}.yml`);
-  out(io, `  3. npx github:boscofoulsham/scout run pipelines/${kind}.yml --state state`);
+  out(io, `  2. scout validate pipelines/${kind}.yml`);
+  out(io, `  3. scout run pipelines/${kind}.yml --state state`);
   out(io, "  4. Push to a private GitHub repository to run it on a schedule.");
   return EXIT_OK;
 };

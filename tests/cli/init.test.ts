@@ -43,7 +43,7 @@ describe("scout init", () => {
     const h = harness();
     expect(await h.run(["init", "--kind", "fundraising"])).toBe(0);
     const workflow = readFileSync(join(h.io.cwd, ".github", "workflows", "scout.yml"), "utf8");
-    expect(workflow).toContain("run pipelines/fundraising.yml --state state");
+    expect(workflow).toContain("pipelines: pipelines/fundraising.yml");
     expect(workflow).not.toContain("pipelines/jobs.yml");
     expect(existsSync(join(h.io.cwd, "pipelines", "fundraising.yml"))).toBe(true);
   });

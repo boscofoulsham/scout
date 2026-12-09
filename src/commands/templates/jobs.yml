@@ -1,7 +1,7 @@
 # scout pipeline: a job search.
 #
 # Everything below is fictional placeholder data. Replace it with your own, then check the file:
-#   npx github:boscofoulsham/scout validate pipelines/jobs.yml
+#   scout validate pipelines/jobs.yml
 #
 # scout reads public job boards and feeds, scores what it finds against the rules in "criteria",
 # drafts a short note for the best matches and writes one digest. It never applies for you.

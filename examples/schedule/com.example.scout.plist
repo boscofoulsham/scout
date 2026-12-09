@@ -23,7 +23,7 @@
   </array>
   <key>EnvironmentVariables</key>
   <dict>
-    <!-- launchd starts with a bare PATH; include the folder that holds node and npx. -->
+    <!-- launchd starts with a bare PATH; include the folder that holds node and scout. -->
     <key>PATH</key>
     <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
   </dict>

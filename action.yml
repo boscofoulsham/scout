@@ -1,0 +1,47 @@
+name: scout
+description: Run scout pipelines on a schedule. Reads public job boards and feeds, writes digests and state; never sends anything.
+author: Bosco Foulsham
+branding:
+  icon: search
+  color: green
+
+inputs:
+  pipelines:
+    description: Pipeline files to run, separated by spaces or new lines, relative to the repository root.
+    required: true
+  state:
+    description: State folder (seen list, leads, digests), relative to the repository root.
+    default: state
+  args:
+    description: Extra arguments for every scout run, e.g. "--no-notify".
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: "22"
+
+    # scout runs its TypeScript directly with Node's type stripping, which Node refuses inside
+    # node_modules, so the action runs from its own checkout instead of through npx.
+    - name: Install scout
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+    - name: Run pipelines
+      shell: bash
+      env:
+        SCOUT_CLI: ${{ github.action_path }}/src/cli.ts
+        PIPELINES: ${{ inputs.pipelines }}
+        STATE: ${{ inputs.state }}
+        EXTRA: ${{ inputs.args }}
+      run: |
+        set -euo pipefail
+        status=0
+        for p in $PIPELINES; do
+          # shellcheck disable=SC2086
+          node "$SCOUT_CLI" run "$p" --state "$STATE" $EXTRA || status=1
+        done
+        exit $status

@@ -1,7 +1,7 @@
 # scout pipeline: partnerships. Finds organisations you could work with.
 #
 # Everything below is fictional placeholder data. Replace it with your own, then check the file:
-#   npx github:boscofoulsham/scout validate pipelines/partnerships.yml
+#   scout validate pipelines/partnerships.yml
 #
 # scout watches public news for organisations that look like good partners, scores them against
 # the rules in "criteria" and drafts a short first note. It never sends anything.

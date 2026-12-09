@@ -34,15 +34,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
+      - uses: actions/checkout@v7
 
       - name: Run scout
-        # Add your own pipeline files under pipelines/ and one line per pipeline here.
-        run: npx --yes github:boscofoulsham/scout run pipelines/jobs.yml --state state
+        uses: boscofoulsham/scout@v1.0.0
+        with:
+          # Your pipeline files, separated by spaces.
+          pipelines: pipelines/jobs.yml
+          state: state
         env:
           # Only if the pipeline sets criteria.model.enabled: true. Store the key as a repository secret.
           # ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

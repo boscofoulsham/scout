@@ -11,7 +11,7 @@ interface Workflow {
   on: { schedule: { cron: string }[]; workflow_dispatch: unknown };
   concurrency: { group: string; "cancel-in-progress": boolean };
   permissions: Record<string, string>;
-  jobs: Record<string, { steps: { name?: string; uses?: string; run?: string; env?: Record<string, string> }[] }>;
+  jobs: Record<string, { steps: { name?: string; uses?: string; run?: string; with?: Record<string, string>; env?: Record<string, string> }[] }>;
 }
 
 describe("examples/schedule/github-actions.yml", () => {
@@ -35,7 +35,7 @@ describe("examples/schedule/github-actions.yml", () => {
   it("runs scout from GitHub on the jobs pipeline with a state folder", () => {
     const steps = workflow.jobs.scout?.steps ?? [];
     const run = steps.find((s) => s.name === "Run scout");
-    expect(run?.run).toBe("npx --yes github:boscofoulsham/scout run pipelines/jobs.yml --state state");
+    expect(run).toMatchObject({ uses: "boscofoulsham/scout@v1.0.0", with: { pipelines: "pipelines/jobs.yml", state: "state" } });
   });
 
   it("commits only the state folder with a bot identity and uploads nothing", () => {
@@ -72,7 +72,7 @@ describe("local runner examples", () => {
     expect(sh).toContain("set -euo pipefail");
     expect(sh).toMatch(/^cd "\$repo"$/m);
     expect(sh).toContain('>> "$repo/scout.log" 2>&1');
-    expect(sh).toContain("github:boscofoulsham/scout run");
+    expect(sh).toContain('scout run "$pipeline" --state state');
     expect(statSync(join(dir, "run-scout.sh")).mode & 0o111).not.toBe(0);
   });
 
