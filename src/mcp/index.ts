@@ -10,6 +10,7 @@ import type { Pipeline } from "../config/schema.ts";
 import { insights, renderInsights } from "../learn/index.ts";
 import type { DueFollowUp } from "../pipeline/index.ts";
 import { STAGES, type Lead, type SeenEntry, type Store } from "../types.ts";
+import { findWatchEntries } from "../util/id.ts";
 import { dayOf, leadDetail, leadLine, oneLine, watchLine, withNotice } from "./format.ts";
 import { fail, findLead, findPipeline, ok, selectPipelines, type Found } from "./lookup.ts";
 
@@ -170,7 +171,7 @@ export function createScoutMcpServer(opts: ScoutMcpOptions): McpServer {
         if (!loaded.pipeline.stages.includes(stage)) {
           return errorResult(`Stage "${stage}" is not used by pipeline ${name}. Its stages are: ${loaded.pipeline.stages.join(", ")}.`);
         }
-        if (lead.stage === stage) return textResult(`Lead ${lead.id} is already at stage ${stage}. Nothing changed.`);
+        if (lead.stage === stage) return textResult(`Lead ${oneLine(lead.id, 200)} is already at stage ${stage}. Nothing changed.`);
 
         const at = now().toISOString();
         const moved: Lead = { ...lead, stage, stageHistory: [...lead.stageHistory, { stage, at, ...(note ? { note } : {}) }] };
@@ -180,7 +181,7 @@ export function createScoutMcpServer(opts: ScoutMcpOptions): McpServer {
           store.addSeen(name, [entry]);
         }
         const history = moved.stageHistory.slice(-3).map((e) => `${dayOf(e.at)} ${e.stage}`).join(", ");
-        return textResult(`${lead.id} moved from ${lead.stage} to ${stage} in pipeline ${name}. Recent history: ${history}.`);
+        return textResult(`${oneLine(lead.id, 200)} moved from ${lead.stage} to ${stage} in pipeline ${name}. Recent history: ${history}.`);
       }),
   );
 
@@ -215,7 +216,12 @@ export function createScoutMcpServer(opts: ScoutMcpOptions): McpServer {
       inputSchema: {
         pipeline: pipelineArg,
         action: z.enum(["list", "approve", "reject"]),
-        name: z.string().min(1).max(200).optional().describe("Company name, required for approve and reject."),
+        name: z
+          .string()
+          .min(1)
+          .max(200)
+          .optional()
+          .describe("Company name or its 7-character handle (shown by list and in the digest), required for approve and reject."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
@@ -226,20 +232,21 @@ export function createScoutMcpServer(opts: ScoutMcpOptions): McpServer {
         const pipelineName = loaded.value.pipeline.name;
         const companies = store.loadWatchlist(pipelineName);
         if (action === "list") {
-          return textResult(companies.length === 0 ? "The watchlist is empty." : withNotice([`${companies.length} companies (name | status | origin | board)`, ...companies.map(watchLine)].join("\n")));
+          return textResult(companies.length === 0 ? "The watchlist is empty." : withNotice([`${companies.length} companies (handle | name | status | origin | board)`, ...companies.map(watchLine)].join("\n")));
         }
         if (!name) return errorResult(`"name" is required to ${action} a company.`);
-        const wanted = name.trim().toLowerCase();
-        const matches = companies.filter((c) => c.name.toLowerCase() === wanted);
+        const matches = findWatchEntries(companies, name);
         const [target] = matches;
-        if (!target) return errorResult(`No company called "${oneLine(name, 80)}" on the ${pipelineName} watchlist. Use action "list" to see names.`);
-        if (matches.length > 1) return errorResult(`More than one company is called "${oneLine(name, 80)}" on the ${pipelineName} watchlist.`);
+        if (!target) return errorResult(`No company called "${oneLine(name, 80)}" on the ${pipelineName} watchlist. Use action "list" to see names and handles.`);
+        if (matches.length > 1) return errorResult(`More than one company matches "${oneLine(name, 80)}" on the ${pipelineName} watchlist.`);
+        // The name came from a fetched headline, so it is quoted and flattened, never echoed raw.
+        const label = `"${oneLine(target.name, 100)}"`;
         if (target.status !== "pending-review") {
-          return errorResult(`${target.name} is ${target.status}, not pending-review, so it cannot be ${action === "approve" ? "approved" : "rejected"} here.`);
+          return errorResult(`${label} is ${target.status}, not pending-review, so it cannot be ${action === "approve" ? "approved" : "rejected"} here.`);
         }
         const status = action === "approve" ? "active" : "rejected";
         store.saveWatchlist(pipelineName, companies.map((c) => (c === target ? { ...c, status } : c)));
-        return textResult(`${target.name} is now ${status} on the ${pipelineName} watchlist.`);
+        return textResult(`${label} is now ${status} on the ${pipelineName} watchlist.`);
       }),
   );
 

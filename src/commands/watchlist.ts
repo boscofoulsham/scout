@@ -1,12 +1,16 @@
 // scout watchlist: see the companies scout watches, approve or reject proposals, or re-run board discovery.
+// Names and reasons of proposed companies come from fetched headlines, so they are printed on one line
+// with control characters stripped, and each entry has a hex handle to type instead of its name.
 import type { WatchCompany } from "../types.ts";
+import { findWatchEntries, watchHandle } from "../util/id.ts";
+import { singleLine } from "../util/text.ts";
 import { COMMON_OPTIONS, EXIT_FAIL, EXIT_OK, UsageError, err, openSession, out, parseFlags, plural, type Command, type Ctx } from "./shared.ts";
 
-export const WATCHLIST_HELP = `Usage: scout watchlist --pipeline <file> [list | approve <name> | reject <name> | discover]
+export const WATCHLIST_HELP = `Usage: scout watchlist --pipeline <file> [list | approve <handle> | reject <handle> | discover]
 
-  list              Show every company, its status and its job board (default)
-  approve <name>    Start watching a company that a signal proposed
-  reject <name>     Stop proposing a company
+  list              Show every company with its handle, status and job board (default)
+  approve <handle>  Start watching a company that a signal proposed (the exact name works too)
+  reject <handle>   Stop proposing a company (the exact name works too)
   discover          Look for job boards for every company that has none yet, and show what was tried
 
 Options:
@@ -17,8 +21,8 @@ Options:
 
 function describe(c: WatchCompany): string {
   const board = c.ats ? `${c.ats}${c.boardId ? `:${c.boardId}` : ""}` : "no board yet";
-  const why = c.reason ? `  (${c.reason})` : "";
-  return `  ${c.name}  [${c.status}, ${c.origin}]  ${board}${why}`;
+  const why = c.reason ? `  (${singleLine(c.reason)})` : "";
+  return `  ${watchHandle(c.name)}  ${singleLine(c.name)}  [${c.status}, ${c.origin}]  ${singleLine(board)}${why}`;
 }
 
 function printList(ctx: Ctx, companies: WatchCompany[]): void {
@@ -27,18 +31,22 @@ function printList(ctx: Ctx, companies: WatchCompany[]): void {
 }
 
 function decide(ctx: Ctx, name: string | undefined, status: "active" | "rejected", pipelineFile: string | undefined, state: string | undefined): number {
-  if (!name) throw new UsageError(`${status === "active" ? "approve" : "reject"} needs a company name`);
+  if (!name) throw new UsageError(`${status === "active" ? "approve" : "reject"} needs a company handle or name`);
   const { loaded, store } = openSession(ctx, pipelineFile, state);
   const pipelineName = loaded.pipeline.name;
   const companies = store.loadWatchlist(pipelineName);
-  const wanted = name.trim().toLowerCase();
-  const match = companies.find((c) => c.name.toLowerCase() === wanted);
+  const matches = findWatchEntries(companies, name);
+  const [match] = matches;
   if (!match) {
-    err(ctx.io, `scout: no company called "${name}" on the watchlist (run "scout watchlist list" to see them)`);
+    err(ctx.io, `scout: no company with the handle or name "${singleLine(name)}" on the watchlist (run "scout watchlist list" to see them)`);
+    return EXIT_FAIL;
+  }
+  if (matches.length > 1) {
+    err(ctx.io, `scout: "${singleLine(name)}" matches ${matches.length} companies on the watchlist; edit the state file or the pipeline to tell them apart`);
     return EXIT_FAIL;
   }
   store.saveWatchlist(pipelineName, companies.map((c) => (c === match ? { ...c, status } : c)));
-  out(ctx.io, `${match.name}: ${status === "active" ? "now watched" : "rejected"}`);
+  out(ctx.io, `${singleLine(match.name)}: ${status === "active" ? "now watched" : "rejected"}`);
   return EXIT_OK;
 }
 
@@ -58,9 +66,9 @@ async function discover(ctx: Ctx, pipelineFile: string | undefined, state: strin
   if (tried.length) {
     out(io);
     out(io, "What was tried:");
-    for (const line of tried) out(io, `  ${line}`);
+    for (const line of tried) out(io, `  ${singleLine(line)}`);
   }
-  for (const warning of result.warnings) err(io, `warning: ${warning}`);
+  for (const warning of result.warnings) err(io, `warning: ${singleLine(warning)}`);
   return EXIT_OK;
 }
 

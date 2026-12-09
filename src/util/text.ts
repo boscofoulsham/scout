@@ -51,12 +51,31 @@ export function htmlToText(html: string, maxChars = 50_000): string {
   return tidy(decodeEntities(text)).slice(0, maxChars);
 }
 
-/** Collapses runs of spaces, trims lines, keeps at most one blank line, replaces em dashes. */
+// Line separators that are not "\n": a terminal, editor or model may treat any of them as a line break.
+const LINE_BREAKS = /\r\n?|[\u0085\u2028\u2029]/g;
+// Control characters (C0, DEL, C1) other than tab and newline, plus the invisible bidirectional
+// marks and overrides that can make text display in a different order from how it reads.
+const CONTROLS = /(?![\t\n])[\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
+
+/**
+ * Removes characters that can drive a terminal or disguise text: ESC sequences lose their ESC,
+ * bidi overrides vanish, and every kind of line separator becomes "\n" so callers that split or
+ * flatten on "\n" see every line. Tab and newline are kept; vertical tab and form feed become spaces.
+ */
+export function stripControls(s: string): string {
+  return s.replace(LINE_BREAKS, "\n").replace(/[\v\f]/g, " ").replace(CONTROLS, "");
+}
+
+/** Fetched text made safe to print on one line: controls stripped, all whitespace runs one space. */
+export function singleLine(s: string): string {
+  return stripControls(s).replace(/\s+/g, " ").trim();
+}
+
+/** Strips control characters, collapses runs of spaces, trims lines, keeps at most one blank line, replaces em dashes. */
 export function tidy(s: string): string {
-  return s
+  return stripControls(s)
     .replace(/\u2014/g, "-")
-    .replace(/\r\n?/g, "\n")
-    .replace(/[ \t\f\v\u00a0]+/g, " ")
+    .replace(/[ \t\u00a0]+/g, " ")
     .split("\n")
     .map((l) => l.trim())
     .join("\n")

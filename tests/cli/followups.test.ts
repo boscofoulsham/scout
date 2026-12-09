@@ -63,4 +63,19 @@ describe("scout followups", () => {
     const { h, deps } = setup([]);
     expect(await h.run(["followups"], deps)).toBe(2);
   });
+
+  it("prints titles, companies and drafts without terminal escapes (terminal injection)", async () => {
+    const ESC = "\u001b";
+    const { h, deps, applied } = setup([{ lead: lead(), quietDays: 9, nudge: 1 }]);
+    const evil = { ...applied, title: `Analyst${ESC}]0;owned${ESC}\\`, company: `Kestrel\u202e${ESC}[2J`, id: "ashby:x\u00851" };
+    const hostile: Partial<CliDeps> = {
+      ...deps,
+      dueFollowUps: () => [{ lead: evil, quietDays: 9, nudge: 1 }],
+      followUpDraft: () => draftFor(`Hi${ESC}[31m\u2028- second line`),
+    };
+    expect(await h.run(["followups", "--pipeline", FIXTURE_PIPELINE, "--dry-run"], hostile)).toBe(0);
+    expect(h.stdout()).not.toMatch(/(?![\n])[\p{Cc}\u2028\u2029\u200e\u200f\u202a-\u202e\u2066-\u2069]/u);
+    expect(h.stdout()).toContain("Kestrel[2J: Analyst]0;owned\\ (ashby:x 1)");
+    expect(h.stdout()).toContain("  | Hi[31m\n  | - second line");
+  });
 });

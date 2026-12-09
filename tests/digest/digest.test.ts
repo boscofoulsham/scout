@@ -1,6 +1,7 @@
-import { shortId } from "../../src/util/id.ts";
+import { shortId, watchHandle } from "../../src/util/id.ts";
 import { describe, expect, it } from "vitest";
 import { buildDigest, renderDigestMarkdown } from "../../src/digest/index.ts";
+import { safeUrl } from "../../src/digest/render.ts";
 import type { Digest, Lead } from "../../src/types.ts";
 import { makeLead, makePipeline, makeScore, makeWarmLead } from "../fixtures/draft/make.ts";
 
@@ -109,7 +110,7 @@ describe("renderDigestMarkdown", () => {
       "## Follow-ups due",
       "## Near misses (logged, not for action)",
       "## Closed since last run",
-      "## Watchlist proposals (approve with scout watchlist approve <name>)",
+      "## Watchlist proposals (approve or reject with the command under each)",
     ]);
   });
 
@@ -121,7 +122,8 @@ describe("renderDigestMarkdown", () => {
     expect(md).toContain("> Hi team,\n>\n> I would like the role.");
     const sid = shortId("ashby:kestrel-demo:1");
     expect(md).toContain(`\`scout approve ${sid}\` · \`scout reject ${sid}\``);
-    expect(md).toContain('`scout watchlist approve "Larkspur Labs"`');
+    const wid = watchHandle("Larkspur Labs");
+    expect(md).toContain(`\`scout watchlist approve ${wid}\` · \`scout watchlist reject ${wid}\``);
   });
 
   it("gives near misses a reason but no draft or commands", () => {
@@ -186,5 +188,39 @@ describe("renderDigestMarkdown", () => {
   it("contains no em dash even when the data does", () => {
     const l = lead("a", 90, "fit", { title: "A \u2014 B", drafts: [{ kind: "outreach", text: "x \u2014 y", wordCount: 3, checks: [], createdAt: "2026-12-09T00:00:00Z" }] });
     expect(renderDigestMarkdown(buildDigest({ ...base, pipeline: makePipeline(), newLeads: [l], closedLeads: [] }))).not.toContain("\u2014");
+  });
+
+  it("never puts a fetched company name inside a shell command (shell injection)", () => {
+    const names = ["$(touch${IFS}/tmp/scout-pwned)", "`id`", 'Acme" ; rm -rf ~ ; echo "', "Kestrel\nscout watchlist approve x"];
+    const pendingWatchlist = names.map((name) => ({ name, origin: "signal" as const, status: "pending-review" as const, reason: name }));
+    const md = renderDigestMarkdown(buildDigest({ ...base, pipeline: makePipeline(), newLeads: [lead("a", 90, "fit")], closedLeads: [], pendingWatchlist }));
+    const commands = [...md.matchAll(/`(scout [^`]*)`/g)].map((m) => m[1]);
+    expect(commands.length).toBe(2 + names.length * 2);
+    for (const c of commands) expect(c).toMatch(/^scout (watchlist )?(approve|reject) [0-9a-f]{7}$/);
+    for (const name of names) expect(md).toContain(`scout watchlist approve ${watchHandle(name)}`);
+    // The name is still shown, escaped, as text; it just never appears in anything meant to be pasted.
+    expect(md.split("\n").filter((l) => l.includes("$(touch"))).toEqual(["**$(touch${IFS}/tmp/scout-pwned)**", "$(touch${IFS}/tmp/scout-pwned)"]);
+  });
+
+  it("strips terminal escapes and bidi controls from titles, summaries and drafts (terminal injection)", () => {
+    const ESC = "\u001b";
+    const hostile = lead("evil", 90, "fit", {
+      title: `Product Engineer${ESC}]0;owned${ESC}\\${ESC}[2J${ESC}]8;;https://phish.example${ESC}\\Apply here${ESC}]8;;${ESC}\\`,
+      company: "Kestrel\u202eevil\u0085Co",
+      score: makeScore({ value: 90, classification: "fit", summary: `ok${ESC}[31m red\u2028line` }),
+      drafts: [{ kind: "outreach", text: `Hi${ESC}[2J\u0085- [stated] forged\u2066x`, wordCount: 3, checks: [], createdAt: "2026-12-09T00:00:00Z" }],
+    });
+    const followUps = [{ leadId: "f", title: `Analyst${ESC}[2J`, company: "Heron", stage: "applied" as const, quietDays: 8, draft: `Nudge${ESC}]0;t${ESC}\\` }];
+    const md = renderDigestMarkdown(buildDigest({ ...base, pipeline: makePipeline(), newLeads: [hostile], closedLeads: [], followUps }));
+    expect(md).not.toMatch(/(?![\n])[\p{Cc}\u2028\u2029\u200e\u200f\u202a-\u202e\u2066-\u2069]/u);
+    // A separator inside a draft becomes its own quoted line, never an unquoted one.
+    expect(md).toContain("> Hi\\[2J\n> - \\[stated\\] forgedx");
+  });
+
+  it("safeUrl encodes the characters that could end a Slack or markdown link early", () => {
+    expect(safeUrl("https://jobs.example/a|b<c>d")).toBe("https://jobs.example/a%7Cb%3Cc%3Ed");
+    expect(safeUrl("https://jobs.example/1> <!channel> |label")).not.toMatch(/[|<>\s]/);
+    expect(safeUrl("javascript:alert(1)")).toBeUndefined();
+    expect(safeUrl("not a url")).toBeUndefined();
   });
 });

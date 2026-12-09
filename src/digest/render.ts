@@ -1,18 +1,18 @@
 // Digest markdown. Everything fetched from the web (titles, companies, summaries, URLs) is untrusted:
 // it is flattened to one line, stripped of dashes used as punctuation, and escaped so it cannot become
-// a link, heading, HTML or comment. Links are only made for http(s) URLs.
-import { shortId } from "../util/id.ts";
+// a link, heading, HTML or comment. Control characters are stripped so the file is safe to cat in a
+// terminal. Links are only made for http(s) URLs. Commands are only ever built from hex handles, never
+// from fetched text, so pasting one into a shell cannot run anything else.
+import { shortId, watchHandle } from "../util/id.ts";
 import type { Digest, FollowUp, ReviewItem, WatchCompany } from "../types.ts";
-import { clip } from "../util/text.ts";
+import { clip, stripControls } from "../util/text.ts";
 
 // Enough to stop fetched text forming links, images, HTML, code or emphasis; brackets and quotes stay readable.
 const SPECIAL = /[\\`*_[\]<>|~]/g;
 
 function flatten(s: string, max: number): string {
   return clip(
-    s
-      // eslint-disable-next-line no-control-regex -- fetched text may carry control characters
-      .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    stripControls(s)
       .replace(/\s+/g, " ")
       .replace(/\s[\u2013\u2014]\s/g, ", ")
       .replace(/[\u2013\u2014]/g, "-")
@@ -33,18 +33,23 @@ function escapeDraftLine(line: string): string {
   return line.replace(/[\\`[\]<>]/g, "\\$&");
 }
 
-function safeUrl(raw: string): string | undefined {
+/**
+ * An http(s) URL that is safe inside a markdown link and inside Slack's <url|label>: brackets,
+ * backticks, angle brackets, "|" and whitespace are percent-encoded, so the URL cannot end the link
+ * early or supply its own label. Anything else is undefined.
+ */
+export function safeUrl(raw: string): string | undefined {
   try {
-    const u = new URL(raw);
+    const u = new URL(stripControls(raw).trim());
     if (u.protocol !== "http:" && u.protocol !== "https:") return undefined;
-    return u.href.replace(/[()`<>\s]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`);
+    return u.href.replace(/[()`<>|\s]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`);
   } catch {
     return undefined;
   }
 }
 
 function quote(text: string): string[] {
-  return text
+  return stripControls(text)
     .split("\n")
     .map((l) => l.replace(/\u2014/g, "-").trim())
     .map((l) => (l ? `> ${escapeDraftLine(l)}` : ">"));
@@ -95,13 +100,13 @@ function followUp(f: FollowUp): string[] {
 }
 
 function watchCompany(w: WatchCompany): string[] {
-  const name = w.name.replace(/[`"\n\r]/g, "").trim();
+  const handle = watchHandle(w.name);
   const domain = w.domain ? ` (${escapeInline(w.domain, 80)})` : "";
   return [
     `**${escapeInline(w.name)}**${domain}`,
     ...(w.reason ? ["", escapeInline(w.reason, 300)] : []),
     "",
-    `\`scout watchlist approve "${name}"\``,
+    `\`scout watchlist approve ${handle}\` · \`scout watchlist reject ${handle}\``,
   ];
 }
 
@@ -136,6 +141,6 @@ export function renderDigestMarkdown(digest: Digest): string {
       digest.closed.map((x) => [`**${escapeInline(x.title)}**, ${escapeInline(x.company)} · closed ${escapeInline(x.closedAt, 40)}`]),
     ),
   );
-  lines.push(...section("Watchlist proposals (approve with scout watchlist approve <name>)", digest.pendingWatchlist.map(watchCompany)));
+  lines.push(...section("Watchlist proposals (approve or reject with the command under each)", digest.pendingWatchlist.map(watchCompany)));
   return lines.join("\n").replace(/\u2014/g, "-").trimEnd() + "\n";
 }

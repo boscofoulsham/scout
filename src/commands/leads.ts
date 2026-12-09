@@ -1,6 +1,7 @@
 // scout approve, reject and stage: move one lead through the pipeline by hand.
 import { findLead, seenFromDecision } from "../pipeline/index.ts";
 import { STAGES, type Lead, type SeenEntry, type Stage } from "../types.ts";
+import { singleLine } from "../util/text.ts";
 import { COMMON_OPTIONS, EXIT_FAIL, EXIT_OK, UsageError, err, openSession, out, parseFlags, type Command, type Ctx } from "./shared.ts";
 
 const SHARED_OPTIONS = `Options:
@@ -54,7 +55,7 @@ function applyMove(ctx: Ctx, pipelineFile: string | undefined, state: string | u
   try {
     found = findLead(leads, move.id);
   } catch (e) {
-    err(io, `scout: ${(e as Error).message}`);
+    err(io, `scout: ${singleLine((e as Error).message)}`);
     return EXIT_FAIL;
   }
   const at = deps.now().toISOString();
@@ -68,7 +69,8 @@ function applyMove(ctx: Ctx, pipelineFile: string | undefined, state: string | u
   if (move.seen) {
     store.addSeen(name, [seenFromDecision(updated, move.seen.outcome, move.seen.reason, at)]);
   }
-  out(io, `${updated.company}: ${updated.title} is now ${move.stage}`);
+  // Title and company come from fetched pages: stripped of control characters before they reach a terminal.
+  out(io, `${singleLine(updated.company)}: ${singleLine(updated.title)} is now ${move.stage}`);
   return EXIT_OK;
 }
 
