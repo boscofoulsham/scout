@@ -1,0 +1,26 @@
+name: Live smoke test
+
+# Checks the ATS adapters against each vendor's own public careers board, once a week.
+# One request per vendor. Fails only when a board answers 200 and the adapter cannot parse it.
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+  push:
+    branches: ["smoke/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.x"
+          cache: npm
+      - run: npm ci
+      - run: node scripts/smoke-live.ts
