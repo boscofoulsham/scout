@@ -21,7 +21,7 @@ export const REJECT_HELP = `Usage: scout reject <lead-id> --pipeline <file> [--r
 Move a lead to the rejected stage and remember the reason so it is not shown again.
 
 Options:
-  --reason <text>     Why (kept in the seen list and read by "scout tune")
+  --reason <text>     Why (kept in the seen list next to the decision)
   --pipeline <file>   The pipeline this lead belongs to (required)
   --state <dir>       State folder (default .scout)
   --help              Show this help
