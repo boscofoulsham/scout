@@ -217,6 +217,22 @@ cases:
         value: '"pass":true'
       - type: exit-code
         value: 0
+  - id: answers-tight-limit
+    input: answers:tight_limit
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: answers-result-included
+    input: answers:result_included
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
   - id: demo-jobs
     input: demo:jobs
     assert:

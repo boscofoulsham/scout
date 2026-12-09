@@ -23,7 +23,7 @@ export interface StoryAnswer {
   checks: CopyCheckResult[];
 }
 
-const MAX_SENTENCES = 3;
+const MAX_SENTENCES = 4;
 const MIN_SENTENCES = 1;
 const STOPWORDS = new Set(
   "about after also and any are because been but can did does for from had has have how into its not our out that the their them then there these they this those was were what when where which who why will with would you your tell time describe give example share walk through most more much very really some each every ever one two three four five first last year years month months see yourself need like get got make made use used using new went go going take took put without within above beyond below under over around just only even still quite well better best good great lot lots thing things way ways someone something people person situation".split(" "),
@@ -346,7 +346,7 @@ const MAX_ALTERNATIVES = 2;
 const TITLE_BONUS = 4;
 
 /**
- * Picks the one story that best matches the question, then up to 3 consecutive sentences of it.
+ * Picks the one story that best matches the question, then up to 4 consecutive sentences of it.
  *
  * - The question decides. `context` (a lead's title and description) only re-ranks stories that already
  *   match the question, so adding a lead never makes the answer stop answering the question.
@@ -383,16 +383,17 @@ export function selectStories(
   const scored = stories
     .map((story, index) => {
       const hs = storyHits[index] ?? [];
-      // A shared word counts one point less, never less than a related word, so it still beats a loose link.
-      let total = hs.reduce((sum, h) => sum + (common(h.key) ? Math.max(h.points - 1, 2) : h.points), 0);
+      // For ranking, a shared word counts one point less, never less than a related word, so it still beats a
+      // loose link. The bar a story must clear uses the full points, so the discount never hides a real match.
+      const discounted = hs.reduce((sum, h) => sum + (common(h.key) ? Math.max(h.points - 1, 2) : h.points), 0);
       // A question word in the story's own title is the strongest sign the user filed it under that topic.
       const title = [...contentWords(story.title)];
-      total += TITLE_BONUS * [...q.words].filter((qw) => title.some((t) => wordsMatch(qw, t))).length;
-      return { story, index, hs, score: total, ctx: context ? score(hits(c, texts[index] ?? "")) : 0, breadth: breadth(q, texts[index] ?? "") };
+      const titleBonus = TITLE_BONUS * [...q.words].filter((qw) => title.some((t) => wordsMatch(qw, t))).length;
+      return { story, index, hs, score: discounted + titleBonus, bar: score(hs) + titleBonus, ctx: context ? score(hits(c, texts[index] ?? "")) : 0, breadth: breadth(q, texts[index] ?? "") };
     })
     .sort((a, b) => b.score - a.score || exactHits(b.hs) - exactHits(a.hs) || b.ctx - a.ctx || b.breadth - a.breadth || numbers(b.story) - numbers(a.story) || a.index - b.index);
   // A view question needs two of its own words in the story; anything else needs one word or a related word.
-  const ranked = scored.filter((r) => (view ? exactHits(r.hs) >= 2 : r.score >= MIN_SCORE));
+  const ranked = scored.filter((r) => (view ? exactHits(r.hs) >= 2 : r.bar >= MIN_SCORE));
 
   let fallback: Selection["fallback"] = false;
   let chosen = false;
@@ -409,12 +410,12 @@ export function selectStories(
     // A general question has nothing to match, so the lead may choose; failing that, the user's first story.
     const byLead = context
       ? stories
-          .map((story, index) => ({ story, index, hs: [] as Hit[], score: 0, ctx: score(hits(c, texts[index] ?? "")), breadth: 0 }))
+          .map((story, index) => ({ story, index, hs: [] as Hit[], score: 0, bar: 0, ctx: score(hits(c, texts[index] ?? "")), breadth: 0 }))
           .filter((r) => r.ctx >= MIN_SCORE)
           .sort((a, b) => b.ctx - a.ctx || a.index - b.index)[0]
       : undefined;
     fallback = byLead ? "lead" : "first-story";
-    first = byLead ?? { story: stories[0], index: 0, hs: [], score: 0, ctx: 0, breadth: 0 };
+    first = byLead ?? { story: stories[0], index: 0, hs: [], score: 0, bar: 0, ctx: 0, breadth: 0 };
   }
 
   const sentenceScore = (text: string) => score(hits(q, text)) * 10 + (context ? score(hits(c, text)) : 0) + (HAS_NUMBER.test(text) ? 1 : 0);
@@ -442,8 +443,13 @@ export function selectStories(
     if (anyMatch && !run.some((_, i) => matches[start + i])) continue;
     // A small pull toward the story's last sentence, which is usually its result.
     const total = run.reduce((sum, text) => sum + sentenceScore(text), 0) + (start + run.length === s.length ? 2 : 0);
-    // A run within the word limit always beats one over it; then the higher score wins.
-    if ((fits(run) && !best.fits) || (fits(run) === best.fits && total > best.score)) best = { run, score: total, fits: fits(run) };
+    // A run within the word limit always beats one over it. Among runs that fit, the higher score wins; among
+    // runs that do not, the shortest wins, so a tight limit is missed by as little as possible.
+    const better = best.score < 0
+      || (fits(run) && !best.fits)
+      || (fits(run) && best.fits && total > best.score)
+      || (!fits(run) && !best.fits && (countWords(run.join(" ")) < countWords(best.run.join(" ")) || (countWords(run.join(" ")) === countWords(best.run.join(" ")) && total > best.score)));
+    if (better) best = { run, score: total, fits: fits(run) };
   }
   if (best.score < 0) {
     // Every matching sentence is more than three sentences after a place a run can start: take the run from the
@@ -457,10 +463,12 @@ export function selectStories(
   // What the user will read: matches in the drafted sentences, then question words found only in the title
   // (printed with the draft), marked as such. Nothing from sentences left out of the draft.
   const inDraft = fallback ? [] : hits(q, sentences.join(" "));
-  const titleWords = [...contentWords(first.story.title)];
+  // Every kind of hit the title adds (its own word, another form, a related word) is listed, marked "(title)".
   const inTitleOnly = fallback
     ? []
-    : [...q.words].filter((qw) => !inDraft.some((h) => h.key === qw) && titleWords.some((t) => wordsMatch(qw, t))).map((qw) => `${qw} (title)`);
+    : hits(q, first.story.title)
+        .filter((h) => !inDraft.some((d) => d.key === h.key))
+        .map((h) => `${h.label} (title)`);
   const shown = [...inDraft.map((h) => h.label), ...inTitleOnly];
   const pick = first.story;
   return {

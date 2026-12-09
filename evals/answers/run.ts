@@ -6,7 +6,7 @@
 //   node evals/answers/run.ts --metric coherence  one gate on the test set as JSON (used by evals/suite.sh)
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { draftAnswer, parseStoryBank, selectStories, standsAlone, wordsMatch } from "../../src/draft/answer.ts";
+import { contentWords, draftAnswer, parseStoryBank, selectStories, standsAlone, wordsMatch } from "../../src/draft/answer.ts";
 import { foldForMatch } from "../../src/util/text.ts";
 
 interface Case {
@@ -42,6 +42,39 @@ interface Row {
   hasMatch: boolean | null;
   /** Null when there is no draft; else whether the draft passed its word-limit check at 90 words. */
   withinLimit: boolean | null;
+  /** Null when not measurable; else whether the 40- and 20-word drafts are as short as the rule allows. */
+  tight: boolean | null;
+  /** Null unless the whole story fits 90 words; else whether the draft includes the story's last sentence. */
+  result: boolean | null;
+}
+
+const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
+
+/**
+ * At a tight limit, the draft must fit whenever some run that contains a match could, and otherwise be no longer
+ * than the shortest such run. A run starts at a story's first sentence or one that stands alone and is 1 to 4
+ * sentences long; it contains a match when it has a question word or one of the draft's matched story words.
+ */
+function tightOk(question: string, bank: string, context: string, maxWords: number): boolean | null {
+  const answer = draftAnswer(bank, question, { ...OPTS, maxWords }, context);
+  const sel = selectStories(parseStoryBank(bank), question, context, { maxWords });
+  if (!answer || answer.fallback || !sel) return null;
+  const sentences = sel.picks[0]?.story.sentences ?? [];
+  const qWords = [...contentWords(question)];
+  const keys = [...qWords, ...answer.matched.filter((m) => !m.endsWith("(title)")).map(storyWord)];
+  const hasMatch = (text: string) => foldForMatch(text).split(" ").some((w) => keys.some((k) => wordsMatch(k, w)));
+  const runs: string[] = [];
+  for (let start = 0; start < sentences.length; start++) {
+    if (start > 0 && !standsAlone(sentences[start] ?? "")) continue;
+    for (let len = 1; len <= 4 && start + len <= sentences.length; len++) {
+      const run = sentences.slice(start, start + len).join(" ");
+      if (hasMatch(run)) runs.push(run);
+    }
+  }
+  if (runs.length === 0) return null;
+  const got = words(answer.text);
+  if (runs.some((r) => words(r) <= maxWords)) return got <= maxWords;
+  return got <= Math.min(...runs.map(words));
 }
 
 /** The story's side of each "Matched on" label: "costs (related: saved)" -> "saved", "team (teams)" -> "teams", "carrier" -> "carrier". */
@@ -85,7 +118,7 @@ function flatten(bank: string): string {
 /** True when the sentence is in the bank word for word, allowing only a full stop added where an item or paragraph ends. */
 function inBank(sentence: string, flat: string): boolean {
   const s = sentence.split(/\s+/).map(edgeClean).join(" ");
-  return flat.includes(` ${s} `) || flat.includes(` ${s}`) || (s.endsWith(".") && flat.includes(` ${s.slice(0, -1)} ¶`));
+  return flat.includes(` ${s} `) || (s.endsWith(".") && flat.includes(` ${s.slice(0, -1)} ¶`));
 }
 
 const rows: Row[] = spec.cases.map((c) => {
@@ -114,7 +147,13 @@ const rows: Row[] = spec.cases.map((c) => {
   const verbatim = (selection?.picks ?? []).every((p) => p.sentences.every((t) => inBank(t, flat)));
   const candidates = selection ? [selection.picks[0]?.story.title ?? "", ...selection.alternatives.map((a) => a.title)] : [];
   const withinLimit = answer ? answer.checks.find((k) => k.id === "word-limit")?.passed === true : null;
-  return { c, got: answer?.stories[0] ?? null, coherent, traceable, verbatim, candidates, hasMatch, withinLimit };
+  const t40 = tightOk(c.q, bank, c.context ?? "", 40);
+  const t20 = tightOk(c.q, bank, c.context ?? "", 20);
+  const tightness = t40 === null && t20 === null ? null : t40 !== false && t20 !== false;
+  const story = selection?.picks[0]?.story;
+  const last = story?.sentences.at(-1);
+  const result = answer && story && last && words(story.sentences.join(" ")) <= OPTS.maxWords ? answer.text.includes(last) : null;
+  return { c, got: answer?.stories[0] ?? null, coherent, traceable, verbatim, candidates, hasMatch, withinLimit, tight: tightness, result };
 });
 
 const ratio = (xs: Row[], ok: (r: Row) => boolean) => (xs.length ? Math.round((xs.filter(ok).length / xs.length) * 1000) / 1000 : 1);
@@ -129,6 +168,8 @@ const metrics: Record<string, number> = {
   candidates_include: ratio(answerable, (r) => r.c.expect !== null && r.candidates.includes(r.c.expect)),
   draft_has_match: ratio(rows.filter((r) => r.hasMatch !== null), (r) => r.hasMatch === true),
   within_limit: ratio(rows.filter((r) => r.withinLimit !== null), (r) => r.withinLimit === true),
+  tight_limit: ratio(rows.filter((r) => r.tight !== null), (r) => r.tight === true),
+  result_included: ratio(rows.filter((r) => r.result !== null), (r) => r.result === true),
   lead_keeps_question: ratio(rows.filter((r) => r.c.lead), (r) => r.got === r.c.expect),
 };
 
@@ -146,8 +187,8 @@ if (values.metric) {
 } else {
   console.log(`scout answer eval, ${values.split} split: ${rows.length} cases (${answerable.length} answerable, ${rows.filter((r) => r.c.lead).length} with a lead, ${rows.filter((r) => r.c.expect === null).length} unrelated)\n`);
   for (const r of rows) {
-    const ok = r.got === r.c.expect && r.coherent && r.traceable && r.verbatim && r.hasMatch !== false && r.withinLimit !== false;
-    console.log(`${ok ? "ok  " : "MISS"}  [${r.c.bank}${r.c.lead ? "+lead" : ""}] ${r.c.q}  ->  ${r.got ?? "(no draft)"}${ok ? "" : `  (expected ${r.c.expect ?? "no draft"}${r.c.expect && r.candidates.includes(r.c.expect) ? ", listed as an alternative" : ""}${r.coherent ? "" : ", incoherent"}${r.hasMatch === false ? ", draft has no matched word" : ""}${r.withinLimit === false ? ", over the word limit" : ""}${r.verbatim ? "" : ", not verbatim"})`}`);
+    const ok = r.got === r.c.expect && r.coherent && r.traceable && r.verbatim && r.hasMatch !== false && r.withinLimit !== false && r.tight !== false;
+    console.log(`${ok ? "ok  " : "MISS"}  [${r.c.bank}${r.c.lead ? "+lead" : ""}] ${r.c.q}  ->  ${r.got ?? "(no draft)"}${ok ? "" : `  (expected ${r.c.expect ?? "no draft"}${r.c.expect && r.candidates.includes(r.c.expect) ? ", listed as an alternative" : ""}${r.coherent ? "" : ", incoherent"}${r.hasMatch === false ? ", draft has no matched word" : ""}${r.withinLimit === false ? ", over the word limit" : ""}${r.tight === false ? ", longer than needed at a tight limit" : ""}${r.result === false ? " (result left out)" : ""}${r.verbatim ? "" : ", not verbatim"})`}`);
   }
   console.log("");
   let failed = false;

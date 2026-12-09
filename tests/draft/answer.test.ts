@@ -258,7 +258,7 @@ I wrote a diff harness that compared every nightly export with the previous one,
 
   it("flags a story picked on its title alone as weak", () => {
     const s = selectStories(parseStoryBank("## Market launch\n\nSigned 4 resellers in the Nordics.\n"), "Tell us about launching in a new market.");
-    expect(s?.matched).toEqual(["launching (title)", "market (title)"]);
+    expect(s?.matched).toEqual(["launching (launch) (title)", "market (title)"]);
     expect(s?.weak).toBe(true);
   });
 
@@ -271,6 +271,25 @@ I wrote a diff harness that compared every nightly export with the previous one,
     const stories = parseStoryBank("## Launch\n\nWe went live without a delay and grew 3 times.\n");
     expect(selectStories(stories, "How have you influenced people without authority?")).toBeNull();
     expect(selectStories(stories, "Tell us about a time you went above and beyond.")).toBeNull();
+  });
+});
+
+describe("round-8 review fixes", () => {
+  it("drafts the shortest run with a match when nothing fits a tight limit", () => {
+    const bank = `## Hiring\n\nI hired six salespeople for the new London office over one busy quarter while the team was still small and stretched. They were interviewed by two people each and given a written sales exercise. All six were still with us after two years.\n`;
+    const a = draftAnswer(bank, "How have you hired salespeople?", { maxWords: 10, bannedWords: [] });
+    expect(a?.text).toBe("I hired six salespeople for the new London office over one busy quarter while the team was still small and stretched.");
+  });
+
+  it("keeps a four-part STAR story's result when the whole story fits", () => {
+    const bank = `## Churn\n\n**Situation:** Customers were leaving at 6% a month.\n**Task:** I was asked to fix the top cause.\n**Action:** I interviewed 40 customers who left.\n**Result:** Monthly churn fell to 3.4%.\n`;
+    const a = draftAnswer(bank, "How have you reduced customer churn?", { maxWords: 90, bannedWords: [] });
+    expect(a?.text).toContain("Monthly churn fell to 3.4%.");
+  });
+
+  it("does not let the shared-word discount hide the only match in a small bank", () => {
+    const bank = `## Territory\n\nSales grew by 42% in my first year.\n\n## Pricing\n\nI capped discounts for every sales rep.\n\n## Hiring\n\nI hired four reps.\n`;
+    expect(selectStories(parseStoryBank(bank), "How have you grown revenue?")).not.toBeNull();
   });
 });
 

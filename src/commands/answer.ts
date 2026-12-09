@@ -12,13 +12,15 @@ import { COMMON_OPTIONS, EXIT_FAIL, EXIT_OK, UsageError, err, openSession, out, 
 export const ANSWER_HELP = `Usage: scout answer --pipeline <file> --question "..." [options]
 
 Draft an answer to an application question from the story bank named by the pipeline's
-story_bank key (a markdown file with one "## heading" per story). The draft is 1 to 3
+story_bank key (a markdown file with one "## heading" per story). The draft is 1 to 4
 consecutive sentences copied word for word from the one story that best matches the
 question, as many as fit the pipeline's word limit, always including one that matches.
 If the matching sentence, with any sentence before it that it leans on ("It cut..."), is
 over the limit, it is still drafted and the word-limit check says FAIL. A sentence is
-never cut at "e.g.", "Dr." or "Ltd.", so one may run on. STAR labels such as
-"**Situation:**" are dropped, like list markers.
+never cut at "e.g.", "Dr." or "Ltd.", so one may run on. When nothing fits, the
+shortest run that still contains a match is drafted. STAR labels such as
+"**Situation:**" are dropped, like list markers, and a full stop is added to a sentence
+that lacks one.
 
 Matching is on shared words, plus short lists of related words (cost and saving, data and
 model, teams and handoffs). It is not a reading of meaning. A question that shares nothing
@@ -31,8 +33,9 @@ as "your biggest achievement" uses the story that best fits --lead, or else the 
 story in the file, so put your strongest one first.
 
 It is a suggestion. The output names the words that matched, says when only one did (or
-only the story's title), and lists up to two other stories that also matched; --story "<title>" drafts from the one you
-choose. Exit code 0 means a draft was printed, 1 means no draft (or a lead was not found).
+only the story's title), and lists up to two other stories that also matched;
+--story "<title>" drafts from the one you choose. Exit code 0 means a draft was
+printed, 1 means no draft (or a lead was not found).
 
 Nothing is invented: every sentence is your own, and the usual copy checks run on the
 result. Nothing is sent.
