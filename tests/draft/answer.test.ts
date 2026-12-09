@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { asksForView, draftAnswer, findStory, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
+import { asksForView, draftAnswer, findStory, viewKind, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
 
 const BANK = `# Intro that belongs to no story
 
@@ -271,6 +271,45 @@ I wrote a diff harness that compared every nightly export with the previous one,
     const stories = parseStoryBank("## Launch\n\nWe went live without a delay and grew 3 times.\n");
     expect(selectStories(stories, "How have you influenced people without authority?")).toBeNull();
     expect(selectStories(stories, "Tell us about a time you went above and beyond.")).toBeNull();
+  });
+});
+
+describe("round-9 review fixes", () => {
+  it("treats 'that' as pointing back when it ends a clause or follows a question word or verb", () => {
+    expect(standsAlone("My manager asked me to shorten that.")).toBe(false);
+    expect(standsAlone("Finance wanted me to find out why that kept happening.")).toBe(false);
+    expect(standsAlone("Because of that, we moved.")).toBe(false);
+    expect(standsAlone("I wrote a harness that compared exports.")).toBe(true);
+  });
+
+  it("never opens a draft on a sentence that points back with 'that'", () => {
+    const bank = "## Disputes\n\n**Situation:** Customers disputed 1 in 10 invoices.\n**Task:** Finance wanted me to find out why that kept happening.\n**Action:** I traced 200 disputes to unclear line items.\n**Result:** Disputes fell to 1 in 40.\n";
+    for (const maxWords of [90, 40, 30, 20]) {
+      const a = draftAnswer(bank, "Tell us about reducing invoice disputes.", { maxWords, bannedWords: [] });
+      expect(a?.text.startsWith("Finance wanted")).toBe(false);
+    }
+  });
+
+  it("does not put ordinary words into a related-word group through endings like -er and -ly", () => {
+    const stories = parseStoryBank(readFileSync(new URL("../../examples/jobs/story-bank.md", import.meta.url), "utf8"));
+    expect(selectStories(stories, "Tell us about a time you had to learn something quickly.")).toBeNull();
+    expect(selectStories(stories, "Tell us about handling an emergency at short notice.")).toBeNull();
+  });
+
+  it("treats something the user did wrong as a hard moment, even when a story uses the word", () => {
+    const stories = parseStoryBank("## Pumps\n\nI used sensor data to predict pump failures. Nightly failures fell by 30%.\n");
+    expect(selectStories(stories, "Tell us about a time you failed.")).toBeNull();
+    expect(viewKind("Tell us about a time you failed.", stories)).toBe("hard-moment");
+    expect(viewKind("Describe a time you dealt with a difficult customer.", stories)).toBe("hard-moment");
+    expect(viewKind("What is your leadership style?", stories)).toBe("view");
+    expect(viewKind("Tell us about pump failures you predicted.", stories)).toBeNull();
+  });
+
+  it("lists each question word once in Matched on", () => {
+    const bank = readFileSync(new URL("../../examples/jobs/story-bank.md", import.meta.url), "utf8");
+    const a = draftAnswer(bank, "Tell us about a time you renegotiated contracts to save money", OPTS);
+    const asked = (a?.matched ?? []).map((m) => m.split(" ")[0]);
+    expect(new Set(asked).size).toBe(asked.length);
   });
 });
 

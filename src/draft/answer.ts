@@ -175,9 +175,28 @@ export function contentWords(text: string): Set<string> {
   return words;
 }
 
+/**
+ * Group membership is stricter than word matching: a word belongs to a group only as itself or with a plain
+ * inflection ("costs", "saved", "training"). "short" is not "shorter" and "quickly" is not "quicker", so ordinary
+ * words do not slip into the improvement group.
+ */
+const GROUP_ENDINGS = new Set(["", "s", "es", "d", "ed", "ing"]);
+
+function inGroup(w: string, member: string): boolean {
+  if (w === member) return true;
+  const short = Math.min(w.length, member.length);
+  if (short < 4) return false;
+  let common = 0;
+  while (common < short && w[common] === member[common]) common++;
+  for (let stem = common; stem >= 4 && stem >= common - 1; stem--) {
+    if (GROUP_ENDINGS.has(w.slice(stem)) && GROUP_ENDINGS.has(member.slice(stem))) return true;
+  }
+  return false;
+}
+
 function groupsOf(words: Iterable<string>): Set<number> {
   const groups = new Set<number>();
-  for (const w of words) RELATED.forEach((g, i) => { if (g.some((m) => m.split(" ").some((part) => wordsMatch(w, part)))) groups.add(i); });
+  for (const w of words) RELATED.forEach((g, i) => { if (g.some((m) => m.split(" ").some((part) => inGroup(w, part)))) groups.add(i); });
   return groups;
 }
 
@@ -200,6 +219,8 @@ interface Hit {
   points: number;
   /** The question's own word (or its plural or a long form of it), not a related word or a loose ending. */
   exact: boolean;
+  /** The question word this hit answers. */
+  asked: string;
 }
 
 /** "donor" and "donors", "nurse" and "nurses", "box" and "boxes": the same word, however short. */
@@ -225,7 +246,7 @@ function hits(q: Query, text: string): Hit[] {
     const variant = words.includes(qw) ? qw : words.find((w) => wordsMatch(qw, w));
     if (!variant) continue;
     const same = variant === qw || Math.min(variant.length, qw.length) >= 6 || isPlural(qw, variant);
-    out.push({ key: qw, label: variant === qw ? qw : `${qw} (${variant})`, points: same ? 4 : 2, exact: same });
+    out.push({ key: qw, label: variant === qw ? qw : `${qw} (${variant})`, points: same ? 4 : 2, exact: same, asked: qw });
     for (const g of groupsOf([qw])) covered.add(g);
   }
   for (const g of q.groups) {
@@ -233,7 +254,7 @@ function hits(q: Query, text: string): Hit[] {
     const word = words.find((w) => groupsOf([w]).has(g));
     if (!word) continue;
     const asked = [...q.words].find((qw) => groupsOf([qw]).has(g)) ?? "";
-    out.push({ key: `group:${g}`, label: `${asked} (related: ${word})`, points: 3, exact: false });
+    out.push({ key: `group:${g}`, label: `${asked} (related: ${word})`, points: 3, exact: false, asked });
   }
   return out;
 }
@@ -256,8 +277,13 @@ const HAS_NUMBER = /\d/;
  */
 const REFERS_BACK = [
   /\b(?:it|its|this|these|those|they|them|their|he|she|his|her|him)\b/i,
-  // "That" leans back only at the start; mid-sentence it is usually "a harness that compared...".
+  // "That" leans back at the start, when it ends a clause ("asked me to shorten that.") or after a preposition
+  // ("because of that"); elsewhere it is usually "a harness that compared...".
   /^that\b/i,
+  /\bthat\s*[.,;:!?]/i,
+  /\b(?:of|on|for|with|about|from|after|before|like) that\b/i,
+  // ...and after a question word or a verb, where it is a pronoun: "find out why that kept happening".
+  /\b(?:why|how|what|when|where|whether|because|if|is|was|were|do|did|does|fix|fixed|shorten|change|stop|solve|handle|improve|reduce|address|tackle|explain|understand) that\b/i,
   /\balso\b/i,
   /^(?:then|after that|afterwards|as a result|so|but|and|still|again|later|meanwhile|next|finally)\b/i,
   /^the (?:new|same|change|changes|result|results|effect|rest|fix|move|outcome|switch)\b/i,
@@ -282,7 +308,8 @@ const MIN_SCORE = 3;
  * - Words for the hard parts of work ("mistake", "failure", "setback", "conflict", "disagree", "culture",
  *   "values") when no story uses the word. "Describe a time you predicted failures" is a real question if a
  *   story is about failures; "Tell us about a time you disagreed with your manager" is a trick one if none
- *   is. With "your" in front ("your biggest failure") they always ask about the user, not a story's topic.
+ *   is. With "your" in front ("your biggest failure"), or as something "you" did ("a time you failed", "a time
+ *   you made a mistake"), they always ask about the user, not a story's topic.
  * - Hypothetical framing ("would", "could"), which an achievement never needs.
  * - Present framing ("How do you...", "Why do you...", "Are you...") with no sign of a past example ("Have
  *   you", "a time", "an example", "Tell us about") and not a general "your biggest achievement" question.
@@ -290,11 +317,23 @@ const MIN_SCORE = 3;
 const VIEW_WORDS =
   /\b(?:style|philosophy|approach to|your approach|weakness(?:es)?|prioriti[sz]\w*|motivat\w*|means? to you|to you|describe you|see yourself|outside (?:of )?work|difficult (?:colleague|stakeholder|person|people|customer|client|manager|guest|patient)s?|first (?:\d+|thirty|sixty|ninety) days|first (?:week|month|term|year|weeks|months) here)\b/i;
 const HARD_PARTS = /\b(mistakes?|failures?|failed|fail|setbacks?|regrets?|conflicts?|disagree\w*|disagreements?|missed|culture|values)\b/gi;
-const YOUR_HARD_PART = /\byour (?:[\p{L}-]+ ){0,2}(?:mistakes?|failures?|setbacks?|regrets?|conflicts?|disagreements?|culture|values)\b/iu;
+const YOUR_HARD_PART =
+  /\byour (?:[\p{L}-]+ ){0,2}(?:mistakes?|failures?|setbacks?|regrets?|conflicts?|disagreements?|culture|values)\b|\byou (?:failed|fail|made (?:a|an) (?:\w+ )?(?:mistake|error)|got (?:it|something) wrong|messed up|missed|fell short|disagreed)\b/iu;
 const PRESENT_FRAME = /\b(?:do you|will you|are you|is your|are your|you think|you feel|can you)\b/i;
 /** Achievements never happen in the conditional, so "would", "could" and "should" always mark a plan, a hypothetical or a pitch. */
 const HYPOTHETICAL = /\b(?:would|could|should)\b/i;
 const PAST_FRAME = /\b(?:have you|has your|had you|did you|a time|an example|tell us about|describe (?:a|an|how you)|walk us through|what have you)\b/i;
+
+/**
+ * Why a question counts as a view: "hard-moment" when it asks about a mistake, failure, conflict or difficult
+ * person (often in the past tense), "view" for a view, habit, plan or hypothetical, or null when it asks for
+ * something done.
+ */
+export function viewKind(question: string, stories: Story[] = []): "hard-moment" | "view" | null {
+  if (!asksForView(question, stories)) return null;
+  const hard = YOUR_HARD_PART.test(question) || /\bdifficult\b/i.test(question) || [...question.matchAll(HARD_PARTS)].length > 0;
+  return hard && !HYPOTHETICAL.test(question) && !/\b(?:style|philosophy|approach)\b/i.test(question) ? "hard-moment" : "view";
+}
 
 /** True when the question asks for a view, habit or plan. `stories` lets a story's own topic count as fair game. */
 export function asksForView(question: string, stories: Story[] = []): boolean {
@@ -467,7 +506,7 @@ export function selectStories(
   const inTitleOnly = fallback
     ? []
     : hits(q, first.story.title)
-        .filter((h) => !inDraft.some((d) => d.key === h.key))
+        .filter((h) => !inDraft.some((d) => d.key === h.key || d.asked === h.asked))
         .map((h) => `${h.label} (title)`);
   const shown = [...inDraft.map((h) => h.label), ...inTitleOnly];
   const pick = first.story;

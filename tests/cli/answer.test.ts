@@ -88,6 +88,13 @@ describe("scout answer", () => {
     expect(h.stderr()).not.toContain("shares a word");
   });
 
+  it("says a past-tense question about a hard moment is a hard moment, not a view", async () => {
+    const h = harness();
+    expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "Tell us about a time you made a mistake."])).toBe(1);
+    expect(h.stderr()).toContain("hard moment");
+    expect(h.stderr()).not.toContain("view, a habit");
+  });
+
   it("drafts from the story named with --story and refuses an unknown one", async () => {
     const h = harness();
     expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "Tell us how you saved money", "--story", "Pricing model"])).toBe(0);

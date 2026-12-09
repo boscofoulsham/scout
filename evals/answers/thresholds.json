@@ -10,7 +10,7 @@
   },
   "coherence": {
     "min": 1,
-    "about": "drafts where every sentence follows the ones it leans on, within one story"
+    "about": "drafts, at 90, 40, 30 and 20 words, that start at the story's first sentence or at one that does not point back at an earlier one; checked by a rule written separately from the drafter (made independent and extended to 40 words in round 10 before that round's first run; 30 and 20 words were added after that run showed a 30-word draft opening on \"why that kept happening\", which neither rule caught; disclosed in evals/answers/README.md)"
   },
   "numbers_traceable": {
     "min": 1,
@@ -22,7 +22,7 @@
   },
   "verbatim": {
     "min": 1,
-    "about": "drafts whose every sentence appears word for word in the story bank, apart from a full stop added at the end and list markers removed (added in round 4, before its first run)"
+    "about": "drafts whose every sentence appears word for word in the story bank, apart from list markers, STAR labels in emphasis, markdown marks at the edge of a word and a full stop added where an item ends (added in round 4, before its first run)"
   },
   "candidates_include": {
     "min": 0.95,

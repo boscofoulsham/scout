@@ -3,7 +3,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { ConfigError } from "../config/load.ts";
-import { asksForView, draftAnswer, findStory, parseStoryBank } from "../draft/answer.ts";
+import { draftAnswer, findStory, parseStoryBank, viewKind } from "../draft/answer.ts";
 import { findLead } from "../pipeline/index.ts";
 import type { Lead } from "../types.ts";
 import { singleLine, stripControls } from "../util/text.ts";
@@ -26,8 +26,9 @@ Matching is on shared words, plus short lists of related words (cost and saving,
 model, teams and handoffs). It is not a reading of meaning. A question that shares nothing
 with any story gets no draft. So does a question that asks for a view, habit or plan
 rather than something you did ("your leadership style", "How do you...", "Why do you
-want...", "What would you...", "your biggest failure", "a time you disagreed"), unless
-a story contains two of its words. A word like "failure" or "culture" counts as a
+want...", "What would you...", "your biggest weakness"), unless a story contains two
+of its words, and so does a question about your own hard moments ("a time you failed",
+"a time you made a mistake", "a time you disagreed"). A word like "failure" or "culture" counts as a
 story's topic, not a trick, when one of your stories uses it. A general question such
 as "your biggest achievement" uses the story that best fits --lead, or else the first
 story in the file, so put your strongest one first.
@@ -105,7 +106,10 @@ export const answerCommand: Command = async (args, ctx) => {
   }
   const answer = draftAnswer(bank, question, { maxWords: pipeline.drafts.max_words, bannedWords: pipeline.drafts.banned_words, story: values.story?.trim() }, context);
   if (!answer) {
-    if (asksForView(question, stories)) {
+    const kind = viewKind(question, stories);
+    if (kind === "hard-moment") {
+      err(io, "scout answer: that asks about a hard moment (a mistake, a failure, a disagreement or a difficult person), and none of your stories is about one. scout only copies what you wrote, so this one is yours to write. If one of your stories does answer it, name it with --story \"<title>\".");
+    } else if (kind === "view") {
       err(io, "scout answer: that reads as a question about a view, a habit or a plan, not something you did, and no story contains two of its words. scout only copies what you did, so this one is yours to write. If one of your stories does answer it, name it with --story \"<title>\".");
     } else {
       err(io, "scout answer: no story in your story bank shares a word (or a related word) with that question, so there is nothing honest to draft. If one of your stories does answer it, name it with --story \"<title>\".");

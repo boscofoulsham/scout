@@ -6,7 +6,7 @@
 //   node evals/answers/run.ts --metric coherence  one gate on the test set as JSON (used by evals/suite.sh)
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { contentWords, draftAnswer, parseStoryBank, selectStories, standsAlone, wordsMatch } from "../../src/draft/answer.ts";
+import { contentWords, draftAnswer, parseStoryBank, selectStories, type Story, wordsMatch } from "../../src/draft/answer.ts";
 import { foldForMatch } from "../../src/util/text.ts";
 
 interface Case {
@@ -51,6 +51,29 @@ interface Row {
 const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
 
 /**
+ * Written separately from the drafter's own rule: signs that a sentence points back at an earlier one, so it
+ * cannot open a draft. A pronoun anywhere, "this" or "that" ending a clause ("asked me to shorten that.") or
+ * after a preposition or verb ("because of that", "fix this"), or an opening that continues ("Also", "Then",
+ * "The result").
+ */
+const POINTS_BACK = [
+  /\b(?:it|its|they|them|their|these|those|he|she|him|his|her)\b/i,
+  /\b(?:this|that)\s*[.,;:!?]/i,
+  /\b(?:of|on|for|with|about|from|to|by|after|before|like|fix|do|did|shorten|change|stop|solve|handle|improve|reduce) (?:this|that)\b/i,
+  /\b(?:why|how|what|whether|because|was|is|were) that\b/i,
+  /^(?:this|that|also|then|so|but|and|the (?:new|same|change|changes|result|results|rest|fix|move))\b/i,
+  /\balso\b/i,
+];
+const pointsBack = (sentence: string) => POINTS_BACK.some((re) => re.test(sentence));
+
+/** A pick is coherent when its sentences are consecutive in the story and the first one can open a draft. */
+function coherentPick(story: Story, sentences: string[]): boolean {
+  const at = story.sentences.indexOf(sentences[0] ?? "");
+  if (at < 0 || story.sentences.slice(at, at + sentences.length).join("\n") !== sentences.join("\n")) return false;
+  return at === 0 || !pointsBack(sentences[0] ?? "");
+}
+
+/**
  * At a tight limit, the draft must fit whenever some run that contains a match could, and otherwise be no longer
  * than the shortest such run. A run starts at a story's first sentence or one that stands alone and is 1 to 4
  * sentences long; it contains a match when it has a question word or one of the draft's matched story words.
@@ -65,7 +88,7 @@ function tightOk(question: string, bank: string, context: string, maxWords: numb
   const hasMatch = (text: string) => foldForMatch(text).split(" ").some((w) => keys.some((k) => wordsMatch(k, w)));
   const runs: string[] = [];
   for (let start = 0; start < sentences.length; start++) {
-    if (start > 0 && !standsAlone(sentences[start] ?? "")) continue;
+    if (start > 0 && pointsBack(sentences[start] ?? "")) continue;
     for (let len = 1; len <= 4 && start + len <= sentences.length; len++) {
       const run = sentences.slice(start, start + len).join(" ");
       if (hasMatch(run)) runs.push(run);
@@ -134,11 +157,10 @@ const rows: Row[] = spec.cases.map((c) => {
       ? draftHasMatch(answer.text, answer.matched) && (!tight || titleOnly(tight) || draftHasMatch(tight.text, tight.matched))
       : null;
   let coherent = true;
-  for (const [i, pick] of (selection?.picks ?? []).entries()) {
-    const all = pick.story.sentences;
-    const at = all.indexOf(pick.sentences[0] ?? "");
-    if (at < 0 || all.slice(at, at + pick.sentences.length).join("\n") !== pick.sentences.join("\n")) coherent = false;
-    if ((at > 0 || i > 0) && !standsAlone(pick.sentences[0] ?? "")) coherent = false;
+  // Checked at the 90-word limit and at tighter ones, where trimming most often starts a draft mid-story.
+  const tighter = [40, 30, 20].map((maxWords) => selectStories(parseStoryBank(bank), c.q, c.context ?? "", { maxWords }));
+  for (const sel of [selection, ...tighter]) {
+    for (const pick of sel?.picks ?? []) if (!coherentPick(pick.story, pick.sentences)) coherent = false;
   }
   // A draft must start at the start of a sentence, not mid-way through one split at "e.g." or "Dr.".
   if (answer && !/^[\p{Lu}\p{N}£$€"'(]/u.test(answer.text)) coherent = false;
