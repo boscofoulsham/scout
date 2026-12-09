@@ -2,9 +2,11 @@
 import type { Lead, LeadKind, RawItem, SourceRef } from "../types.ts";
 import { clip, tidy } from "../util/text.ts";
 import { atsBoardKeyOfId, canonicalId, leadAliases, normaliseUrl, sourceCanonicalId } from "./ids.ts";
+import { eventFingerprint, sameEvent } from "./event.ts";
 import { companyKey, jaccard, locationsCompatible, seniorityOf, titleTokens } from "./keys.ts";
 
-export { companyKey, locationBucket, titleCore, titleKey } from "./keys.ts";
+export { eventFingerprint, firstSentence, fundingRounds, moneyAmounts, sameEvent } from "./event.ts";
+export { companyKey, foldPossessives, locationBucket, titleCore, titleKey } from "./keys.ts";
 export {
   atsBoardFromUrl,
   atsBoardKeyOfId,
@@ -87,17 +89,48 @@ function distinctPostingsOnSameBoard(a: Lead, b: Lead): boolean {
   return false;
 }
 
-/** Fuzzy identity: same company, same role title (or token Jaccard >= 0.8), same seniority, compatible places. */
+/**
+ * Keys a lead's company can be matched on: its stored key (from the domain when there is one) and
+ * the key of its name alone, so an item that only names "Kestrel Health" can meet one that also
+ * gave kestrelhealth.example.
+ */
+export function companyMatchKeys(lead: Pick<Lead, "company" | "companyKey">): string[] {
+  return [...new Set([lead.companyKey, companyKey(lead.company)])].filter(Boolean);
+}
+
+/**
+ * Same organisation: when both leads have a domain the domain keys decide, since two companies
+ * can share a name but not a domain; otherwise any of their match keys agreeing is enough.
+ */
+export function sameCompany(a: Lead, b: Lead): boolean {
+  if (!a.companyKey || !b.companyKey) return false;
+  if (a.companyDomain && b.companyDomain) return a.companyKey === b.companyKey;
+  const kb = companyMatchKeys(b);
+  return companyMatchKeys(a).some((k) => kb.includes(k));
+}
+
+/**
+ * Investor and partner leads are organisations found through news, so two items are one lead when
+ * they report the same event; roles and prospected companies are found through job titles.
+ */
+const NEWS_KINDS: ReadonlySet<LeadKind> = new Set<LeadKind>(["investor", "partner"]);
+
+/**
+ * Fuzzy identity: same pipeline, kind and company, compatible places, and then
+ * - for investor and partner leads, the same event (see sameEvent in event.ts);
+ * - otherwise the same role title (or token Jaccard >= 0.8) with the same seniority words.
+ */
 export function sameOpportunity(a: Lead, b: Lead): boolean {
   if (a.pipeline !== b.pipeline || a.kind !== b.kind) return false;
-  if (!a.companyKey || a.companyKey !== b.companyKey) return false;
+  if (!sameCompany(a, b)) return false;
   if (!locationsCompatible(a.location, b.location)) return false;
-  const ta = titleTokens(a.title, a.location);
-  const tb = titleTokens(b.title, b.location);
+  if (distinctPostingsOnSameBoard(a, b)) return false;
+  if (NEWS_KINDS.has(a.kind)) return sameEvent(eventFingerprint(a), eventFingerprint(b));
+  const ta = titleTokens(a.title, a.location, a.company);
+  const tb = titleTokens(b.title, b.location, b.company);
   if (ta.length === 0 || tb.length === 0) return false;
   if (seniorityOf(ta) !== seniorityOf(tb)) return false;
-  const sameTitle = ta.join(" ") === tb.join(" ") || jaccard(ta, tb) >= TITLE_SIMILARITY;
-  return sameTitle && !distinctPostingsOnSameBoard(a, b);
+  return ta.join(" ") === tb.join(" ") || jaccard(ta, tb) >= TITLE_SIMILARITY;
 }
 
 /**
@@ -147,11 +180,13 @@ export function dedupe(incoming: Lead[], existing: Lead[]): { leads: Lead[]; new
   };
   const add = (l: Lead): void => {
     indexAliases(l);
-    if (!l.companyKey) return;
-    const list = byCompany.get(l.companyKey) ?? [];
-    list.push(l);
-    byCompany.set(l.companyKey, list);
+    for (const key of companyMatchKeys(l)) {
+      const list = byCompany.get(key) ?? [];
+      list.push(l);
+      byCompany.set(key, list);
+    }
   };
+  const candidates = (l: Lead): Lead[] => [...new Set(companyMatchKeys(l).flatMap((k) => byCompany.get(k) ?? []))];
   leads.forEach(add);
 
   const newIds: string[] = [];
@@ -160,7 +195,7 @@ export function dedupe(incoming: Lead[], existing: Lead[]): { leads: Lead[]; new
     const exact = leadAliases(inc)
       .map((a) => byAlias.get(a))
       .find((l) => l !== undefined);
-    const target = exact ?? (byCompany.get(inc.companyKey) ?? []).find((l) => sameOpportunity(l, inc));
+    const target = exact ?? candidates(inc).find((l) => sameOpportunity(l, inc));
     if (!target) {
       const lead = structuredClone(inc);
       leads.push(lead);

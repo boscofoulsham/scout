@@ -1,16 +1,21 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   canonicalId,
   companyKey,
+  companyMatchKeys,
   dedupe,
+  foldPossessives,
   leadAliases,
   locationBucket,
   normalise,
   normaliseUrl,
+  sameCompany,
   sameOpportunity,
+  titleCore,
   titleKey,
 } from "../../src/dedupe/index.ts";
-import type { Lead, RawItem } from "../../src/types.ts";
+import type { Lead, LeadKind, RawItem } from "../../src/types.ts";
 
 const T0 = "2026-12-08T07:00:00.000Z";
 const T1 = "2026-12-09T07:00:00.000Z";
@@ -66,6 +71,18 @@ describe("companyKey", () => {
   it("keeps a suffix word when it is the whole name", () => {
     expect(companyKey("Labs")).toBe("labs");
     expect(companyKey("Group Inc")).toBe("group");
+  });
+
+  it("folds investor suffixes so a fund's name meets its domain", () => {
+    expect(companyKey("Larchmont Ventures")).toBe("larchmont");
+    expect(companyKey("Larchmont Ventures")).toBe(companyKey("Larchmont Ventures", "larchmont.example"));
+    expect(companyKey("Tarnside VC")).toBe("tarnside");
+    expect(companyKey("Tarnside Capital Partners")).toBe("tarnside");
+    expect(companyKey("Capital")).toBe("capital");
+  });
+
+  it("keeps sector words, which are often part of the name", () => {
+    expect(companyKey("Quillby Health")).toBe("quillbyhealth");
   });
 
   it("falls back to the name when the domain is blank", () => {
@@ -173,6 +190,39 @@ describe("title and location keys", () => {
     expect(titleKey("Jnr Data Analyst")).toBe("junior data analyst");
   });
 
+  it("reads title words that look like object properties as plain words", () => {
+    expect(titleKey("Constructor toString Engineer")).toBe("constructor tostring engineer");
+  });
+
+  it("spells out -ops compounds so they meet the long form", () => {
+    expect(titleKey("RevOps Manager")).toBe("revenue operations manager");
+    expect(titleKey("BizOps Analyst")).toBe(titleKey("Business Operations Analyst"));
+    expect(titleKey("SalesOps Lead")).toBe(titleKey("Sales Ops Lead"));
+  });
+
+  it("folds possessives so founder's, founders' and founders are one token", () => {
+    expect(foldPossessives("Founder's Associate")).toBe("Founders Associate");
+    expect(foldPossessives("Founders\u2019 Associate")).toBe("Founders Associate");
+    expect(titleKey("Founder's Associate")).toBe("founders associate");
+    expect(titleKey("Founders' Associate")).toBe("founders associate");
+    expect(titleKey("Founders Associate (London)")).toBe("founders associate");
+  });
+
+  it("drops the company's own name from a title when the company is given", () => {
+    const want = "head of sales operations";
+    expect(titleKey("Head of Sales Ops, Tarnside Pay", undefined, "Tarnside Pay")).toBe(want);
+    expect(titleKey("Head of Sales Ops (Tarnside Pay Ltd)", undefined, "Tarnside Pay")).toBe(want);
+    expect(titleKey("Tarnside Pay: Head of Sales Ops", undefined, "Tarnside Pay")).toBe(want);
+    expect(titleKey("Tarnside Pay - Head of Sales Ops - London", "London", "Tarnside Pay")).toBe(want);
+    expect(titleKey("Head of Sales Ops at Tarnside Pay", undefined, "Tarnside Pay")).toBe(want);
+  });
+
+  it("keeps segments that only look like a company, and keeps the name when no company is given", () => {
+    expect(titleKey("Head of Sales Ops, Quillby Pay", undefined, "Tarnside Pay")).toBe("head of sales operations quillby pay");
+    expect(titleCore("Head of Sales Ops (Tarnside Pay)")).toBe("Head of Sales Ops (Tarnside Pay)");
+    expect(titleKey("Tarnside Pay", undefined, "Tarnside Pay")).toBe("tarnside pay");
+  });
+
   it("buckets locations by first place or remote", () => {
     expect(locationBucket("London, UK")).toBe("london");
     expect(locationBucket("Hybrid - Berlin")).toBe("berlin");
@@ -206,9 +256,62 @@ describe("sameOpportunity", () => {
     expect(sameOpportunity(lead(raw({ location: "London or Remote" })), lead(feedItem({ location: "Remote" })))).toBe(true);
   });
 
+  it("matches 'First RevOps Hire' with 'RevOps Manager - first hire (company)', but not the 'Lead' version", () => {
+    const company = { company: "Tarnside Pay", companyDomain: "tarnsidepay.example" };
+    const a = lead(feedItem({ ...company, title: "First RevOps Hire" }));
+    const b = lead(feedItem({ ...company, title: "RevOps Manager - first hire (Tarnside Pay)", url: "https://startupjobs.example/2" }));
+    const c = lead(feedItem({ ...company, title: "RevOps Lead, first hire (London)", url: "https://startupjobs.example/3" }));
+    expect(sameOpportunity(a, b)).toBe(true);
+    expect(sameOpportunity(a, c)).toBe(false);
+    expect(sameOpportunity(b, c)).toBe(false);
+  });
+
   it("does not match different companies or an empty company key", () => {
     expect(sameOpportunity(lead(raw()), lead(feedItem({ company: "Quillfern Robotics" })))).toBe(false);
     expect(sameOpportunity(lead(feedItem({ company: "!!" })), lead(feedItem({ company: "??", url: "https://x.example/2" })))).toBe(false);
+  });
+});
+
+describe("sameCompany", () => {
+  const news = (company: string, companyDomain?: string): Lead =>
+    normalise(feedItem({ company, ...(companyDomain ? { companyDomain } : {}) }), "funds", "investor");
+
+  it("matches a name-only item with one that gave the domain", () => {
+    expect(sameCompany(news("Larchmont Ventures", "larchmont.example"), news("Larchmont Ventures"))).toBe(true);
+    expect(sameCompany(news("Larchmont Ventures", "larchmont.example"), news("Larchmont"))).toBe(true);
+    expect(sameCompany(news("Quillby Health", "quillby.example"), news("Quillby Health"))).toBe(true);
+  });
+
+  it("lets the domains decide when both items have one", () => {
+    expect(sameCompany(news("Quillby Health", "quillby.example"), news("Quillby Health", "quillbyhealth.example"))).toBe(false);
+  });
+
+  it("does not match different names without domains", () => {
+    expect(sameCompany(news("Quillby Health"), news("Quillby"))).toBe(false);
+  });
+
+  it("lists the stored key and the name key", () => {
+    expect(companyMatchKeys(news("Quillby Health", "quillby.example"))).toEqual(["quillby", "quillbyhealth"]);
+    expect(companyMatchKeys(news("!!"))).toEqual([]);
+  });
+});
+
+describe("sameOpportunity for investor and partner leads", () => {
+  const news = (kind: LeadKind, over: Partial<RawItem>): Lead =>
+    normalise(feedItem({ company: "Larchmont Ventures", location: "London, UK", ...over }), kind, kind);
+
+  it("matches one event under different headlines and keeps other events apart", () => {
+    const a = news("investor", { title: "Larchmont Ventures leads £2m seed in Quillby", description: "Larchmont Ventures has led a £2m seed round in Quillby." });
+    const b = news("investor", { url: "https://startupjobs.example/2", title: "Why we backed Quillby: our £2m seed", description: "We led the round." });
+    const c = news("investor", { url: "https://startupjobs.example/3", title: "Larchmont Ventures leads £1.2m pre-seed in Ottermere", description: "" });
+    expect(sameOpportunity(a, b)).toBe(true);
+    expect(sameOpportunity(a, c)).toBe(false);
+  });
+
+  it("still needs the same pipeline, kind and company", () => {
+    const a = news("investor", { title: "Larchmont Ventures leads £2m seed in Quillby" });
+    expect(sameOpportunity(a, news("partner", { title: "Larchmont Ventures leads £2m seed in Quillby" }))).toBe(false);
+    expect(sameOpportunity(a, news("investor", { company: "Tarnside Capital", title: "Tarnside leads £2m seed in Quillby" }))).toBe(false);
   });
 });
 
@@ -286,5 +389,40 @@ describe("dedupe", () => {
     const snapshot = structuredClone(existing);
     dedupe([lead(raw({ fetchedAt: T1 }))], existing);
     expect(existing).toEqual(snapshot);
+  });
+});
+
+describe("dedupe of news items fed one run at a time", () => {
+  interface Labelled {
+    group: string | null;
+    item: RawItem;
+  }
+  const fixture = JSON.parse(readFileSync(new URL("../fixtures/dedupe/news-items.json", import.meta.url), "utf8")) as Record<string, Labelled[]>;
+
+  for (const kind of ["investor", "partner"] as const) {
+    it(`groups ${kind} items exactly as labelled`, () => {
+      const items = fixture[kind] ?? [];
+      let known: Lead[] = [];
+      const landed: string[] = [];
+      for (const { item } of items) {
+        known = dedupe([normalise(item, kind, kind)], known).leads;
+        const home = known.find((l) => l.sources.some((s) => s.url === item.url.trim()));
+        landed.push(home?.id ?? "missing");
+      }
+      for (let i = 0; i < items.length; i++) {
+        for (let j = i + 1; j < items.length; j++) {
+          const gold = items[i]?.group != null && items[i]?.group === items[j]?.group;
+          expect([i, j, landed[i] === landed[j]]).toEqual([i, j, gold]);
+        }
+      }
+    });
+  }
+
+  it("finds an existing lead through its name when the incoming item has no domain", () => {
+    const withDomain = normalise(feedItem({ company: "Larchmont Ventures", companyDomain: "larchmont.example", title: "Larchmont Ventures leads £2m seed in Quillby" }), "funds", "investor");
+    const nameOnly = normalise(feedItem({ company: "Larchmont Ventures", url: "https://deals.example/9", title: "Larchmont leads Quillby seed (£2m)" }), "funds", "investor");
+    const out = dedupe([nameOnly], [withDomain]);
+    expect(out.leads).toHaveLength(1);
+    expect(out.mergedCount).toBe(1);
   });
 });
