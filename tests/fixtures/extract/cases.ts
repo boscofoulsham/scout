@@ -233,6 +233,205 @@ export const PAY_CASES: ExtractCase[] = [
   },
 ];
 
+/**
+ * Formats seen in real postings that the first table missed: a currency code or word after the
+ * numbers, a pay heading on the line above, a figure on its own line, "DOE", OTE beside a base,
+ * and day or hourly rates with no other context. En dashes are written as – escapes.
+ */
+export const PAY_FORMAT_CASES: ExtractCase[] = [
+  {
+    name: "currency code after a to range on its own line",
+    text: "Operations Associate\nKestrel Health, Leeds\n38000 to 45000 GBP\nHybrid, two days a week in the office.",
+    want: { payMin: 38000, payMax: 45000, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "currency code after a to range as its own sentence",
+    text: "Operations Associate at Kestrel Health. 38000 to 45000 GBP.",
+    want: { payMin: 38000, payMax: 45000, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "currency code after a comma range with per annum",
+    text: "Compensation: 45,000-55,000 GBP per annum.",
+    want: { payMin: 45000, payMax: 55000, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "k range with EUR after, on its own line",
+    text: "Senior Analyst, Berlin\n55k-65k EUR",
+    want: { payMin: 55000, payMax: 65000, payCurrency: "EUR", payPeriod: "year" },
+  },
+  {
+    name: "space as thousands separator, en dash, EUR after",
+    text: "Salary: 60 000 – 70 000 EUR",
+    want: { payMin: 60000, payMax: 70000, payCurrency: "EUR", payPeriod: "year" },
+  },
+  {
+    name: "space as thousands separator on its own line with a period",
+    text: "Platform Engineer (Lisbon)\n60 000 – 70 000 EUR per year",
+    want: { payMin: 60000, payMax: 70000, payCurrency: "EUR", payPeriod: "year" },
+  },
+  {
+    name: "pound sign with k on the upper bound only, DOE",
+    text: "Product Designer in Bristol, £45-55k DOE.",
+    want: { payMin: 45000, payMax: 55000, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "k on the upper bound with GBP after, on its own line",
+    text: "Product Designer\n45-55k GBP",
+    want: { payMin: 45000, payMax: 55000, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "capital K with en dash and plus equity",
+    text: "Founding engineer at Pebblewise: £45K–£55K + equity",
+    want: { payMin: 45000, payMax: 55000, payCurrency: "GBP", payPeriod: "year", equity: true },
+  },
+  {
+    name: "between and on its own line",
+    text: "Finance Associate, Larkspur Labs\nbetween £40,000 and £50,000",
+    want: { payMin: 40000, payMax: 50000, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "up to with no currency and DOE",
+    text: "We're offering up to 55k DOE.",
+    want: { payMin: null, payMax: 55000, payCurrency: null, payPeriod: "year" },
+  },
+  {
+    name: "up to under a salary heading",
+    text: "Salary\nUp to 55k",
+    want: { payMin: null, payMax: 55000, payCurrency: null, payPeriod: "year" },
+  },
+  {
+    name: "starting at on its own line",
+    text: "Junior Analyst\nStarting at £38k.",
+    want: { payMin: 38000, payMax: null, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "OTE first with base in brackets gives the base",
+    text: "Account Executive. OTE £70k (base £45k).",
+    want: { payMin: 45000, payMax: 45000, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "base first then OTE gives the base",
+    text: "£45k base, £70k OTE, uncapped commission.",
+    want: { payMin: 45000, payMax: 45000, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "on-target earnings spelt out gives the base",
+    text: "On-target earnings of £70k, base £45k.",
+    want: { payMin: 45000, payMax: 45000, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "OTE alone is still pay",
+    text: "OTE £90k, uncapped.",
+    want: { payMin: 90000, payMax: 90000, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "day rate with a slash and IR35",
+    text: "£500/day outside IR35",
+    want: { payMin: 500, payMax: 500, payCurrency: "GBP", payPeriod: "day" },
+  },
+  {
+    name: "day rate written pd",
+    text: "Six-month contract, £500pd outside IR35.",
+    want: { payMin: 500, payMax: 500, payCurrency: "GBP", payPeriod: "day" },
+  },
+  {
+    name: "hourly range with en dash and an hour",
+    text: "£30–£35 an hour, weekends only.",
+    want: { payMin: 30, payMax: 35, payCurrency: "GBP", payPeriod: "hour" },
+  },
+  {
+    name: "pounds as a word after the numbers",
+    text: "Salary: 38,000 to 45,000 pounds",
+    want: { payMin: 38000, payMax: 45000, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "euros as a word after a k range",
+    text: "Salary: 55k-65k euros",
+    want: { payMin: 55000, payMax: 65000, payCurrency: "EUR", payPeriod: "year" },
+  },
+  {
+    name: "sterling as a word",
+    text: "The role pays 40,000 sterling a year.",
+    want: { payMin: 40000, payMax: 40000, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "currency code in the label",
+    text: "Salary (GBP): 38000 to 45000",
+    want: { payMin: 38000, payMax: 45000, payCurrency: "GBP", payPeriod: "year" },
+  },
+  {
+    name: "heading with a currency code and a blank line",
+    text: "Salary range (EUR)\n\n50,000 - 60,000",
+    want: { payMin: 50000, payMax: 60000, payCurrency: "EUR", payPeriod: "year" },
+  },
+  {
+    name: "day rate heading",
+    text: "Day rate\n£450 - £550",
+    want: { payMin: 450, payMax: 550, payCurrency: "GBP", payPeriod: "day" },
+  },
+  {
+    name: "circa abbreviated to c.",
+    text: "Salary c. £50k plus bonus.",
+    want: { payMin: 50000, payMax: 50000, payCurrency: "GBP", payPeriod: "year" },
+  },
+  // The new routes to pay must not let investment figures, perks or counts back in.
+  {
+    name: "ticket size heading is not a pay heading",
+    text: "Ticket size\n£250k - £500k",
+    want: { payMin: null, payMax: null, payCurrency: null, payPeriod: null },
+  },
+  {
+    name: "round size heading with a code after",
+    text: "Round size\n400000 to 600000 GBP",
+    want: { payMin: null, payMax: null, payCurrency: null },
+  },
+  {
+    name: "cheque range as its own sentence after an investor line",
+    text: "Bramblecote Capital invests at seed. £250k to £400k.",
+    want: { payMin: null, payMax: null, payCurrency: null },
+  },
+  {
+    name: "lone figure after a funding line",
+    text: "We raised £4m last year.\n£45,000 - £55,000",
+    want: { payMin: null, payMax: null },
+  },
+  {
+    name: "learning budget under a compensation heading",
+    text: "Compensation & benefits\n- £1,000 learning budget",
+    want: { payMin: null, payMax: null, payCurrency: null },
+  },
+  {
+    name: "revenue growth from and to",
+    text: "Revenue grew from £40k to £90k last year.",
+    want: { payMin: null, payMax: null },
+  },
+  {
+    name: "growth from and to with no money word",
+    text: "Bookings went from £40k to £90k in a year.",
+    want: { payMin: null, payMax: null },
+  },
+  {
+    name: "single figure alone on a line is not enough",
+    text: "Fernhollow sells sleep kits through 300 pharmacies.\n£300,000",
+    want: { payMin: null, payMax: null, payCurrency: null },
+  },
+  {
+    name: "user counts with between and",
+    text: "Between 40,000 and 50,000 users rely on the app.",
+    want: { payMin: null, payMax: null },
+  },
+  {
+    name: "a benefits heading does not label a count",
+    text: "Benefits\n- 25,000 air miles a year",
+    want: { payMin: null, payMax: null },
+  },
+  {
+    name: "a fund in a currency word is not pay",
+    text: "Ottermill Ventures has a 45 million pounds fund.",
+    want: { payMin: null, payMax: null, payCurrency: null },
+  },
+];
+
 export const EQUITY_CASES: ExtractCase[] = [
   { name: "equity offered", text: "£60k + equity.", want: { equity: true } },
   { name: "share options", text: "Everyone gets share options in Kestrel Health.", want: { equity: true } },
@@ -548,6 +747,7 @@ export const FULL_CASES: ExtractCase[] = [
 
 export const ALL_CASES: ExtractCase[] = [
   ...PAY_CASES,
+  ...PAY_FORMAT_CASES,
   ...EQUITY_CASES,
   ...YEARS_CASES,
   ...WORKPLACE_CASES,

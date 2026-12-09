@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { extract } from "../../src/extract/index.ts";
 import { snippet } from "../../src/extract/evidence.ts";
 import { parseAmount } from "../../src/extract/numbers.ts";
+import { extractPay } from "../../src/extract/pay.ts";
 import { EXTRACTION_FIELDS, type ExtractionField } from "../../src/types.ts";
 import {
   ALL_CASES,
@@ -9,6 +10,7 @@ import {
   EQUITY_CASES,
   FULL_CASES,
   PAY_CASES,
+  PAY_FORMAT_CASES,
   WORKPLACE_CASES,
   YEARS_CASES,
   type ExtractCase,
@@ -29,6 +31,7 @@ function table(title: string, cases: ExtractCase[]) {
 }
 
 table("pay", PAY_CASES);
+table("pay formats", PAY_FORMAT_CASES);
 table("equity", EQUITY_CASES);
 table("years of experience", YEARS_CASES);
 table("workplace and office days", WORKPLACE_CASES);
@@ -78,6 +81,25 @@ describe("evidence", () => {
     expect(snippet(text, 10, 400)).toHaveLength(200);
   });
 
+  it("quotes the OTE beside the base pay it lost to", () => {
+    const filler = "We are a small team in Leeds building careful billing software for clinics across the north of England, and";
+    const text = `${filler} for this sales role the package is OTE £70k (base £45k) with a car allowance and a pension we review with you every single year.`;
+    const got = extract(text);
+    const e = got.payMin.evidence as string;
+    expect(got.payMin.value).toBe(45000);
+    expect(e.length).toBeLessThanOrEqual(200);
+    expect(e).toContain("OTE £70k (base £45k)");
+  });
+
+  it("quotes the amount line, not the heading above it", () => {
+    const got = extract("Salary\n38000 to 45000 GBP\nHybrid");
+    expect(got.payMin.evidence).toBe("38000 to 45000 GBP");
+  });
+
+  it("includes between in the span of a between range", () => {
+    expect(extractPay("between £40,000 and £50,000")?.evidence).toBe("between £40,000 and £50,000");
+  });
+
   it("does not repeat a title or location the text already contains", () => {
     const got = extract("Analyst\nRemote (UK)", { title: "Analyst", location: "Remote (UK)" });
     expect(got.workplace).toEqual({ value: "remote", evidence: "Remote (UK)" });
@@ -107,6 +129,25 @@ describe("extract", () => {
     const started = performance.now();
     extract(hostile);
     expect(performance.now() - started).toBeLessThan(2000);
+  });
+});
+
+describe("extractPay on 1 MB", () => {
+  // extract() caps its text at 100,000 characters; extractPay has no cap, so it must stay linear itself.
+  it.each([
+    "Salary\n38000 to 45000 GBP\n",
+    "OTE £70k (base £45k) ",
+    "between £1 and ",
+    "- £45,000 - £55,000\n",
+    "£45k-£55k ",
+    "Ticket size\n\n",
+    "Salary & pay / rate (GBP)\n£1-£2\n",
+    "45 GBP 45 pounds sterling ",
+  ])("%j takes well under 2 s", (unit) => {
+    const text = unit.repeat(Math.ceil(1_000_000 / unit.length));
+    const t = performance.now();
+    extractPay(text);
+    expect(performance.now() - t).toBeLessThan(2000);
   });
 });
 
