@@ -1,0 +1,818 @@
+{
+  "category": "closedRole",
+  "cases": [
+    {
+      "name": "ats-posting-missing-from-board-is-closed",
+      "description": "The board answered and no longer lists one posting: that posting closes, dated with the run; the other stays open.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "kestrel-ashby",
+            "type": "ashby",
+            "board": "kestrel-health-demo",
+            "company": "Kestrel Health"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "kestrel-ashby": {
+              "items": [
+                {
+                  "ref": "analyst",
+                  "externalId": "1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                },
+                {
+                  "ref": "designer",
+                  "externalId": "2c8d3f81-5e2b-4a1f-8b62-7d4e3f2a1b22",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/2c8d3f81-5e2b-4a1f-8b62-7d4e3f2a1b22",
+                  "title": "Product Designer",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "open": [
+              "analyst",
+              "designer"
+            ]
+          }
+        },
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "fetch": {
+            "kestrel-ashby": {
+              "items": [
+                {
+                  "ref": "designer",
+                  "externalId": "2c8d3f81-5e2b-4a1f-8b62-7d4e3f2a1b22",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/2c8d3f81-5e2b-4a1f-8b62-7d4e3f2a1b22",
+                  "title": "Product Designer",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "closed": [
+              "analyst"
+            ],
+            "open": [
+              "designer"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ats-board-fetch-failed-closes-nothing",
+      "description": "The board fetch fails with a warning: nothing on that board is closed, because unknown is not closed.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "kestrel-ashby",
+            "type": "ashby",
+            "board": "kestrel-health-demo",
+            "company": "Kestrel Health"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "kestrel-ashby": {
+              "items": [
+                {
+                  "ref": "analyst",
+                  "externalId": "1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                },
+                {
+                  "ref": "designer",
+                  "externalId": "2c8d3f81-5e2b-4a1f-8b62-7d4e3f2a1b22",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/2c8d3f81-5e2b-4a1f-8b62-7d4e3f2a1b22",
+                  "title": "Product Designer",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "open": [
+              "analyst",
+              "designer"
+            ]
+          }
+        },
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "fetch": {
+            "kestrel-ashby": {
+              "warnings": [
+                "kestrel-ashby: HTTP 503 from api.ashbyhq.com"
+              ]
+            }
+          },
+          "expect": {
+            "open": [
+              "analyst",
+              "designer"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ats-board-failed-even-with-partial-items",
+      "description": "The board returns some postings but also a warning: the fetch is not trusted to close the missing one.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "kestrel-ashby",
+            "type": "ashby",
+            "board": "kestrel-health-demo",
+            "company": "Kestrel Health"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "kestrel-ashby": {
+              "items": [
+                {
+                  "ref": "analyst",
+                  "externalId": "1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                },
+                {
+                  "ref": "designer",
+                  "externalId": "2c8d3f81-5e2b-4a1f-8b62-7d4e3f2a1b22",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/2c8d3f81-5e2b-4a1f-8b62-7d4e3f2a1b22",
+                  "title": "Product Designer",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "open": [
+              "analyst",
+              "designer"
+            ]
+          }
+        },
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "fetch": {
+            "kestrel-ashby": {
+              "items": [
+                {
+                  "ref": "designer",
+                  "externalId": "2c8d3f81-5e2b-4a1f-8b62-7d4e3f2a1b22",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/2c8d3f81-5e2b-4a1f-8b62-7d4e3f2a1b22",
+                  "title": "Product Designer",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                }
+              ],
+              "warnings": [
+                "kestrel-ashby: response cut off after 1 posting"
+              ]
+            }
+          },
+          "expect": {
+            "open": [
+              "analyst",
+              "designer"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ats-empty-board-falls-back-to-url-checks",
+      "description": "A board that answers with no postings at all could be an outage, so each posting is checked by URL instead: 404 closes, a live page stays open.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "kestrel-ashby",
+            "type": "ashby",
+            "board": "kestrel-health-demo",
+            "company": "Kestrel Health"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "kestrel-ashby": {
+              "items": [
+                {
+                  "ref": "analyst",
+                  "externalId": "1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                },
+                {
+                  "ref": "designer",
+                  "externalId": "2c8d3f81-5e2b-4a1f-8b62-7d4e3f2a1b22",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/2c8d3f81-5e2b-4a1f-8b62-7d4e3f2a1b22",
+                  "title": "Product Designer",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "open": [
+              "analyst",
+              "designer"
+            ]
+          }
+        },
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "fetch": {
+            "kestrel-ashby": {}
+          },
+          "http": {
+            "https://jobs.ashbyhq.com/kestrel-health-demo/1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11": {
+              "status": 404
+            },
+            "https://jobs.ashbyhq.com/kestrel-health-demo/2c8d3f81-5e2b-4a1f-8b62-7d4e3f2a1b22": {
+              "status": 200,
+              "body": "<h1>Product Designer</h1><p>Kestrel Health</p>"
+            }
+          },
+          "expect": {
+            "closed": [
+              "analyst"
+            ],
+            "open": [
+              "designer"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "watchlist-posting-missing-is-closed",
+      "description": "A posting fetched through the watchlist disappears from its board while the board still lists another: it closes.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "watchlist",
+            "type": "watchlist"
+          }
+        ],
+        "watchlist": [
+          {
+            "name": "Kestrel Health",
+            "ats": "ashby",
+            "board": "kestrel-health-demo"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "watchlist/Kestrel Health": {
+              "items": [
+                {
+                  "ref": "analyst",
+                  "externalId": "1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/1b9c2e70-4d1a-4f0e-9a51-6c3d2e1f0a11",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                },
+                {
+                  "ref": "nurse",
+                  "externalId": "3d7e4a92-6f3c-4b2a-9c73-8e5f4a3b2c33",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/3d7e4a92-6f3c-4b2a-9c73-8e5f4a3b2c33",
+                  "title": "Clinical Lead",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "open": [
+              "analyst",
+              "nurse"
+            ]
+          }
+        },
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "fetch": {
+            "watchlist/Kestrel Health": {
+              "items": [
+                {
+                  "ref": "nurse",
+                  "externalId": "3d7e4a92-6f3c-4b2a-9c73-8e5f4a3b2c33",
+                  "url": "https://jobs.ashbyhq.com/kestrel-health-demo/3d7e4a92-6f3c-4b2a-9c73-8e5f4a3b2c33",
+                  "title": "Clinical Lead",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "closed": [
+              "analyst"
+            ],
+            "open": [
+              "nurse"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "url-404-is-closed",
+      "description": "A feed lead whose posting page now answers 404 is closed.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.example/startup-jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "role",
+                  "url": "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer",
+                  "title": "Robotics Engineer",
+                  "company": "Quillfern Robotics",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "open": [
+              "role"
+            ]
+          }
+        },
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "fetch": {},
+          "http": {
+            "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer": {
+              "status": 404
+            }
+          },
+          "expect": {
+            "closed": [
+              "role"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "url-410-is-closed",
+      "description": "A feed lead whose posting page answers 410 Gone is closed.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.example/startup-jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "role",
+                  "url": "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer",
+                  "title": "Robotics Engineer",
+                  "company": "Quillfern Robotics",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "open": [
+              "role"
+            ]
+          }
+        },
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "fetch": {},
+          "http": {
+            "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer": {
+              "status": 410
+            }
+          },
+          "expect": {
+            "closed": [
+              "role"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "page-says-no-longer-available",
+      "description": "The posting page still loads but says the job is no longer available.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.example/startup-jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "role",
+                  "url": "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer",
+                  "title": "Robotics Engineer",
+                  "company": "Quillfern Robotics",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "open": [
+              "role"
+            ]
+          }
+        },
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "fetch": {},
+          "http": {
+            "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer": {
+              "status": 200,
+              "body": "<html><body><h1>Robotics Engineer</h1><p>Quillfern Robotics builds warehouse robots.</p><div class='notice'>Sorry, this job is no longer available.</div><a href='/apply'>Apply</a></body></html>"
+            }
+          },
+          "expect": {
+            "closed": [
+              "role"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "page-says-position-filled",
+      "description": "The posting page says the position has been filled.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.example/startup-jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "role",
+                  "url": "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer",
+                  "title": "Robotics Engineer",
+                  "company": "Quillfern Robotics",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "open": [
+              "role"
+            ]
+          }
+        },
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "fetch": {},
+          "http": {
+            "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer": {
+              "status": 200,
+              "body": "<html><body><h1>Robotics Engineer</h1><p>Quillfern Robotics builds warehouse robots.</p><p>This position has been filled. Thank you for your interest.</p><a href='/apply'>Apply</a></body></html>"
+            }
+          },
+          "expect": {
+            "closed": [
+              "role"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "redirect-to-listing-without-role-is-closed",
+      "description": "The posting URL redirects to the generic careers page, which no longer lists the role.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.example/startup-jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "role",
+                  "url": "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer",
+                  "title": "Robotics Engineer",
+                  "company": "Quillfern Robotics",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "open": [
+              "role"
+            ]
+          }
+        },
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "fetch": {},
+          "http": {
+            "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer": {
+              "status": 200,
+              "url": "https://quillfernrobotics.example/careers",
+              "body": "<html><body><h1>Careers at Quillfern Robotics</h1><ul><li><a href='/careers/jobs/9000'>Firmware Engineer</a></li><li><a href='/careers/jobs/9001'>Operations Manager</a></li></ul></body></html>"
+            }
+          },
+          "expect": {
+            "closed": [
+              "role"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "network-error-closes-nothing",
+      "description": "The posting URL cannot be reached: the lead stays open.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.example/startup-jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "role",
+                  "url": "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer",
+                  "title": "Robotics Engineer",
+                  "company": "Quillfern Robotics",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "open": [
+              "role"
+            ]
+          }
+        },
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "fetch": {},
+          "http": {
+            "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer": {
+              "error": "getaddrinfo ENOTFOUND quillfernrobotics.example"
+            }
+          },
+          "expect": {
+            "open": [
+              "role"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "redirect-to-listing-with-role-stays-open",
+      "description": "The posting URL redirects to a careers page that still lists the role: it stays open.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.example/startup-jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "role",
+                  "url": "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer",
+                  "title": "Robotics Engineer",
+                  "company": "Quillfern Robotics",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "open": [
+              "role"
+            ]
+          }
+        },
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "fetch": {},
+          "http": {
+            "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer": {
+              "status": 200,
+              "url": "https://quillfernrobotics.example/careers",
+              "body": "<html><body><h1>Careers at Quillfern Robotics</h1><ul><li><a href='/careers/jobs/9000'>Firmware Engineer</a></li><li><a href='/careers/jobs/9001'>Robotics Engineer</a></li></ul></body></html>"
+            }
+          },
+          "expect": {
+            "open": [
+              "role"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "server-error-closes-nothing",
+      "description": "A 503 from the posting page says nothing about the role: it stays open.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.example/startup-jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "role",
+                  "url": "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer",
+                  "title": "Robotics Engineer",
+                  "company": "Quillfern Robotics",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "open": [
+              "role"
+            ]
+          }
+        },
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "fetch": {},
+          "http": {
+            "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer": {
+              "status": 503,
+              "body": "Service Unavailable"
+            }
+          },
+          "expect": {
+            "open": [
+              "role"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "live-page-stays-open",
+      "description": "A 200 posting page that shows the role and no closed notice stays open.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.example/startup-jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "role",
+                  "url": "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer",
+                  "title": "Robotics Engineer",
+                  "company": "Quillfern Robotics",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "open": [
+              "role"
+            ]
+          }
+        },
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "fetch": {},
+          "http": {
+            "https://quillfernrobotics.example/careers/jobs/5521-robotics-engineer": {
+              "status": 200,
+              "body": "<html><body><h1>Robotics Engineer</h1><p>Quillfern Robotics builds warehouse robots.</p><a href='/apply'>Apply</a></body></html>"
+            }
+          },
+          "expect": {
+            "open": [
+              "role"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

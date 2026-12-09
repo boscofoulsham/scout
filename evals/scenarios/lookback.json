@@ -1,0 +1,326 @@
+{
+  "category": "lookback",
+  "cases": [
+    {
+      "name": "first-run-default-lookback",
+      "description": "With no run state, the first run looks back the default 7 days.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.kestrelhealth.example/jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "expect": {
+            "status": "completed",
+            "since": "2026-12-02T07:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "name": "first-run-configured-lookback",
+      "description": "lookback.first_run_days sets how far the first run reaches back.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.kestrelhealth.example/jobs.xml"
+          }
+        ],
+        "lookback": {
+          "first_run_days": 14
+        }
+      },
+      "runs": [
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "expect": {
+            "status": "completed",
+            "since": "2026-11-25T07:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "name": "next-run-starts-at-last-completed-run",
+      "description": "After a completed run, the next run fetches from that run's start, not from its finish or from now minus a day.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.kestrelhealth.example/jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-07T07:00:00Z",
+          "expect": {
+            "status": "completed",
+            "since": "2026-11-30T07:00:00Z"
+          }
+        },
+        {
+          "at": "2026-12-08T07:05:00Z",
+          "expect": {
+            "status": "completed",
+            "since": "2026-12-07T07:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "name": "skipped-day-reaches-back",
+      "description": "Run 1 completes, the next day's run never happens, run 2 two days later fetches from run 1's start.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.kestrelhealth.example/jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-05T07:00:00Z",
+          "expect": {
+            "status": "completed"
+          }
+        },
+        {
+          "at": "2026-12-07T07:00:00Z",
+          "expect": {
+            "status": "completed",
+            "since": "2026-12-05T07:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "name": "failed-run-does-not-move-lookback",
+      "description": "Run 1 at T0 completes, run 2 at T1 crashes, run 3 at T2 still fetches from T0.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.kestrelhealth.example/jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-06T07:00:00Z",
+          "expect": {
+            "status": "completed"
+          }
+        },
+        {
+          "at": "2026-12-07T07:00:00Z",
+          "crash": true,
+          "expect": {
+            "status": "failed",
+            "since": "2026-12-06T07:00:00Z"
+          }
+        },
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "expect": {
+            "status": "completed",
+            "since": "2026-12-06T07:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "name": "two-failures-in-a-row",
+      "description": "Two crashed runs in a row: the third run still reaches back to the last completed run.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.kestrelhealth.example/jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-04T07:00:00Z",
+          "expect": {
+            "status": "completed"
+          }
+        },
+        {
+          "at": "2026-12-05T07:00:00Z",
+          "crash": true,
+          "expect": {
+            "status": "failed"
+          }
+        },
+        {
+          "at": "2026-12-06T07:00:00Z",
+          "crash": true,
+          "expect": {
+            "status": "failed",
+            "since": "2026-12-04T07:00:00Z"
+          }
+        },
+        {
+          "at": "2026-12-07T07:00:00Z",
+          "expect": {
+            "status": "completed",
+            "since": "2026-12-04T07:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "name": "first-run-failed-keeps-first-run-lookback",
+      "description": "When the very first run crashes, the next run still uses first_run_days from its own start.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.kestrelhealth.example/jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "crash": true,
+          "expect": {
+            "status": "failed",
+            "since": "2026-12-01T07:00:00Z"
+          }
+        },
+        {
+          "at": "2026-12-09T07:00:00Z",
+          "expect": {
+            "status": "completed",
+            "since": "2026-12-02T07:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "name": "lookback-moves-after-recovery",
+      "description": "Completed, crashed, completed, then a fourth run starts from the third run's start.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.kestrelhealth.example/jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-03T07:00:00Z",
+          "expect": {
+            "status": "completed"
+          }
+        },
+        {
+          "at": "2026-12-04T07:00:00Z",
+          "crash": true,
+          "expect": {
+            "status": "failed"
+          }
+        },
+        {
+          "at": "2026-12-05T07:00:00Z",
+          "expect": {
+            "status": "completed",
+            "since": "2026-12-03T07:00:00Z"
+          }
+        },
+        {
+          "at": "2026-12-06T07:00:00Z",
+          "expect": {
+            "status": "completed",
+            "since": "2026-12-05T07:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "name": "item-from-crashed-run-is-not-lost",
+      "description": "A posting fetched by a run that crashed before saving is surfaced by the next run, which reaches back far enough to fetch it again.",
+      "pipeline": {
+        "sources": [
+          {
+            "id": "jobs-feed",
+            "type": "rss",
+            "url": "https://feeds.kestrelhealth.example/jobs.xml"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "at": "2026-12-06T07:00:00Z",
+          "expect": {
+            "status": "completed",
+            "surfaced": []
+          }
+        },
+        {
+          "at": "2026-12-07T07:00:00Z",
+          "crash": true,
+          "fetch": {
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "analyst",
+                  "url": "https://kestrelhealth.example/careers/4411",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": "failed"
+          }
+        },
+        {
+          "at": "2026-12-08T07:00:00Z",
+          "fetch": {
+            "jobs-feed": {
+              "items": [
+                {
+                  "ref": "analyst",
+                  "url": "https://kestrelhealth.example/careers/4411",
+                  "title": "Product Analyst",
+                  "company": "Kestrel Health",
+                  "location": "London"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": "completed",
+            "since": "2026-12-06T07:00:00Z",
+            "surfaced": [
+              "analyst"
+            ],
+            "leadCount": 1
+          }
+        }
+      ]
+    }
+  ]
+}
