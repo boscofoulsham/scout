@@ -1,0 +1,11 @@
+# Add with: crontab -e
+#
+# Twice a day on weekdays, 07:17 and 16:43 local time. cron starts with a bare PATH, so set one
+# that can find node and npx (run `command -v npx` to see where yours lives).
+# Replace /home/you/scout-notes with your own repository, the one that holds pipelines/ and state/.
+# If the computer was asleep, cron does not catch up; scout's lookback makes the next run cover the gap.
+
+PATH=/usr/local/bin:/usr/bin:/bin
+
+17 7 * * 1-5 /home/you/scout-notes/examples/schedule/run-scout.sh /home/you/scout-notes pipelines/jobs.yml
+43 16 * * 1-5 /home/you/scout-notes/examples/schedule/run-scout.sh /home/you/scout-notes pipelines/jobs.yml

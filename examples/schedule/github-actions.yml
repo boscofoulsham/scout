@@ -1,0 +1,65 @@
+# Runs scout on a schedule from your own PRIVATE repository, and commits the state folder back so the
+# next run knows what it has already seen. Copy this to .github/workflows/scout.yml.
+#
+# Things worth knowing:
+# - GitHub may delay or drop scheduled runs at busy times (the top of the hour is the busiest).
+#   That is safe: scout's lookback reaches back to the last COMPLETED run, so a dropped run loses nothing.
+# - In a public repository, GitHub disables scheduled workflows after 60 days without repository
+#   activity. Keep this repository private: your pipelines, state and digests are personal anyway.
+# - You can also run it by hand from the Actions tab (workflow_dispatch).
+
+name: scout
+
+on:
+  schedule:
+    # Twice a day on weekdays (UTC). Odd minutes avoid the busiest moments.
+    - cron: "17 7 * * 1-5"
+    - cron: "43 16 * * 1-5"
+  workflow_dispatch:
+
+# Two runs must never overlap: they would both try to commit the state folder.
+# A run that is already going finishes; the next one waits its turn.
+concurrency:
+  group: scout
+  cancel-in-progress: false
+
+# The least this needs: committing the state folder back.
+permissions:
+  contents: write
+  # Only if a pipeline uses the github-issue notification channel:
+  # issues: write
+
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run scout
+        # Add your own pipeline files under pipelines/ and one line per pipeline here.
+        run: npx --yes github:boscofoulsham/scout run pipelines/jobs.yml --state state
+        env:
+          # Only if the pipeline sets criteria.model.enabled: true. Store the key as a repository secret.
+          # ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Only for the github-issue channel (needs the issues: write permission above):
+          # GITHUB_TOKEN: ${{ github.token }}
+          # Only for a webhook channel; the name must match url_env in the pipeline:
+          # SCOUT_WEBHOOK_URL: ${{ secrets.SCOUT_WEBHOOK_URL }}
+
+      - name: Commit state
+        run: |
+          git config user.name "scout-bot"
+          git config user.email "scout-bot@users.noreply.github.com"
+          git add state
+          if git diff --cached --quiet; then
+            echo "No state changes to commit."
+          else
+            git commit -m "scout: update state"
+            git pull --rebase
+            git push
+          fi

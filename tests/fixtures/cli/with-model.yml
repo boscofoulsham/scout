@@ -1,0 +1,29 @@
+version: 1
+name: jobs
+kind: role
+sources:
+  - id: kestrel-ashby
+    type: ashby
+    board: kestrel-health-demo
+    company: Kestrel Health
+  - id: funding-news
+    type: funding-rss
+    url: https://news.example/funding.rss
+watchlist:
+  - name: Kestrel Health
+    domain: kestrelhealth.example
+criteria:
+  model:
+    enabled: true
+    model: claude-haiku-5-5
+  must:
+    - id: product-role
+      when: { field: title, any: [product] }
+  exclude:
+    - id: too-senior
+      when: { field: title, any: [director] }
+  prefer:
+    - id: small-team
+      weight: 10
+      when: { field: extraction.headcount, lte: 100 }
+stages: [found, approved, applied, replied, rejected]

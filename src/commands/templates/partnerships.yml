@@ -1,0 +1,107 @@
+# scout pipeline: partnerships. Finds organisations you could work with.
+#
+# Everything below is fictional placeholder data. Replace it with your own, then check the file:
+#   npx github:boscofoulsham/scout validate pipelines/partnerships.yml
+#
+# scout watches public news for organisations that look like good partners, scores them against
+# the rules in "criteria" and drafts a short first note. It never sends anything.
+
+version: 1
+name: partnerships
+kind: partner
+description: Clinics and community groups that could pilot a patient reminder tool.
+
+# Who you are. Drafts use this. FILL THIS IN before your first run.
+profile:
+  name: Robin Example
+  summary: >-
+    We build text-message reminders that cut missed appointments. Looking for two clinics
+    to run a free eight-week pilot.
+  sign_off: Kind regards, Robin
+
+sources:
+  # Entries that each name an organisation: openings, launches, awards, local news.
+  - id: local-news
+    type: rss
+    url: https://localnews.example/health.xml
+    item_kind: company
+
+  # Funding news, because a newly funded organisation is often ready to try new tools.
+  - id: funding-news
+    type: funding-rss
+    url: https://news.example/funding.rss
+    keywords: [grant, funding, raises]
+
+# Organisations you already know about.
+watchlist:
+  - name: Birchfield Clinic
+    domain: birchfieldclinic.example
+
+signals:
+  auto_add: true
+  warm_leads: true
+  match:
+    field: text
+    any: [clinic, surgery, practice, community]
+
+criteria:
+  must:
+    - id: right-kind
+      description: A clinic, practice or community health group.
+      when:
+        field: text
+        any: [clinic, surgery, practice, community health, charity]
+  exclude:
+    - id: competitor
+      when:
+        field: text
+        any: [appointment reminder software, patient messaging platform]
+  prefer:
+    - id: new-or-growing
+      weight: 40
+      when:
+        field: text
+        any: [opens, opening, expands, new site, grant]
+    - id: local
+      weight: 35
+      when:
+        field: text
+        any: [london, south east]
+    - id: small
+      weight: 25
+      when:
+        field: extraction.headcount
+        lte: 50
+  thresholds:
+    fit: 60
+    stretch: 40
+    near_miss: 25
+
+stages: [found, approved, applied, replied, interview, offer, rejected, withdrawn]
+# For partnerships, read the stages as: applied = contacted, replied = replied, interview = meeting, offer = agreed.
+
+lookback:
+  first_run_days: 14
+
+drafts:
+  enabled: true
+  for: [fit, warm]
+  max_words: 100
+  style_notes:
+    - Offer the pilot in the first two sentences. Keep the ask small.
+  banned_words: []
+
+digest:
+  dir: digests
+  max_items: 20
+  include_near_misses: false
+
+notify:
+  instant_above: 90
+  channels:
+    - type: stdout
+
+follow_up:
+  after_days: 7
+  stages: [applied, replied]
+  max_nudges: 2

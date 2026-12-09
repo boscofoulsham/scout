@@ -1,0 +1,171 @@
+# scout pipeline: a job search.
+#
+# Everything below is fictional placeholder data. Replace it with your own, then check the file:
+#   npx github:boscofoulsham/scout validate pipelines/jobs.yml
+#
+# scout reads public job boards and feeds, scores what it finds against the rules in "criteria",
+# drafts a short note for the best matches and writes one digest. It never applies for you.
+
+version: 1
+name: jobs
+kind: role
+description: Product and operations roles at early-stage health companies.
+
+# Who you are. Drafts use this, so write it the way you would say it to a person.
+# FILL THIS IN before your first run.
+profile:
+  name: Alex Example
+  summary: >-
+    Product analyst with three years in health data. Looking for a first product role
+    at a small team where I can own a metric end to end.
+  sign_off: Thanks, Alex
+
+# Where to look. Each source has a unique id (lowercase, digits, hyphens).
+sources:
+  # A company's job board, read through its applicant tracking system (ATS).
+  # Supported: ashby, lever, greenhouse, workable, teamtailor, recruitee, personio.
+  - id: kestrel-ashby
+    type: ashby
+    board: kestrel-health-demo
+    company: Kestrel Health
+
+  # Every active company in the watchlist below, through whichever board scout finds for it.
+  - id: watchlist
+    type: watchlist
+
+  # Funding news. A headline that matches a keyword becomes a signal: a company worth watching.
+  - id: funding-news
+    type: funding-rss
+    url: https://news.example/funding.rss
+    keywords: [seed, series a]
+
+# Companies you want to follow. Give a domain, a careers_url, or ats + board.
+# scout finds the job board itself, and tells you what it tried ("scout watchlist discover").
+watchlist:
+  - name: Kestrel Health
+    domain: kestrelhealth.example
+  - name: Linden Labs
+    careers_url: https://lindenlabs.example/careers
+  - name: Marlow Analytics
+    ats: lever
+    board: marlow-demo
+
+# What to do with funding signals.
+signals:
+  auto_add: true      # propose the company for the watchlist (it waits for your approval)
+  warm_leads: true    # show it as "warm, no role yet" with an outreach draft
+  match:
+    field: text
+    any: [health, care, clinical, patient]
+
+# How to judge a lead. Phrase matching ignores case and works on whole words.
+criteria:
+  # must: a lead that fails one of these is at best a near-miss.
+  must:
+    - id: right-kind-of-role
+      description: The title is a product or operations role.
+      when:
+        field: title
+        any: [product, operations, analyst, strategy]
+    - id: right-place
+      description: London, or remote.
+      when:
+        any_of:
+          - { field: location, any: [london, remote, united kingdom] }
+          - { field: extraction.workplace, eq: remote }
+    - id: soft-experience
+      description: Asks for no more than four years. Soft, so it caps a lead at stretch.
+      soft: true
+      when:
+        field: extraction.yearsExperience
+        lte: 4
+        missing: pass
+
+  # exclude: a lead that matches any of these is rejected outright.
+  exclude:
+    - id: too-senior
+      when:
+        field: title
+        any: [director, head of, vice president, principal]
+    - id: sponsored-agency
+      when:
+        field: description
+        any: [recruitment agency, on behalf of our client]
+
+  # prefer: points toward the score. Weights are relative; the score is the share you hit, out of 100.
+  prefer:
+    - id: pay-stated
+      weight: 20
+      when:
+        field: extraction.payMax
+        gte: 40000
+    - id: small-team
+      weight: 25
+      when:
+        field: extraction.headcount
+        lte: 100
+    - id: early-stage
+      weight: 25
+      when:
+        field: extraction.companyStage
+        any: [seed, series-a]
+    - id: few-office-days
+      weight: 30
+      when:
+        field: extraction.officeDaysPerWeek
+        lte: 3
+        missing: pass
+
+  # fit: act on it today. stretch: worth a look. near_miss: fails exactly one hard must but scores this much,
+  # so it is logged with the reason and "scout tune" can learn from it.
+  thresholds:
+    fit: 70
+    stretch: 45
+    near_miss: 30
+
+  # Optional: let a model nudge the score by a few points. Off by default.
+  # It needs ANTHROPIC_API_KEY in the environment and is skipped, never faked, without it.
+  # model:
+  #   enabled: true
+  #   max_adjust: 15
+
+# Stages a lead can move through. "found" is required.
+stages: [found, approved, applied, replied, interview, offer, rejected, withdrawn]
+
+# The very first run looks back this far. Later runs reach back to the last completed run,
+# so a skipped day or a dropped scheduled run loses nothing.
+lookback:
+  first_run_days: 7
+
+# Drafts are short notes you edit and send yourself.
+drafts:
+  enabled: true
+  for: [fit, warm]
+  max_words: 120
+  style_notes:
+    - Plain and specific. Name one thing about the company.
+  banned_words: []
+
+digest:
+  dir: digests        # inside the state folder
+  max_items: 25
+  include_near_misses: true
+
+# Where the digest goes. stdout is the run log. Others you can add (uncomment one):
+notify:
+  instant_above: 90   # only a lead scoring at least this also pings you straight away
+  channels:
+    - type: stdout
+    # - type: file
+    #   path: digest-latest.md
+    # - type: webhook          # Slack, Discord or ntfy: keep the URL in a secret, never in this file
+    #   url_env: SCOUT_WEBHOOK_URL
+    #   format: slack
+    # - type: github-issue     # needs "issues: write" in the workflow
+    #   labels: [scout-digest]
+
+# When to nudge. A lead in one of these stages that has been quiet this long gets a drafted follow-up.
+follow_up:
+  after_days: 7
+  stages: [applied, replied]
+  max_nudges: 2
