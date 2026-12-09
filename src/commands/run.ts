@@ -28,8 +28,21 @@ function httpFor(ctx: Ctx, pipelineDir: string, replay: string | undefined, reco
   return ctx.deps.liveHttp();
 }
 
+/** The counts a person cares about after a run, in reading order. */
+const SHOWN: [key: string, label: string][] = [
+  ["fetched", "fetched"],
+  ["merged", "merged as duplicates"],
+  ["duplicatesSkipped", "already seen"],
+  ["fit", "fit"],
+  ["stretch", "stretch"],
+  ["nearMiss", "near-miss"],
+  ["reject", "reject"],
+  ["warmNoRole", "warm (no role yet)"],
+  ["followUps", "follow-ups due"],
+];
+
 function countsLine(counts: Record<string, number>): string {
-  const parts = Object.entries(counts).map(([k, v]) => `${k} ${v}`);
+  const parts = SHOWN.filter(([k]) => counts[k] !== undefined).map(([k, label]) => `${counts[k]} ${label}`);
   return parts.length ? parts.join(", ") : "no counts";
 }
 

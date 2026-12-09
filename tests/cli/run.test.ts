@@ -50,7 +50,7 @@ describe("scout run", () => {
     expect(calls.storeRoots).toEqual([resolve(h.io.cwd, ".scout")]);
     expect(calls.notify).toHaveLength(1);
     expect(h.stdout()).toContain("jobs: run run-1 completed");
-    expect(h.stdout()).toContain("3 new leads, 1 closed (fit 1, stretch 2)");
+    expect(h.stdout()).toContain("3 new leads, 1 closed (1 fit, 2 stretch)");
     expect(h.stdout()).toContain("digest: /state/jobs/digests/2026-12-09.md");
     expect(h.stdout()).toContain("warnings: 0");
     expect(h.stderr()).toContain("stdout: delivered");
