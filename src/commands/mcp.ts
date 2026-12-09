@@ -69,7 +69,8 @@ export const mcpCommand: Command = async (rawArgs, ctx) => {
     return EXIT_OK;
   }
   const host = values.host ?? "127.0.0.1";
-  err(io, `scout mcp: serving ${pipelines.map((p) => p.pipeline.name).join(", ")} on http://${host}:${port}`);
   await serve.serveHttp(makeServer, { port, host });
+  // Only after the server is listening: serveHttp refuses non-loopback hosts without a token.
+  err(io, `scout mcp: serving ${pipelines.map((p) => p.pipeline.name).join(", ")} on http://${host}:${port}`);
   return EXIT_OK;
 };

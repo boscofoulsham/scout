@@ -50,7 +50,7 @@ These definitions are what the eval labels mean too:
 
 State lives in one folder per pipeline (default `.scout/<pipeline>/`, set with `--state`). It is plain files you can read and commit:
 
-- `leads.json`: the full lead records (machine state, sorted, stable diffs).
+- `leads.json`: the full lead records (machine state, sorted, stable diffs). `runs.json`, `watchlist.json` and `seen.json` hold the rest of the machine state; `seen.md` is the authority for the seen list, so a line you add or delete by hand there is honoured.
 - `seen.md`, `near-misses.md`, `pipeline.md` (stages), `runs.md`, `watchlist.md`: the same facts as readable markdown in mcp-commonplace format: YAML frontmatter, then one fact per line with a provenance tag and date, e.g. `- [observed] applied: Product Analyst at Kestrel Health (ashby:kestrel-health-demo:4411) <!-- by:scout at:2026-12-09 -->`. Point `--state` at a folder inside an mcp-commonplace memory repository and your agents can search it like any other memory.
 - `digests/YYYY-MM-DD.md`: one digest per run day.
 
