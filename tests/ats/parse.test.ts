@@ -197,6 +197,21 @@ describe("personio", () => {
     const evil = '<?xml version="1.0"?><!DOCTYPE d [<!ENTITY x "boom">]><workzag-jobs><position><id>1</id><name>&x;</name></position></workzag-jobs>';
     expect(() => parseAtsResponse("personio", evil, metaFor("x-demo", "X"))).toThrow(/DOCTYPE/);
   });
+  it("reads a CDATA description that quotes <!DOCTYPE html>, instead of failing the whole board", () => {
+    const body =
+      '<?xml version="1.0"?><workzag-jobs><!-- <!DOCTYPE in a comment --><position><id>1</id><name>Data Engineer</name>' +
+      "<jobDescriptions><jobDescription><name>About</name><value><![CDATA[<!DOCTYPE html><p>Pipelines &amp; tooling</p>]]></value></jobDescription></jobDescriptions>" +
+      "</position></workzag-jobs>";
+    const [item] = parseAtsResponse("personio", body, metaFor("x-demo", "X"));
+    expect(item?.title).toBe("Data Engineer");
+    expect(item?.description).toContain("Pipelines");
+  });
+  it("still refuses a DOCTYPE that follows a closed CDATA section or comment", () => {
+    const evil = '<?xml version="1.0"?><!-- note --><!DOCTYPE d [<!ENTITY x "boom">]><workzag-jobs/>';
+    expect(() => parseAtsResponse("personio", evil, metaFor("x-demo", "X"))).toThrow(/DOCTYPE/);
+    const lower = '<?xml version="1.0"?><!doctype d><workzag-jobs/>';
+    expect(() => parseAtsResponse("personio", lower, metaFor("x-demo", "X"))).toThrow(/DOCTYPE/);
+  });
 });
 
 describe("teamtailor", () => {

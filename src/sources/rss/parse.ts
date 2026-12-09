@@ -1,7 +1,8 @@
 // Feed parsing: RSS 2.0 and Atom 1.0 into one flat entry shape.
-// Feeds are untrusted input: DOCTYPE declarations (and with them any entity definitions) are
-// removed before parsing, and the input is size-capped.
+// Feeds are untrusted input: a feed that declares entities is refused before parsing, and the
+// input is size-capped.
 import { XMLParser } from "fast-xml-parser";
+import { markupDeclarations } from "../xml-declarations.ts";
 
 export interface FeedEntry {
   id: string;
@@ -25,18 +26,17 @@ const parser = new XMLParser({
   isArray: (name) => ARRAY_TAGS.has(name),
 });
 
-/** Removes the DOCTYPE, including an internal subset, so no entity can be declared. */
-function stripDoctype(xml: string): string {
-  const start = xml.search(/<!DOCTYPE/i);
-  if (start < 0) return xml;
-  const open = xml.indexOf("[", start);
-  const close = xml.indexOf(">", start);
-  if (open >= 0 && (close < 0 || open < close)) {
-    const end = xml.indexOf("]", open);
-    const after = end < 0 ? -1 : xml.indexOf(">", end);
-    return after < 0 ? xml.slice(0, start) : xml.slice(0, start) + xml.slice(after + 1);
+/**
+ * Throws when the feed declares entities: an ENTITY, a DOCTYPE with an internal subset, or more
+ * than one DOCTYPE. A lone external DOCTYPE, as old RSS 0.91 feeds carry, declares nothing and is
+ * left for the parser, which never loads external DTDs.
+ */
+function refuseEntityDeclarations(xml: string): void {
+  const found = markupDeclarations(xml);
+  const doctypes = found.filter((d) => d.kind === "DOCTYPE").length;
+  if (found.some((d) => d.kind === "ENTITY" || d.internalSubset) || doctypes > 1) {
+    throw new Error("feed declares entities in a DOCTYPE, which is not accepted");
   }
-  return close < 0 ? xml.slice(0, start) : xml.slice(0, start) + xml.slice(close + 1);
 }
 
 type Node = unknown;
@@ -134,9 +134,10 @@ export function parseFeed(xml: string): FeedEntry[] {
   }
   const text = (xml.charCodeAt(0) === 0xfeff ? xml.slice(1) : xml).trim();
   if (!text.startsWith("<")) throw new Error("input is not XML");
+  refuseEntityDeclarations(text);
   let doc: Record<string, unknown>;
   try {
-    doc = parser.parse(stripDoctype(text)) as Record<string, unknown>;
+    doc = parser.parse(text) as Record<string, unknown>;
   } catch (err) {
     throw new Error(`input is not XML: ${(err as Error).message}`, { cause: err });
   }
