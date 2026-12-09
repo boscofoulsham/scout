@@ -167,7 +167,8 @@ export async function evaluate(split: string): Promise<{ metrics: Metrics; resul
     for (const lead of leads) {
       const r = dedupe([{ ...lead, score: undefined }], known);
       known = r.leads;
-      const home = known.find((k) => k.sources.some((s) => s.url === lead.url && s.sourceId === lead.sources[0]!.sourceId));
+      const mine = lead.sources[0]!;
+      const home = known.find((k) => k.sources.some((s) => s.url === mine.url && s.sourceId === mine.sourceId));
       landed.push(home ? home.id : lead.id);
     }
     const { precision, recall } = pairwise(
