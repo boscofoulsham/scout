@@ -1,11 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { fileStore } from "../../src/memory/index.ts";
+import { parseSeenMarkdown } from "../../src/memory/markdown.ts";
+import { seenFromDecision, setStage } from "../../src/pipeline/index.ts";
 import { boardAuthority, computeSince, runPipelineWith, type RunModules } from "../../src/run/index.ts";
 import { ATS_ENDPOINTS } from "../../src/sources/ats/endpoints.ts";
 import { renderAtsResponse } from "../../src/sources/ats/render.ts";
 import { MAX_POSTINGS } from "../../src/sources/ats/shared.ts";
 import { buildSource } from "../../src/sources/index.ts";
 import { syncWatchlist } from "../../src/watchlist/index.ts";
-import type { Classification, Lead, ModelClient, RunRecord, RunState, Signal } from "../../src/types.ts";
+import type { Classification, Lead, ModelClient, RunRecord, RunState, Signal, Store } from "../../src/types.ts";
 import { createFakes, loadedPipeline, memoryStore, scriptedHttp, type HttpRoute, type RunScript, type SourceScript } from "../fixtures/run/fakes.ts";
 
 const DAY = 86_400_000;
@@ -27,10 +33,16 @@ function feedEntry(url: string, title = "Product Analyst - London", company = "K
   return { url, title, company, location: "London" };
 }
 
-/** Drives several runs against one store, with per-test module overrides. */
-function harness(config: Record<string, unknown>, opts: { classify?: (l: Lead) => Classification; modules?: Partial<RunModules> } = {}) {
+type MemoryStore = ReturnType<typeof memoryStore>;
+
+/** Drives several runs against one store (in memory unless given), with per-test module overrides. */
+function harness<S extends Store = MemoryStore>(
+  config: Record<string, unknown>,
+  opts: { classify?: (l: Lead) => Classification; modules?: Partial<RunModules>; store?: S } = {},
+) {
   const loaded = loadedPipeline(config);
-  const store = memoryStore();
+  // S defaults to the in-memory store, which is what is built when no store is given.
+  const store = opts.store ?? (memoryStore() as unknown as S);
   const fakes = createFakes(opts.classify);
   const modules: RunModules = { ...fakes.modules, ...opts.modules };
   const lines: string[] = [];
@@ -40,6 +52,7 @@ function harness(config: Record<string, unknown>, opts: { classify?: (l: Lead) =
     modules,
     lines,
     name: loaded.pipeline.name,
+    loaded,
     run(script: RunScript, http: Record<string, HttpRoute> = {}, model?: ModelClient | null) {
       fakes.setRun(script);
       const ctx = { now: () => new Date(script.at), http: scriptedHttp(http), log: (l: string) => void lines.push(l) };
@@ -621,5 +634,100 @@ describe("runPipelineWith: counts add up", () => {
     await h.run({ at: T0, fetch: items });
     const again = await h.run({ at: T1, fetch: items });
     expect(again.digest.counts).toMatchObject({ fetched: 3, new: 0, merged: 0, known: 3, duplicatesSkipped: 0 });
+  });
+});
+
+describe("runPipelineWith: hand-written seen lines", () => {
+  it("hides a lead matching a line written with a title and company but no id, before the lead exists", async () => {
+    const h = harness({ sources: [ASHBY] });
+    h.store.addSeen(h.name, parseSeenMarkdown("- [stated] rejected: product analyst at KESTREL HEALTH\n", "2026-12-01"));
+    const first = await h.run({ at: T0, fetch: { "kestrel-ashby": { items: [posting("1"), posting("2", "Data Engineer")] } } });
+    expect(first.newLeadIds).toEqual(["ashby:kestrel-health-demo:2"]);
+    expect(first.digest.counts).toMatchObject({ fetched: 2, new: 1, duplicatesSkipped: 1 });
+    // Known now, never decided on, and still matched by the line: it does not resurface either.
+    const second = await h.run({ at: T1, fetch: { "kestrel-ashby": { items: [posting("1"), posting("2", "Data Engineer")] } } });
+    expect(second.newLeadIds).toEqual([]);
+  });
+
+  it("does not hide another posting with the same title just because a decided lead's line carries that title", async () => {
+    const h = harness({ sources: [ASHBY] });
+    await h.run({ at: T0, fetch: { "kestrel-ashby": { items: [posting("1")] } } });
+    const [decided] = h.leads();
+    if (!decided) throw new Error("expected a lead");
+    h.store.addSeen(h.name, [seenFromDecision(decided, "rejected", "wrong team", T0)]);
+    const berlin = { ...posting("2"), location: "Berlin" };
+    const second = await h.run({ at: T1, fetch: { "kestrel-ashby": { items: [posting("1"), berlin] } } });
+    expect(second.newLeadIds).toEqual(["ashby:kestrel-health-demo:2"]);
+  });
+});
+
+const tempDirs: string[] = [];
+afterEach(() => {
+  for (const d of tempDirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+describe.each([
+  ["an in-memory store", () => memoryStore()],
+  ["the file store", () => {
+    const dir = mkdtempSync(join(tmpdir(), "scout-run-"));
+    tempDirs.push(dir);
+    return fileStore(dir, () => new Date(T1));
+  }],
+] as const)("runPipelineWith: changes made while a run is working survive its save (%s)", (_label, makeStore) => {
+  const funding: Signal = {
+    id: "sig-q",
+    kind: "funding",
+    company: "Quillfern Robotics",
+    headline: "Quillfern Robotics raises £4m seed",
+    url: "https://news.example/2026/12/quillfern",
+    sourceId: "funding",
+    at: T0,
+  };
+  const LATER = "2026-12-07T07:05:00.000Z";
+  const ONE = "ashby:kestrel-health-demo:1";
+  const TWO = "ashby:kestrel-health-demo:2";
+
+  it("keeps a stage change, a new draft, a new lead, a seen entry and a watchlist approval made mid-run", async () => {
+    const h = harness({ sources: [ASHBY, FUNDING], signals: { warm_leads: false } }, { store: makeStore() });
+    const items = { "kestrel-ashby": { items: [posting("1"), posting("2", "Data Engineer")] } };
+    await h.run({ at: T0, fetch: { ...items, funding: { signals: [funding] } } });
+    expect(h.store.loadWatchlist(h.name).find((c) => c.name === "Quillfern Robotics")?.status).toBe("pending-review");
+
+    // While the second run is working (after it loaded leads, before it saves), a person uses the CLI
+    // or MCP: applies to one lead and saves a draft on it, rejects another, approves the company, and
+    // another process adds a lead.
+    const realDigest = h.modules.buildDigest;
+    h.modules.buildDigest = (input) => {
+      const stages = h.loaded.pipeline.stages;
+      const leads = h.store.loadLeads(h.name).map((l) => {
+        if (l.id === ONE) {
+          const moved = setStage(l, "applied", LATER, stages, "sent it");
+          moved.drafts.push({ kind: "follow-up", text: "Written by hand", wordCount: 3, checks: [], createdAt: LATER });
+          return moved;
+        }
+        return l.id === TWO ? setStage(l, "rejected", LATER, stages) : l;
+      });
+      const extra = { ...structuredClone(leads[0] as Lead), id: "manual:added-mid-run", url: "https://kestrelhealth.example/jobs/manual" };
+      h.store.saveLeads(h.name, [...leads, extra]);
+      const rejected = leads.find((l) => l.id === TWO);
+      if (rejected) h.store.addSeen(h.name, [seenFromDecision(rejected, "rejected", "not for me", LATER)]);
+      h.store.saveWatchlist(h.name, h.store.loadWatchlist(h.name).map((c) => (c.name === "Quillfern Robotics" ? { ...c, status: "active" } : c)));
+      return realDigest(input);
+    };
+
+    await h.run({ at: T1, fetch: { "kestrel-ashby": { items: [posting("1"), posting("2", "Data Engineer"), posting("3", "Designer")] } } });
+
+    const byId = new Map(h.leads().map((l) => [l.id, l]));
+    const one = byId.get(ONE);
+    expect(one?.stage).toBe("applied");
+    expect(one?.stageHistory.at(-1)).toEqual({ stage: "applied", at: LATER, note: "sent it" });
+    expect(one?.drafts.map((d) => d.kind)).toEqual(["application-note", "follow-up"]);
+    // The run's own changes to the same lead are kept as well.
+    expect(one?.lastVerifiedAt).toBe(T1);
+    expect(byId.get(TWO)?.stage).toBe("rejected");
+    expect(byId.has("manual:added-mid-run")).toBe(true);
+    expect(byId.has("ashby:kestrel-health-demo:3")).toBe(true);
+    expect(h.store.loadSeen(h.name).filter((e) => e.leadId === TWO).map((e) => e.outcome).sort()).toEqual(["rejected", "surfaced"]);
+    expect(h.store.loadWatchlist(h.name).find((c) => c.name === "Quillfern Robotics")?.status).toBe("active");
   });
 });

@@ -1,7 +1,7 @@
 // End to end: the real default modules, a real file store and recorded HTTP responses, exactly as
 // `scout run <example> --replay --now 2026-12-09T07:00:00Z` runs them. The counts are the ones the
 // README's quick start shows.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -103,6 +103,28 @@ describe("replaying the jobs example", () => {
     // Back on the seen list, it stays quiet.
     const third = await replay("jobs", "2026-12-10T07:00:00Z", state);
     expect(third.summary.newLeadIds).toEqual([]);
+  });
+
+  it("honours a line a person writes in seen.md by hand, with no id, before the first run", async () => {
+    // Without the line, the lead surfaces.
+    const plain = await replay("jobs", MORNING, stateDir());
+    const target = plain.summary.digest.newFits[0];
+    expect(target).toBeDefined();
+    const { leadId, title, company } = target ?? { leadId: "", title: "", company: "" };
+    expect(plain.summary.newLeadIds).toContain(leadId);
+
+    // The same run, with the line a person would type: outcome, title and company, nothing else.
+    const state = stateDir();
+    mkdirSync(join(state, "jobs"), { recursive: true });
+    writeFileSync(join(state, "jobs", "seen.md"), `- [stated] rejected: ${title} at ${company}\n`);
+    const { summary } = await replay("jobs", MORNING, state);
+    expect(summary.newLeadIds).not.toContain(leadId);
+    expect(summary.newLeadIds).toHaveLength(plain.summary.newLeadIds.length - 1);
+    expect(summary.digest.counts).toMatchObject({ new: (plain.summary.digest.counts.new ?? 0) - 1, duplicatesSkipped: 1 });
+
+    // It stays quiet on later runs too: the hand-written line keeps matching the stored lead.
+    const later = await replay("jobs", "2026-12-10T07:00:00Z", state);
+    expect(later.summary.newLeadIds).not.toContain(leadId);
   });
 });
 

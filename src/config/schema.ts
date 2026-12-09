@@ -1,6 +1,7 @@
 // Pipeline YAML schema. One file per pipeline: pipelines are config, not code.
 
 import { z } from "zod";
+import { DEFAULT_MODEL } from "../model/index.ts";
 import { EXTRACTION_FIELDS, STAGES } from "../types.ts";
 
 const id = z
@@ -121,7 +122,7 @@ export const CriteriaSchema = z
     model: z
       .object({
         enabled: z.boolean().default(false),
-        model: z.string().default("claude-haiku-5-5"),
+        model: z.string().default(DEFAULT_MODEL),
         /** Largest change in points the model may make to a rules score. */
         max_adjust: z.number().min(0).max(50).default(15),
       })

@@ -165,6 +165,23 @@ describe("scout_lead", () => {
     store.leads.set("jobs-demo", [makeLead("abc"), makeLead("abcd")]);
     expect((await call(c, "scout_lead", { id: "abc" })).isError).toBe(false);
   });
+  it("finds a lead by part of its title and company, as the CLI does", async () => {
+    const { client: c } = await client();
+    expect((await call(c, "scout_lead", { id: "data engineer heron" })).text).toContain("lever:heron-demo:9001");
+  });
+  it("prefers an exact id in one pipeline over a looser match in another, and calls equal matches ambiguous", async () => {
+    const { client: c, store } = await client({ pipelines: [loadedPipeline(), loadedPipeline("sales-demo")] });
+    // A longer id in sales-demo shares the prefix; the exact id in jobs-demo wins.
+    store.leads.set("sales-demo", [makeLead("lever:heron-demo:90011", { pipeline: "sales-demo" })]);
+    const exact = await call(c, "scout_lead", { id: "lever:heron-demo:9001" });
+    expect(exact.isError).toBe(false);
+    expect(exact.text).toContain("Data Engineer");
+    // The same exact id in both pipelines is ambiguous.
+    store.leads.set("sales-demo", [makeLead("lever:heron-demo:9001", { pipeline: "sales-demo" })]);
+    const both = await call(c, "scout_lead", { id: "lever:heron-demo:9001" });
+    expect(both.isError).toBe(true);
+    expect(both.text).toContain("jobs-demo:lever:heron-demo:9001, sales-demo:lever:heron-demo:9001");
+  });
   it("rejects an oversized id at the schema", async () => {
     const { client: c } = await client();
     expect((await call(c, "scout_lead", { id: "x".repeat(201) })).isError).toBe(true);
@@ -180,7 +197,17 @@ describe("scout_set_stage", () => {
     const saved = store.leads.get("jobs-demo")?.find((l: Lead) => l.id === "ashby:kestrel-health-demo:4411");
     expect(saved?.stage).toBe("approved");
     expect(saved?.stageHistory.at(-1)).toEqual({ stage: "approved", at: NOW.toISOString(), note: "looks right" });
-    expect(store.seen.get("jobs-demo")).toEqual([{ leadId: "ashby:kestrel-health-demo:4411", aliases: [], outcome: "approved", at: NOW.toISOString(), reason: "looks right" }]);
+    // The line "scout approve" writes: the fuzzy alias, title and company; the note stays in the history.
+    expect(store.seen.get("jobs-demo")).toEqual([
+      {
+        leadId: "ashby:kestrel-health-demo:4411",
+        aliases: ["fuzzy:kestrel health|product analyst"],
+        outcome: "approved",
+        at: NOW.toISOString(),
+        title: "Product Analyst",
+        company: "Kestrel Health",
+      },
+    ]);
     expect(store.leads.get("jobs-demo")).toHaveLength(3);
   });
   it("adds no seen entry for stages that are not decisions", async () => {
@@ -188,10 +215,20 @@ describe("scout_set_stage", () => {
     await call(c, "scout_set_stage", { id: "lever:", stage: "replied" });
     expect(store.seen.get("jobs-demo") ?? []).toEqual([]);
   });
-  it("records rejected in the seen list", async () => {
+  it("records rejected in the seen list with the note as its reason, as scout reject --reason does", async () => {
     const { client: c, store } = await client();
-    await call(c, "scout_set_stage", { id: "lever:", stage: "rejected" });
-    expect(store.seen.get("jobs-demo")?.[0]?.outcome).toBe("rejected");
+    await call(c, "scout_set_stage", { id: "lever:", stage: "rejected", note: "too senior" });
+    expect(store.seen.get("jobs-demo")).toEqual([
+      {
+        leadId: "lever:heron-demo:9001",
+        aliases: ["fuzzy:heron labs|data engineer"],
+        outcome: "rejected",
+        reason: "too senior",
+        at: NOW.toISOString(),
+        title: "Data Engineer",
+        company: "Heron Labs",
+      },
+    ]);
   });
   it("refuses a stage the pipeline does not use, and changes nothing", async () => {
     const { client: c, store } = await client();

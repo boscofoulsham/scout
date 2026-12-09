@@ -9,8 +9,8 @@ import { z } from "zod";
 import type { LoadedPipeline } from "../config/load.ts";
 import type { Pipeline } from "../config/schema.ts";
 import { insights, renderInsights } from "../learn/index.ts";
-import type { DueFollowUp } from "../pipeline/index.ts";
-import { STAGES, type Lead, type SeenEntry, type Store } from "../types.ts";
+import { dueFollowUps, seenForStage, setStage, type DueFollowUp } from "../pipeline/index.ts";
+import { STAGES, type Lead, type Store } from "../types.ts";
 import { findWatchEntries } from "../util/id.ts";
 import { VERSION } from "../version.ts";
 import { dayOf, leadDetail, leadLine, oneLine, watchLine, withNotice } from "./format.ts";
@@ -18,7 +18,7 @@ import { fail, findLead, findPipeline, ok, selectPipelines, type Found } from ".
 
 export { serveHttp, serveStdio } from "./serve.ts";
 
-/** The part of src/pipeline this server needs. Injectable so tests do not depend on that module. */
+/** The follow-up rules, injectable so tests can script which leads are due. */
 export interface ScoutMcpModules {
   dueFollowUps: (leads: Lead[], rules: Pipeline["follow_up"], now: Date) => DueFollowUp[];
 }
@@ -27,7 +27,7 @@ export interface ScoutMcpOptions {
   store: Store;
   pipelines: LoadedPipeline[];
   now: () => Date;
-  /** Defaults to src/pipeline/index.ts, loaded on first use. */
+  /** Defaults to src/pipeline/index.ts. */
   modules?: ScoutMcpModules;
 }
 
@@ -55,7 +55,6 @@ const idArg = z.string().min(1).max(200).describe("Lead id, or a unique prefix o
 const DIGEST_CAP_BYTES = 200_000;
 const SEARCH_DEFAULT = 20;
 const SEARCH_MAX = 50;
-const DECISION_OUTCOMES = new Set(["approved", "applied", "rejected"]);
 
 function readDigest(store: Store, loaded: LoadedPipeline, date: string | undefined): Found<string> {
   const dir = join(store.dir(loaded.pipeline.name), loaded.pipeline.digest.dir);
@@ -175,13 +174,12 @@ export function createScoutMcpServer(opts: ScoutMcpOptions): McpServer {
         }
         if (lead.stage === stage) return textResult(`Lead ${oneLine(lead.id, 200)} is already at stage ${stage}. Nothing changed.`);
 
+        // The same stage change and seen line as "scout approve", "scout reject" and "scout stage".
         const at = now().toISOString();
-        const moved: Lead = { ...lead, stage, stageHistory: [...lead.stageHistory, { stage, at, ...(note ? { note } : {}) }] };
+        const moved = setStage(lead, stage, at, loaded.pipeline.stages, note || undefined);
         store.saveLeads(name, store.loadLeads(name).map((l) => (l.id === lead.id ? moved : l)));
-        if (DECISION_OUTCOMES.has(stage)) {
-          const entry: SeenEntry = { leadId: lead.id, aliases: [], outcome: stage as SeenEntry["outcome"], at, ...(note ? { reason: note } : {}) };
-          store.addSeen(name, [entry]);
-        }
+        const seen = seenForStage(moved, stage, note || undefined, at);
+        if (seen) store.addSeen(name, [seen]);
         const history = moved.stageHistory.slice(-3).map((e) => `${dayOf(e.at)} ${e.stage}`).join(", ");
         return textResult(`${oneLine(lead.id, 200)} moved from ${lead.stage} to ${stage} in pipeline ${name}. Recent history: ${history}.`);
       }),
@@ -196,10 +194,10 @@ export function createScoutMcpServer(opts: ScoutMcpOptions): McpServer {
       annotations: readOnly,
     },
     ({ pipeline }) =>
-      guarded(async () => {
+      guarded(() => {
         const selected = selectPipelines(pipelines, pipeline);
         if (!selected.ok) return fromFailure(selected);
-        const modules = opts.modules ?? (await import("../pipeline/index.ts"));
+        const modules = opts.modules ?? { dueFollowUps };
         const lines = selected.value.flatMap((p) =>
           modules
             .dueFollowUps(store.loadLeads(p.pipeline.name), p.pipeline.follow_up, now())

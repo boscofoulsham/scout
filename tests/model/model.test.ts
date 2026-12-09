@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fakeHttp } from "../../src/http/index.ts";
-import { modelFromEnv } from "../../src/model/index.ts";
+import { parsePipeline } from "../../src/config/load.ts";
+import { DEFAULT_MODEL, modelFromEnv } from "../../src/model/index.ts";
 
 const URL_ = "https://api.anthropic.com/v1/messages";
 
@@ -38,5 +39,13 @@ describe("modelFromEnv", () => {
     const http = fakeHttp({ "https://proxy.example/v1/messages": { body: JSON.stringify({ content: [{ type: "text", text: "ok" }] }) } });
     const model = modelFromEnv({ ANTHROPIC_API_KEY: "k", ANTHROPIC_BASE_URL: "https://proxy.example/" }, http);
     expect(await model?.complete("hi")).toBe("ok");
+  });
+});
+
+describe("DEFAULT_MODEL", () => {
+  it("is the model a pipeline gets when it turns model scoring on without naming one", () => {
+    const yaml = JSON.stringify({ version: 1, name: "p", kind: "role", sources: [{ id: "feed", type: "rss", url: "https://feeds.example/jobs.xml" }], criteria: { model: { enabled: true } } });
+    expect(parsePipeline(yaml).criteria.model?.model).toBe(DEFAULT_MODEL);
+    expect(modelFromEnv({ ANTHROPIC_API_KEY: "k" }, fakeHttp({}))?.model).toBe(DEFAULT_MODEL);
   });
 });

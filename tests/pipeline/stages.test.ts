@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueFollowUps, findLead, seenFromDecision, setStage } from "../../src/pipeline/index.ts";
+import { dueFollowUps, findLead, matchLeads, seenForStage, seenFromDecision, setStage } from "../../src/pipeline/index.ts";
 import type { Draft, Lead, Stage } from "../../src/types.ts";
 import { STAGES } from "../../src/types.ts";
 import { makeLead } from "../fixtures/pipeline/lead.ts";
@@ -168,5 +168,35 @@ describe("seenFromDecision", () => {
 
   it("leaves the reason out when there is none", () => {
     expect("reason" in seenFromDecision(makeLead(), "applied", undefined, "2026-12-09T10:00:00.000Z")).toBe(false);
+  });
+});
+
+describe("matchLeads", () => {
+  const a = makeLead({ id: "ashby:kestrel-health-demo:4411" });
+  const b = makeLead({ id: "ashby:kestrel-health-demo:44110", title: "Data Engineer" });
+
+  it("returns the closest tier that matches, with every lead in it", () => {
+    expect(matchLeads([a, b], "ashby:kestrel-health-demo:4411")).toEqual({ tier: "id", leads: [a] });
+    expect(matchLeads([a, b], "ashby:kestrel")).toEqual({ tier: "prefix", leads: [a, b] });
+    expect(matchLeads([a, b], "data engineer")).toEqual({ tier: "text", leads: [b] });
+  });
+
+  it("returns null for nothing and for a blank query", () => {
+    expect(matchLeads([a], "nothing like it")).toBeNull();
+    expect(matchLeads([a], "  ")).toBeNull();
+  });
+});
+
+describe("seenForStage", () => {
+  const AT = "2026-12-09T10:00:00.000Z";
+
+  it("records approved, applied and rejected, keeping the note as a reason only for a rejection", () => {
+    expect(seenForStage(makeLead(), "approved", "keen", AT)).toEqual(seenFromDecision(makeLead(), "approved", undefined, AT));
+    expect(seenForStage(makeLead(), "applied", "sent", AT)).toEqual(seenFromDecision(makeLead(), "applied", undefined, AT));
+    expect(seenForStage(makeLead(), "rejected", "too junior", AT)).toEqual(seenFromDecision(makeLead(), "rejected", "too junior", AT));
+  });
+
+  it("records nothing for stages that are not decisions", () => {
+    for (const stage of ["found", "replied", "interview", "offer", "withdrawn"] as const) expect(seenForStage(makeLead(), stage, undefined, AT)).toBeUndefined();
   });
 });

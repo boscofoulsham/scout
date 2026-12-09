@@ -1,5 +1,6 @@
 # scout's own eval suite, run by markscheme in CI (.github/workflows/eval.yml).
-# Every case is deterministic and needs no API key. Gates are in evals/thresholds.json.
+# Every case is deterministic and needs no API key. Gates, set before the first full run, are in
+# evals/thresholds.json; regression floors, just below the scores reached, are in evals/floors.json.
 version: 1
 name: scout
 threshold: 1
@@ -82,6 +83,62 @@ cases:
         value: 0
   - id: closed-role-false-closures
     input: metric:closed_role_false_closures
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: floor-fit-precision
+    input: floor:fit_precision
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: floor-fit-recall
+    input: floor:fit_recall
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: floor-label-accuracy
+    input: floor:label_accuracy
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: floor-extraction-accuracy
+    input: floor:extraction_accuracy
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: floor-dedupe-precision
+    input: floor:dedupe_precision
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: floor-dedupe-recall
+    input: floor:dedupe_recall
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
+  - id: floor-cross-source-dedupe
+    input: floor:cross_source_dedupe
     assert:
       - type: is-json
       - type: contains

@@ -1,7 +1,7 @@
 // Pipeline stages and follow-ups. Pure functions over leads; nothing here touches the disk.
 import { shortId } from "../util/id.ts";
 import type { Pipeline } from "../config/schema.ts";
-import { fuzzyKeyForLead } from "../memory/markdown.ts";
+import { fuzzyKeyForLead } from "../memory/index.ts";
 import type { Lead, SeenEntry, Stage } from "../types.ts";
 
 const DAY_MS = 86_400_000;
@@ -69,26 +69,47 @@ function lastChangeTime(lead: Lead): number | null {
 const MIN_PREFIX = 6;
 const MAX_CANDIDATES = 5;
 
+/** How closely a query matched: lower is closer. */
+export type MatchTier = "id" | "handle" | "prefix" | "text";
+const TIERS: readonly MatchTier[] = ["id", "handle", "prefix", "text"];
+
 /**
- * Finds one lead from what a person types: the exact id, else a unique id prefix of at least 6
- * characters, else a unique case-insensitive substring of "title company". Throws when nothing or
- * more than one lead matches, listing up to 5 candidates.
+ * The leads a typed query points at, from the closest tier that matches anything: the exact id, the
+ * 7-character handle the digest prints, an id prefix of at least 6 characters, then a case-insensitive
+ * substring of "title company". Never throws; callers decide what none or several mean.
+ */
+export function matchLeads(leads: Lead[], idOrPrefix: string): { tier: MatchTier; leads: Lead[] } | null {
+  const query = idOrPrefix.trim();
+  if (query === "") return null;
+  const needle = query.toLowerCase();
+  const tests: Record<MatchTier, (l: Lead) => boolean> = {
+    id: (l) => l.id === query,
+    handle: (l) => shortId(l.id) === needle,
+    prefix: (l) => query.length >= MIN_PREFIX && l.id.startsWith(query),
+    text: (l) => `${l.title} ${l.company}`.toLowerCase().includes(needle),
+  };
+  for (const tier of TIERS) {
+    const found = leads.filter(tests[tier]);
+    if (found.length > 0) return { tier, leads: found };
+  }
+  return null;
+}
+
+/** Position of a tier, for comparing matches across pipelines. */
+export const tierRank = (tier: MatchTier): number => TIERS.indexOf(tier);
+
+/**
+ * Finds one lead from what a person types (see matchLeads). Throws when nothing or more than one lead
+ * matches, listing up to 5 candidates.
  */
 export function findLead(leads: Lead[], idOrPrefix: string): Lead {
   const query = idOrPrefix.trim();
   if (query === "") throw new Error("Give a lead id, an id prefix of at least 6 characters, or part of the title and company.");
-  const exact = leads.find((l) => l.id === query);
-  if (exact) return exact;
-  const byShort = leads.filter((l) => shortId(l.id) === query.toLowerCase());
-  if (byShort.length > 0) return only(byShort, query);
-  if (query.length >= MIN_PREFIX) {
-    const byPrefix = leads.filter((l) => l.id.startsWith(query));
-    if (byPrefix.length > 0) return only(byPrefix, query);
-  }
-  const needle = query.toLowerCase();
-  const bySubstring = leads.filter((l) => `${l.title} ${l.company}`.toLowerCase().includes(needle));
-  if (bySubstring.length === 0) throw new Error(`No lead matches "${query}".`);
-  return only(bySubstring, query);
+  const match = matchLeads(leads, query);
+  if (!match) throw new Error(`No lead matches "${query}".`);
+  // An exact id is unique within a pipeline, so the first is the one.
+  if (match.tier === "id" && match.leads[0]) return match.leads[0];
+  return only(match.leads, query);
 }
 
 function only(matches: Lead[], query: string): Lead {
@@ -104,4 +125,21 @@ export function seenFromDecision(lead: Lead, outcome: SeenEntry["outcome"], reas
   const entry: SeenEntry = { leadId: lead.id, aliases: [fuzzyKeyForLead(lead)], outcome, at, title: lead.title, company: lead.company };
   if (reason) entry.reason = reason;
   return entry;
+}
+
+/**
+ * The seen-list entry a move to this stage records, or undefined when the stage is not a decision.
+ * Shared by the CLI and the MCP server so both write the same line. Only a rejection keeps the note
+ * as its reason, as "scout reject --reason" does; other notes stay in the stage history.
+ */
+export function seenForStage(lead: Lead, stage: Stage, note: string | undefined, at: string): SeenEntry | undefined {
+  switch (stage) {
+    case "approved":
+    case "applied":
+      return seenFromDecision(lead, stage, undefined, at);
+    case "rejected":
+      return seenFromDecision(lead, stage, note, at);
+    default:
+      return undefined;
+  }
 }

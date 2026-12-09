@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkGate, pairCounts, pooledPairwise, ratio, type Metrics } from "../../evals/run.ts";
+import { allBoundsPass, checkGate, evaluate, loadBounds, pairCounts, pooledPairwise, ratio, type Metrics } from "../../evals/run.ts";
 
 function metrics(overrides: Partial<Metrics> = {}): Metrics {
   return {
@@ -16,6 +16,7 @@ function metrics(overrides: Partial<Metrics> = {}): Metrics {
     lookback_correctness: 1,
     closed_role_detection: 1,
     closed_role_false_closures: 0,
+    cross_source_dedupe: 1,
     confusion: {},
     per_pipeline: {},
     ...overrides,
@@ -66,5 +67,35 @@ describe("checkGate", () => {
 
   it("throws on a metric that does not exist", () => {
     expect(() => checkGate(metrics(), "nonsense", { min: 1 })).toThrow("unknown metric nonsense");
+  });
+});
+
+describe("gates and regression floors", () => {
+  it("names the floor, not the gate, when a floored metric has nothing to measure", () => {
+    expect(checkGate(metrics({ cross_source_dedupe: null }), "cross_source_dedupe", { min: 1 }, "floor").reason).toBe(
+      "cross_source_dedupe is not applicable on this split (nothing to measure), so its floor cannot pass",
+    );
+  });
+
+  it("fails overall when a floor fails even though every gate passes", () => {
+    const bounds = { gate: { fit_precision: { min: 0.8 } }, floor: { fit_precision: { min: 0.85 } } };
+    expect(allBoundsPass(metrics({ fit_precision: 0.9 }), bounds)).toBe(true);
+    expect(allBoundsPass(metrics({ fit_precision: 0.82 }), bounds)).toBe(false);
+    expect(allBoundsPass(metrics({ fit_precision: 0.7 }), bounds)).toBe(false);
+  });
+
+  it("has floors only on real metrics, none weaker than the gate on the same metric", () => {
+    const gates = loadBounds("gate");
+    for (const [name, floor] of Object.entries(loadBounds("floor"))) {
+      expect(checkGate(metrics(), name, floor, "floor")).toBeDefined();
+      const gate = gates[name];
+      if (gate?.min !== undefined) expect(floor.min).toBeGreaterThanOrEqual(gate.min);
+    }
+  });
+
+  it("clears every gate and floor on the dev split", async () => {
+    const { metrics: dev } = await evaluate("dev");
+    expect(allBoundsPass(dev, { gate: loadBounds("gate"), floor: loadBounds("floor") })).toBe(true);
+    expect(dev.cross_source_dedupe).toBe(1);
   });
 });
