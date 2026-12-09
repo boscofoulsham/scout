@@ -1,13 +1,22 @@
 {
   "name": "scout",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "A pipeline agent for job searches, sales, fundraising and partnerships: watches companies, catches roles and signals early, dedupes, drafts, tracks follow-ups. Never sends anything without you.",
   "license": "MIT",
   "author": "Bosco Foulsham",
   "type": "module",
-  "engines": { "node": ">=22.18" },
-  "bin": { "scout": "./src/cli.ts" },
-  "files": ["src", "examples", "README.md", "LICENSE"],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "scout": "./src/cli.ts"
+  },
+  "files": [
+    "src",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "scout": "node src/cli.ts",
     "test": "vitest run",

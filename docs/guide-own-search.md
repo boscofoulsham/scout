@@ -16,7 +16,7 @@ npm link
 scout --version
 ```
 
-`npm link` puts a `scout` command on your PATH that points at this clone, so `git pull` in the clone updates it. `scout --version` printed `0.0.0` when I ran it. Without `npm link` you can still run everything as `node /path/to/scout/src/cli.ts <command>`.
+`npm link` puts a `scout` command on your PATH that points at this clone, so `git pull` in the clone updates it. `scout --version` prints the version (`1.0.0`). Without `npm link` you can still run everything as `node /path/to/scout/src/cli.ts <command>`.
 
 ## 2. Make a private repository and write the starter
 
