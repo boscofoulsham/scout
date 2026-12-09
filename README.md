@@ -43,7 +43,7 @@ stretch: 100/100, capped by soft must "three-years-or-fewer" (extraction.yearsEx
 near-miss: fails must "not-senior" (title matches "Senior")
 ```
 
-Every line says why. A near-miss names the one rule it failed, so you can tell when a rule is too strict.
+Every line says why. The number is the share of your preference weight a lead earned; the label comes from the must-haves and exclusions first, so a near-miss can score 100/100 and still fail one must-have. A near-miss names the one rule it failed, so you can tell when a rule is too strict.
 
 ## What it fixes
 
