@@ -173,7 +173,7 @@ describe("renderDigestMarkdown", () => {
     const d = buildDigest({ ...base, counts, pipeline: makePipeline(), newLeads: [], closedLeads: [] });
     const md = renderDigestMarkdown(d);
     expect(md).toBe(
-      "# jobs-demo: 2026-12-09\n\nNothing new today.\n\nCounts: 40 fetched, 3 new, 2 merged as duplicates, 5 already seen, 0 closed\n",
+      "# jobs-demo: 2026-12-09\n\nNothing new today.\n\nCounts: 40 fetched, 3 new, 2 merged as duplicates, 5 on the seen list, 0 closed\n",
     );
     expect(md).not.toMatch(/nearMiss|newFits|followUps/);
   });

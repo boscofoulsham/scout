@@ -98,7 +98,8 @@ const EMPTY_DAY_COUNTS: [key: string, label: string][] = [
   ["fetched", "fetched"],
   ["new", "new"],
   ["merged", "merged as duplicates"],
-  ["duplicatesSkipped", "already seen"],
+  ["known", "already known"],
+  ["duplicatesSkipped", "on the seen list"],
   ["closed", "closed"],
 ];
 

@@ -82,7 +82,7 @@ stretch: 50/100, matched prefer "right-sector"
 `scout approve 4f8cbb7` · `scout reject 4f8cbb7`
 stdout: printed digest
 jobs: run run-20261209T145537509Z completed
-  2 new leads, 0 closed (2 fetched, 0 merged as duplicates, 0 already seen, 1 fit, 1 stretch, 0 near-miss, 0 reject, 0 warm (no role yet), 0 follow-ups due)
+  2 new leads, 0 closed (2 fetched, 0 merged as duplicates, 0 already known, 0 on the seen list, 1 fit, 1 stretch, 0 near-miss, 0 reject, 0 warm (no role yet), 0 follow-ups due)
   digest: /tmp/my-search/state/jobs/digests/2026-12-09.md
   warnings: 0
 ```
@@ -335,7 +335,7 @@ warning: Kestrel Health: no board found on 2026-12-09; will retry after 2026-12-
 warning: Linden Labs: no board found on 2026-12-09; will retry after 2026-12-16
 warning: watchlist: board marlow-demo not found on lever
 jobs: run run-20261209T145545767Z completed
-  5 new leads, 0 closed (5 fetched, 0 merged as duplicates, 0 already seen, 1 fit, 1 stretch, 2 near-miss, 1 reject, 0 warm (no role yet), 0 follow-ups due)
+  5 new leads, 0 closed (5 fetched, 0 merged as duplicates, 0 already known, 0 on the seen list, 1 fit, 1 stretch, 2 near-miss, 1 reject, 0 warm (no role yet), 0 follow-ups due)
   digest: /tmp/my-search/state/jobs/digests/2026-12-09.md
   warnings: 3 (listed on stderr)
 ```
@@ -368,13 +368,13 @@ Nothing new today, but 3 source problems.
 
 The full list is in the run output.
 
-Counts: 5 fetched, 0 new, 0 merged as duplicates, 0 already seen, 0 closed
+Counts: 5 fetched, 0 new, 0 merged as duplicates, 5 already known, 0 on the seen list, 0 closed
 stdout: printed digest
 warning: Kestrel Health: no board found on 2026-12-09; will retry after 2026-12-16
 warning: Linden Labs: no board found on 2026-12-09; will retry after 2026-12-16
 warning: watchlist: board marlow-demo not found on lever
 jobs: run run-20261209T145546570Z completed
-  0 new leads, 0 closed (5 fetched, 0 merged as duplicates, 0 already seen, 0 fit, 0 stretch, 0 near-miss, 0 reject, 0 warm (no role yet), 0 follow-ups due)
+  0 new leads, 0 closed (5 fetched, 0 merged as duplicates, 5 already known, 0 on the seen list, 0 fit, 0 stretch, 0 near-miss, 0 reject, 0 warm (no role yet), 0 follow-ups due)
   digest: /tmp/my-search/state/jobs/digests/2026-12-09-2.md
   warnings: 3 (listed on stderr)
 ```

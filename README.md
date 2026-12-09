@@ -72,7 +72,7 @@ node src/cli.ts run examples/jobs/pipeline.yml --replay --state /tmp/s --now 202
 ```text
 jobs: run run-20261209T070000000Z fetching since 2026-12-02T07:00:00.000Z
 jobs: run run-20261209T070000000Z completed
-  35 new leads, 0 closed (42 fetched, 7 merged as duplicates, 0 already seen, 9 fit, 7 stretch, 9 near-miss, 10 reject, 0 warm (no role yet), 0 follow-ups due)
+  35 new leads, 0 closed (42 fetched, 7 merged as duplicates, 0 already known, 0 on the seen list, 9 fit, 7 stretch, 9 near-miss, 10 reject, 0 warm (no role yet), 0 follow-ups due)
   digest: /tmp/s/jobs/digests/2026-12-09.md
   warnings: 0
 ```
@@ -158,8 +158,8 @@ PASS  fit_recall                    0.914  (gate >= 0.7)
 PASS  label_accuracy                0.944  (gate >= 0.7)
 PASS  extraction_accuracy           0.983  (gate >= 0.85)
 PASS  dedupe_precision                  1  (gate >= 0.95)
-PASS  dedupe_recall                  0.96  (gate >= 0.85)
-PASS  copy_check_pass_rate              1  (gate >= 0.95)
+PASS  dedupe_recall                 0.958  (gate >= 0.85)
+PASS  copy_check_pass_rate              1  (gate >= 0.95)  template sanity check (drafts pass their own copy rules)
 PASS  lookback_correctness              1  (gate >= 1)
 PASS  closed_role_detection             1  (gate >= 1)
 PASS  closed_role_false_closures        0  (gate <= 0)
@@ -176,9 +176,11 @@ Seven of the 125 test leads are misclassified, and the full run lists each one. 
 | Metric (test split) | First run | Now |
 |---|---|---|
 | Extraction accuracy | 0.922 | 0.983 |
-| Dedupe recall | 0.335 | 0.96 |
+| Dedupe recall | 0.375 | 0.958 |
 | Dedupe precision | 1 | 1 |
 | Fit precision / recall | 0.914 / 0.914 | 0.914 / 0.914 |
+
+Both columns come from today's `evals/run.ts`, which pools duplicate pairs across the four pipelines; the first-run column is that script run against commit `6a6fc21`, the code as it stood at the first full run.
 
 **Does a model help?** Each pipeline can let a model nudge the rules score by up to 15 points (off by default, never able to overturn an exclusion). I measured it on the test split with `node evals/model-eval.ts` in CI, using `claude-haiku-5-5`: it made things worse. Label accuracy fell from 0.944 to 0.92 and fit precision from 0.914 to 0.868, while fit recall rose from 0.914 to 0.943; it changed five labels, and four of those changes were wrong. The misses that remain are idioms ("spearheaded the round", "betting on" as a figure of speech, British Columbia read as British) that a bounded nudge cannot reach, so model scoring stays off in every example.
 
