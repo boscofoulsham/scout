@@ -1,7 +1,8 @@
 // scout as an MCP server. Every tool reads local state; only scout_set_stage and scout_watchlist
 // (approve or reject) change it, and nothing here ever sends anything to anyone.
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
+import { latestDigest, listDigests } from "../digest/files.ts";
 import { join } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -50,7 +51,6 @@ async function guarded(body: () => ToolResult | Promise<ToolResult>): Promise<To
 
 const pipelineArg = z.string().min(1).max(64).optional().describe("Pipeline name. Optional when only one pipeline is configured.");
 const idArg = z.string().min(1).max(200).describe("Lead id, or a unique prefix of it.");
-const DIGEST_FILE = /^(\d{4}-\d{2}-\d{2})\.md$/;
 const DIGEST_CAP_BYTES = 200_000;
 const SEARCH_DEFAULT = 20;
 const SEARCH_MAX = 50;
@@ -58,16 +58,17 @@ const DECISION_OUTCOMES = new Set(["approved", "applied", "rejected"]);
 
 function readDigest(store: Store, loaded: LoadedPipeline, date: string | undefined): Found<string> {
   const dir = join(store.dir(loaded.pipeline.name), loaded.pipeline.digest.dir);
-  const available = existsSync(dir) ? readdirSync(dir).filter((f) => DIGEST_FILE.test(f)).sort() : [];
-  const file = date ? `${date}.md` : available[available.length - 1];
-  if (!file || !available.includes(file)) {
-    const have = available.length ? `Available dates: ${available.slice(-5).map((f) => f.slice(0, 10)).join(", ")}.` : "No digests have been written yet.";
+  const available = listDigests(dir);
+  const file = latestDigest(dir, date)?.file;
+  if (!file) {
+    const dates = [...new Set(available.map((d) => d.date))];
+    const have = dates.length ? `Available dates: ${dates.slice(-5).join(", ")}.` : "No digests have been written yet.";
     return fail(date ? `No digest for ${date} in pipeline ${loaded.pipeline.name}. ${have}` : `No digests found for pipeline ${loaded.pipeline.name}. ${have}`);
   }
   const path = join(dir, file);
   const size = statSync(path).size;
   const body = readFileSync(path, "utf8").slice(0, DIGEST_CAP_BYTES);
-  return ok(`Digest ${file.slice(0, 10)} for ${loaded.pipeline.name}${size > DIGEST_CAP_BYTES ? " (truncated)" : ""}\n\n${body}`);
+  return ok(`Digest ${file.replace(/\.md$/, "")} for ${loaded.pipeline.name}${size > DIGEST_CAP_BYTES ? " (truncated)" : ""}\n\n${body}`);
 }
 
 export function createScoutMcpServer(opts: ScoutMcpOptions): McpServer {

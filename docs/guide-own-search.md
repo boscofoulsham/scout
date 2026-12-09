@@ -186,6 +186,8 @@ criteria:
 How to read it:
 
 - **`field`** is the part of the lead to look at: `title`, `company`, `location`, `description`, `text` (title plus description), `source`, `url`, or an extracted field such as `extraction.payMin`. Extracted fields are `payMin`, `payMax`, `payCurrency`, `payPeriod`, `equity`, `yearsExperience`, `workplace`, `officeDaysPerWeek`, `companyStage` and `headcount`. Source-specific fields (a department, say) are `extra.department`. What each extracted field recognises is in [extraction.md](extraction.md).
+- **This example is one person's search** (London operations roles at seed stage). Rewrite each rule for yours; the shapes worth keeping are an agency exclusion, a seniority `none` on the title, and salary as a pair: a soft `must` with `missing: pass` (a stated salary below your floor caps the lead at stretch) plus a `prefer` with `missing: fail` (a stated salary at or above it earns points). `payMin` is a yearly figure only when `payPeriod` is `year`; day and hourly rates have their own period (see the pay section of [extraction.md](extraction.md)).
+- **`extraction.companyStage`** is one of `pre-seed`, `seed`, `series-a`, `series-b`, `series-c-plus`, `public` or `bootstrapped`. There is no `series-c`: Series C and later are `series-c-plus`. A misspelt value never matches, and `scout validate` cannot tell, so copy these exactly.
 - **`extraction.workplace`** is one of three values: `remote`, `hybrid` or `onsite`. `hybrid-or-remote` above prefers the first two. To exclude office-only roles instead, put `onsite` in an `exclude` rule. A posting that does not say is `null`, so add `missing: pass` if silence should not count against it.
 - **`any`** matches if any phrase appears, ignoring case, on whole words. **`all`** needs every phrase. **`none`** needs none of them. There are also `gte`, `lte`, `eq` and `regex`, and you can nest conditions with `any_of`, `all_of` and `not`.
 - **`missing`** says what to do when a field is empty, either because the posting does not say or because scout could not find it. The default is `fail`. `missing: pass` on office days means a posting that is silent about it is not penalised. `missing: fail` on pay means an unstated salary does not earn the pay points.
@@ -268,7 +270,7 @@ warning: Kestrel Health: no board found; tried 20 URLs, 5 with no answer: could 
 warning: Linden Labs: no board found; tried 20 URLs, 1 with no answer: could not reach lindenlabs.example (could not resolve lindenlabs.example: getaddrinfo ENOTFOUND lindenlabs.example); will retry after 2026-12-16
 ```
 
-Read the warnings. "tried 20 URLs, 5 with no answer" means 15 URLs answered and none was a board, and 5 did not answer at all (here the made-up domains do not resolve). If nothing answered, the warning says `could not reach ...; will try to find its board again next run` instead, because a search that could not get through says nothing about the company.
+Read the warnings. `board <name> not found on <vendor>` means the vendor answered with a 404 for that board. `could not reach <host>` means the request never got an answer (no network, or a domain that does not exist). "tried 20 URLs, 5 with no answer" means 15 URLs answered and none was a board, and 5 did not answer at all (here the made-up domains do not resolve). If nothing answered, the warning says `could not reach ...; will try to find its board again next run` instead, because a search that could not get through says nothing about the company.
 
 A company with no board is not an error, and scout does not search for it on every run, because each search costs up to 20 requests. It looks again after 7 days (the `will retry after` date). To search sooner, run `scout watchlist discover` again: that command always searches now. Changing the company's `domain` or `careers_url` in the YAML also makes the next run search again.
 
@@ -474,7 +476,7 @@ Things worth knowing:
 ./run-scout.sh /path/to/my-search pipelines/jobs.yml
 ```
 
-It needs the `scout` command from step 1 on the PATH that cron or launchd uses. Both example files set one. cron does not catch up if the computer was asleep, but the lookback covers the gap on the next run.
+It needs the `scout` command from step 1 on the PATH that cron or launchd uses. Both example files set one, but a `scout` or `node` installed through nvm or into `~/.npm-global` is not on that default PATH: run `command -v scout` and `command -v node` and add their folders. The cron line in `examples/schedule/cron.txt` points at `examples/schedule/run-scout.sh`; if you copied the script to your repository's root, point it there instead. `run-scout.sh` does not commit `state/`; commit it yourself if you want the history, or use the GitHub Action, which does. cron does not catch up if the computer was asleep, but the lookback covers the gap on the next run.
 
 ## 10. Privacy
 

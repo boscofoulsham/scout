@@ -1,5 +1,6 @@
 // scout digest: print the latest digest file, or the one for a given day.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import { latestDigest } from "../digest/files.ts";
 import { join } from "node:path";
 import { COMMON_OPTIONS, EXIT_FAIL, EXIT_OK, UsageError, err, openSession, parseFlags, type Command } from "./shared.ts";
 
@@ -26,9 +27,8 @@ export const digestCommand: Command = async (args, ctx) => {
   }
   const { loaded, store } = openSession(ctx, positionals[0], values.state);
   const folder = join(store.dir(loaded.pipeline.name), loaded.pipeline.digest.dir);
-  const days = existsSync(folder) ? readdirSync(folder).filter((f) => /^\d{4}-\d{2}-\d{2}\.md$/.test(f)).sort() : [];
-  const wanted = values.date ? `${values.date}.md` : days.at(-1);
-  if (!wanted || !days.includes(wanted)) {
+  const wanted = latestDigest(folder, values.date)?.file;
+  if (!wanted) {
     err(io, values.date ? `no digest for ${values.date} in ${folder}` : `no digests yet in ${folder}; run "scout run" first`);
     return EXIT_FAIL;
   }
