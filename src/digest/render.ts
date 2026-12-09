@@ -1,0 +1,143 @@
+// Digest markdown. Everything fetched from the web (titles, companies, summaries, URLs) is untrusted:
+// it is flattened to one line, stripped of dashes used as punctuation, and escaped so it cannot become
+// a link, heading, HTML or comment. Links are only made for http(s) URLs.
+import type { Digest, FollowUp, ReviewItem, WatchCompany } from "../types.ts";
+import { clip } from "../util/text.ts";
+
+const SPECIAL = /[\\`*_[\]()<>#|~!&]/g;
+
+function flatten(s: string, max: number): string {
+  return clip(
+    s
+      // eslint-disable-next-line no-control-regex -- fetched text may carry control characters
+      .replace(/[\u0000-\u001f\u007f]+/g, " ")
+      .replace(/\s+/g, " ")
+      .replace(/\s[\u2013\u2014]\s/g, ", ")
+      .replace(/[\u2013\u2014]/g, "-")
+      .trim(),
+    max,
+  );
+}
+
+/** Escapes inline text. A leading list or number marker is escaped too, so a summary cannot start a list. */
+export function escapeInline(s: string, max = 200): string {
+  return flatten(s, max)
+    .replace(SPECIAL, "\\$&")
+    .replace(/^([-+]|\d+[.)])/, "\\$1");
+}
+
+/** Draft lines keep their punctuation (the human copies them), but cannot form links, HTML or code. */
+function escapeDraftLine(line: string): string {
+  return line.replace(/[\\`[\]<>]/g, "\\$&");
+}
+
+function safeUrl(raw: string): string | undefined {
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return undefined;
+    return u.href.replace(/[()`<>\s]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`);
+  } catch {
+    return undefined;
+  }
+}
+
+function quote(text: string): string[] {
+  return text
+    .split("\n")
+    .map((l) => l.replace(/\u2014/g, "-").trim())
+    .map((l) => (l ? `> ${escapeDraftLine(l)}` : ">"));
+}
+
+/** Short id used in commands. */
+function shortId(id: string): string {
+  return id.slice(0, 8).replace(/[`\s]/g, "");
+}
+
+function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+function summaryLine(d: Digest): string {
+  const n = (k: string) => d.counts[k] ?? 0;
+  return [
+    n("newFits") && plural(n("newFits"), "new fit", "new fits"),
+    n("newStretches") && plural(n("newStretches"), "stretch", "stretches"),
+    n("warmNoRole") && plural(n("warmNoRole"), "warm company", "warm companies"),
+    n("followUps") && `${plural(n("followUps"), "follow-up", "follow-ups")} due`,
+    n("closed") && `${plural(n("closed"), "role", "roles")} closed`,
+    n("nearMisses") && `${plural(n("nearMisses"), "near miss", "near misses")} logged`,
+    n("pendingWatchlist") && plural(n("pendingWatchlist"), "watchlist proposal", "watchlist proposals"),
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function reviewItem(i: ReviewItem, withCommands: boolean): string[] {
+  const url = safeUrl(i.url);
+  const head = `**${escapeInline(i.title)}**, ${escapeInline(i.company)} · ${Math.round(i.score)}/100${url ? ` · [link](${url})` : ""}`;
+  const lines = [head];
+  if (i.summary) lines.push("", escapeInline(i.summary, 300));
+  if (i.draft) lines.push("", ...quote(i.draft));
+  if (withCommands) {
+    const id = shortId(i.leadId);
+    lines.push("", `\`scout approve ${id}\` · \`scout reject ${id}\``);
+  }
+  return lines;
+}
+
+function section(title: string, blocks: string[][]): string[] {
+  return blocks.length ? [`## ${title}`, "", ...blocks.flatMap((b) => [...b, ""])] : [];
+}
+
+function followUp(f: FollowUp): string[] {
+  return [
+    `**${escapeInline(f.title)}**, ${escapeInline(f.company)} · ${escapeInline(f.stage)} · quiet for ${f.quietDays} days`,
+    ...(f.draft ? ["", ...quote(f.draft)] : []),
+  ];
+}
+
+function watchCompany(w: WatchCompany): string[] {
+  const name = w.name.replace(/[`"\n\r]/g, "").trim();
+  const domain = w.domain ? ` (${escapeInline(w.domain, 80)})` : "";
+  return [
+    `**${escapeInline(w.name)}**${domain}`,
+    ...(w.reason ? ["", escapeInline(w.reason, 300)] : []),
+    "",
+    `\`scout watchlist approve "${name}"\``,
+  ];
+}
+
+function more(shown: number, total: number | undefined): string[] {
+  return total !== undefined && total > shown ? [`${total - shown} more not shown (raise digest.max_items to see them).`, ""] : [];
+}
+
+export function renderDigestMarkdown(digest: Digest): string {
+  const c = digest.counts;
+  const lines = [`# ${escapeInline(digest.pipeline, 80)}: ${escapeInline(digest.date, 40)}`, ""];
+  const summary = summaryLine(digest);
+
+  if (!summary) {
+    lines.push("Nothing new today.", "");
+    const counts = Object.entries(c)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `${escapeInline(k, 40)} ${v}`)
+      .join(", ");
+    if (counts) lines.push(`Counts: ${counts}`, "");
+    return lines.join("\n").replace(/\u2014/g, "-").trimEnd() + "\n";
+  }
+
+  lines.push(summary, "");
+  lines.push(...section("New fits", digest.newFits.map((i) => reviewItem(i, true))), ...more(digest.newFits.length, c.newFits));
+  lines.push(...section("Stretches", digest.newStretches.map((i) => reviewItem(i, true))), ...more(digest.newStretches.length, c.newStretches));
+  lines.push(...section("Warm, no role yet", digest.warmNoRole.map((i) => reviewItem(i, true))), ...more(digest.warmNoRole.length, c.warmNoRole));
+  lines.push(...section("Follow-ups due", digest.followUps.map(followUp)), ...more(digest.followUps.length, c.followUps));
+  lines.push(...section("Near misses (logged, not for action)", digest.nearMisses.map((i) => reviewItem(i, false).filter((l) => !l.startsWith(">")))));
+  lines.push(
+    ...section(
+      "Closed since last run",
+      digest.closed.map((x) => [`**${escapeInline(x.title)}**, ${escapeInline(x.company)} · closed ${escapeInline(x.closedAt, 40)}`]),
+    ),
+  );
+  lines.push(...section("Watchlist proposals (approve with scout watchlist approve <name>)", digest.pendingWatchlist.map(watchCompany)));
+  return lines.join("\n").replace(/\u2014/g, "-").trimEnd() + "\n";
+}

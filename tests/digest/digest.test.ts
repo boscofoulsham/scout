@@ -1,0 +1,187 @@
+import { describe, expect, it } from "vitest";
+import { buildDigest, renderDigestMarkdown } from "../../src/digest/index.ts";
+import type { Digest, Lead } from "../../src/types.ts";
+import { makeLead, makePipeline, makeScore, makeWarmLead } from "../fixtures/draft/make.ts";
+
+const base = { runId: "run-1", date: "2026-12-09", followUps: [], pendingWatchlist: [], counts: { fetched: 40 } };
+
+function lead(id: string, value: number, classification: "fit" | "stretch" | "near-miss", extra: Partial<Lead> = {}): Lead {
+  return makeLead({
+    id,
+    title: `Role ${id}`,
+    score: makeScore({ value, classification, summary: `${classification}: ${id}` }),
+    ...extra,
+  });
+}
+
+describe("buildDigest", () => {
+  it("ranks by score, then newest posting, and caps each list at max_items", () => {
+    const pipeline = makePipeline({ digest: { max_items: 3 } });
+    const newLeads = [
+      lead("a", 80, "fit", { postedAt: "2026-12-01T00:00:00Z" }),
+      lead("b", 95, "fit", { postedAt: "2026-11-01T00:00:00Z" }),
+      lead("c", 80, "fit", { postedAt: "2026-12-05T00:00:00Z" }),
+      lead("d", 70, "fit"),
+      lead("e", 71, "fit"),
+      lead("f", 50, "stretch"),
+    ];
+    const d = buildDigest({ ...base, pipeline, newLeads, closedLeads: [] });
+    expect(d.newFits.map((i) => i.leadId)).toEqual(["b", "c", "a"]);
+    expect(d.newStretches.map((i) => i.leadId)).toEqual(["f"]);
+    expect(d.counts).toMatchObject({ fetched: 40, newFits: 5, newStretches: 1 });
+  });
+
+  it("is independent of input order", () => {
+    const pipeline = makePipeline();
+    const leads = [lead("a", 80, "fit"), lead("b", 80, "fit"), lead("c", 90, "fit")];
+    const one = buildDigest({ ...base, pipeline, newLeads: leads, closedLeads: [] });
+    const two = buildDigest({ ...base, pipeline, newLeads: [...leads].reverse(), closedLeads: [] });
+    expect(one.newFits).toEqual(two.newFits);
+  });
+
+  it("includes near misses only when the pipeline asks for them", () => {
+    const newLeads = [lead("n", 40, "near-miss", { score: makeScore({ value: 40, classification: "near-miss", summary: 'near-miss: fails must "london" (location: Berlin)' }) })];
+    const on = buildDigest({ ...base, pipeline: makePipeline(), newLeads, closedLeads: [] });
+    const off = buildDigest({ ...base, pipeline: makePipeline({ digest: { include_near_misses: false } }), newLeads, closedLeads: [] });
+    expect(on.nearMisses[0]?.summary).toContain("fails must");
+    expect(off.nearMisses).toEqual([]);
+  });
+
+  it("puts leads with a signal under warmNoRole and never under fits", () => {
+    const warm = makeWarmLead({ score: makeScore({ classification: "fit" }) });
+    const d = buildDigest({ ...base, pipeline: makePipeline(), newLeads: [warm], closedLeads: [] });
+    expect(d.newFits).toEqual([]);
+    expect(d.warmNoRole[0]).toMatchObject({ leadId: "signal:larkspur-labs", summary: expect.any(String) });
+  });
+
+  it("falls back to the signal headline for an unscored warm lead", () => {
+    const d = buildDigest({ ...base, pipeline: makePipeline(), newLeads: [makeWarmLead()], closedLeads: [] });
+    expect(d.warmNoRole[0]).toMatchObject({ summary: "Larkspur Labs raises 4m seed round", score: 0 });
+  });
+
+  it("takes the latest non-follow-up draft", () => {
+    const drafts = [
+      { kind: "application-note" as const, text: "old", wordCount: 1, checks: [], createdAt: "2026-12-01T00:00:00Z" },
+      { kind: "application-note" as const, text: "new", wordCount: 1, checks: [], createdAt: "2026-12-08T00:00:00Z" },
+      { kind: "follow-up" as const, text: "nudge", wordCount: 1, checks: [], createdAt: "2026-12-09T00:00:00Z" },
+    ];
+    const d = buildDigest({ ...base, pipeline: makePipeline(), newLeads: [lead("a", 80, "fit", { drafts })], closedLeads: [] });
+    expect(d.newFits[0]?.draft).toBe("new");
+  });
+
+  it("lists closed roles, follow-ups and pending companies and counts them", () => {
+    const closedLeads = [makeLead({ id: "x", status: "closed", closedAt: "2026-12-08" })];
+    const followUps = [{ leadId: "y", title: "T", company: "C", stage: "applied" as const, quietDays: 8, draft: "hi" }];
+    const pendingWatchlist = [{ name: "Larkspur Labs", origin: "signal" as const, status: "pending-review" as const }];
+    const d = buildDigest({ ...base, pipeline: makePipeline(), newLeads: [], closedLeads, followUps, pendingWatchlist });
+    expect(d.closed).toEqual([{ leadId: "x", title: "Product Analyst", company: "Kestrel Health", closedAt: "2026-12-08" }]);
+    expect(d.counts).toMatchObject({ closed: 1, followUps: 1, pendingWatchlist: 1 });
+  });
+});
+
+describe("renderDigestMarkdown", () => {
+  const full = (): Digest =>
+    buildDigest({
+      ...base,
+      pipeline: makePipeline(),
+      newLeads: [
+        lead("ashby:kestrel-demo:1", 90, "fit", { drafts: [{ kind: "application-note", text: "Hi team,\n\nI would like the role.", wordCount: 7, checks: [], createdAt: "2026-12-09T00:00:00Z" }] }),
+        lead("ashby:kestrel-demo:2", 60, "stretch"),
+        lead("ashby:kestrel-demo:3", 40, "near-miss"),
+        makeWarmLead(),
+      ],
+      closedLeads: [makeLead({ id: "z", title: "Old Role", closedAt: "2026-12-08" })],
+      followUps: [{ leadId: "f", title: "Analyst", company: "Heron Works", stage: "applied", quietDays: 8, draft: "Just checking in." }],
+      pendingWatchlist: [{ name: "Larkspur Labs", domain: "larkspur.example", origin: "signal", status: "pending-review", reason: "raised a seed round" }],
+    });
+
+  it("renders the title, one summary line and the sections in order", () => {
+    const md = renderDigestMarkdown(full());
+    const lines = md.split("\n");
+    expect(lines[0]).toBe("# jobs-demo: 2026-12-09");
+    expect(lines[2]).toBe("1 new fit, 1 stretch, 1 warm company, 1 follow-up due, 1 role closed, 1 near miss logged, 1 watchlist proposal");
+    const headings = lines.filter((l) => l.startsWith("## "));
+    expect(headings).toEqual([
+      "## New fits",
+      "## Stretches",
+      "## Warm, no role yet",
+      "## Follow-ups due",
+      "## Near misses (logged, not for action)",
+      "## Closed since last run",
+      "## Watchlist proposals (approve with scout watchlist approve <name>)",
+    ]);
+  });
+
+  it("renders an item with score, link, reason, quoted draft and commands", () => {
+    const md = renderDigestMarkdown(full());
+    expect(md).toContain("**Role ashby:kestrel-demo:1**, Kestrel Health");
+    expect(md).toContain("Kestrel Health · 90/100 · [link](https://jobs.kestrelhealth.example/roles/4411)");
+    expect(md).toContain("fit: ashby:kestrel-demo:1");
+    expect(md).toContain("> Hi team,\n>\n> I would like the role.");
+    expect(md).toContain("`scout approve ashby:ke` · `scout reject ashby:ke`");
+    expect(md).toContain('`scout watchlist approve "Larkspur Labs"`');
+  });
+
+  it("gives near misses a reason but no draft or commands", () => {
+    const md = renderDigestMarkdown(full());
+    const section = md.split("## Near misses")[1]?.split("## Closed")[0] ?? "";
+    expect(section).toContain("near-miss:");
+    expect(section).not.toContain("scout approve");
+  });
+
+  it("escapes markdown and never links a non-http URL", () => {
+    const hostile = lead("evil", 90, "fit", {
+      title: "Analyst](javascript:alert(1)) <!-- hidden --> **bold**",
+      company: "Acme_[x](http://evil.example) \u2014 Ltd",
+      url: "javascript:alert(1)",
+      score: makeScore({ summary: "# heading\n- list <script>x</script>" }),
+    });
+    const md = renderDigestMarkdown(buildDigest({ ...base, pipeline: makePipeline(), newLeads: [hostile], closedLeads: [] }));
+    expect(md).not.toMatch(/(?<!\\)\]\(/);
+    expect(md).not.toMatch(/(?<!\\)<(!--|script)/);
+    expect(md).toContain("\\]\\(javascript:alert\\(1\\)\\)");
+    expect(md).toContain("\\<\\!-- hidden --\\>");
+    expect(md).not.toMatch(/(?<!\\)\(javascript:/);
+    expect(md).not.toMatch(/(?<!\\)\]\(http/);
+    expect(md).not.toContain("\u2014");
+    expect(md).not.toMatch(/^# heading/m);
+    expect(md).not.toMatch(/^- list/m);
+    expect(md).toContain("Acme\\_\\[x\\]");
+  });
+
+  it("neutralises link syntax inside a draft but keeps its wording", () => {
+    const hostile = lead("evil", 90, "fit", {
+      drafts: [{ kind: "outreach", text: "Re [x](javascript:alert(1)) <b>hi</b>", wordCount: 3, checks: [], createdAt: "2026-12-09T00:00:00Z" }],
+    });
+    const md = renderDigestMarkdown(buildDigest({ ...base, pipeline: makePipeline(), newLeads: [hostile], closedLeads: [] }));
+    expect(md).toContain("> Re \\[x\\](javascript:alert(1)) \\<b\\>hi\\</b\\>");
+  });
+
+  it("encodes brackets in a good URL so it cannot end the link early", () => {
+    const l = lead("a", 90, "fit", { url: "https://jobs.example/a(b)c d" });
+    const md = renderDigestMarkdown(buildDigest({ ...base, pipeline: makePipeline(), newLeads: [l], closedLeads: [] }));
+    expect(md).toContain("[link](https://jobs.example/a%28b%29c%20d)");
+  });
+
+  it("says so on an empty day and still shows the counts", () => {
+    const d = buildDigest({ ...base, pipeline: makePipeline(), newLeads: [], closedLeads: [] });
+    const md = renderDigestMarkdown(d);
+    expect(md).toBe(
+      "# jobs-demo: 2026-12-09\n\nNothing new today.\n\nCounts: closed 0, fetched 40, followUps 0, nearMisses 0, newFits 0, newStretches 0, pendingWatchlist 0, warmNoRole 0\n",
+    );
+  });
+
+  it("notes when a list was cut by max_items", () => {
+    const pipeline = makePipeline({ digest: { max_items: 1 } });
+    const md = renderDigestMarkdown(
+      buildDigest({ ...base, pipeline, newLeads: [lead("a", 90, "fit"), lead("b", 80, "fit")], closedLeads: [] }),
+    );
+    expect(md).toContain("1 more not shown");
+    expect(md).toContain("2 new fits");
+  });
+
+  it("contains no em dash even when the data does", () => {
+    const l = lead("a", 90, "fit", { title: "A \u2014 B", drafts: [{ kind: "outreach", text: "x \u2014 y", wordCount: 3, checks: [], createdAt: "2026-12-09T00:00:00Z" }] });
+    expect(renderDigestMarkdown(buildDigest({ ...base, pipeline: makePipeline(), newLeads: [l], closedLeads: [] }))).not.toContain("\u2014");
+  });
+});
