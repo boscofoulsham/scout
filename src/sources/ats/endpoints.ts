@@ -17,6 +17,9 @@ export interface AtsEndpoint {
   /**
    * Patterns that identify the ATS and capture the board id (group 1) from a careers URL,
    * a link on a careers page, or an embed script src. Matched case-insensitively.
+   * They run over whole fetched pages, so every quantifier is bounded, and a board taken from a
+   * subdomain must start the hostname: without the lookbehind, a long run of letters is retried
+   * from every position and costs seconds.
    */
   patterns: RegExp[];
   /** Response format of listUrl. */
@@ -31,9 +34,9 @@ export const ATS_ENDPOINTS: Record<BoardAts, AtsEndpoint> = {
     listUrl: (b) => `https://api.ashbyhq.com/posting-api/job-board/${enc(b)}?includeCompensation=true`,
     boardPageUrl: (b) => `https://jobs.ashbyhq.com/${enc(b)}`,
     patterns: [
-      /jobs\.ashbyhq\.com\/([A-Za-z0-9._~%-]+)/i,
-      /api\.ashbyhq\.com\/posting-api\/job-board\/([A-Za-z0-9._~%-]+)/i,
-      /ashbyhq\.com\/embed\?[^"']*organizationHostedJobsPageName=([A-Za-z0-9._~%-]+)/i,
+      /jobs\.ashbyhq\.com\/([A-Za-z0-9._~%-]{1,200})/i,
+      /api\.ashbyhq\.com\/posting-api\/job-board\/([A-Za-z0-9._~%-]{1,200})/i,
+      /ashbyhq\.com\/embed\?[^"'\s<>]{0,500}?organizationHostedJobsPageName=([A-Za-z0-9._~%-]{1,200})/i,
     ],
     format: "json",
   },
@@ -42,8 +45,8 @@ export const ATS_ENDPOINTS: Record<BoardAts, AtsEndpoint> = {
     listUrl: (b) => `https://api.lever.co/v0/postings/${enc(b)}?mode=json`,
     boardPageUrl: (b) => `https://jobs.lever.co/${enc(b)}`,
     patterns: [
-      /jobs\.(?:eu\.)?lever\.co\/([A-Za-z0-9._~%-]+)/i,
-      /api\.(?:eu\.)?lever\.co\/v0\/postings\/([A-Za-z0-9._~%-]+)/i,
+      /jobs\.(?:eu\.)?lever\.co\/([A-Za-z0-9._~%-]{1,200})/i,
+      /api\.(?:eu\.)?lever\.co\/v0\/postings\/([A-Za-z0-9._~%-]{1,200})/i,
     ],
     format: "json",
   },
@@ -52,9 +55,9 @@ export const ATS_ENDPOINTS: Record<BoardAts, AtsEndpoint> = {
     listUrl: (b) => `https://boards-api.greenhouse.io/v1/boards/${enc(b)}/jobs?content=true`,
     boardPageUrl: (b) => `https://job-boards.greenhouse.io/${enc(b)}`,
     patterns: [
-      /(?:job-)?boards(?:\.eu)?\.greenhouse\.io\/(?!embed\b)([A-Za-z0-9._~%-]+)/i,
-      /boards-api\.greenhouse\.io\/v1\/boards\/([A-Za-z0-9._~%-]+)/i,
-      /greenhouse\.io\/embed\/job_board(?:\/js)?\?for=([A-Za-z0-9._~%-]+)/i,
+      /(?:job-)?boards(?:\.eu)?\.greenhouse\.io\/(?!embed\b)([A-Za-z0-9._~%-]{1,200})/i,
+      /boards-api\.greenhouse\.io\/v1\/boards\/([A-Za-z0-9._~%-]{1,200})/i,
+      /greenhouse\.io\/embed\/job_board(?:\/js)?\?for=([A-Za-z0-9._~%-]{1,200})/i,
     ],
     format: "json",
   },
@@ -63,9 +66,9 @@ export const ATS_ENDPOINTS: Record<BoardAts, AtsEndpoint> = {
     listUrl: (b) => `https://www.workable.com/api/accounts/${enc(b)}?details=true`,
     boardPageUrl: (b) => `https://apply.workable.com/${enc(b)}/`,
     patterns: [
-      /apply\.workable\.com\/(?!api\b|j\/)([A-Za-z0-9._~%-]+)/i,
-      /([A-Za-z0-9-]+)\.workable\.com/i,
-      /workable\.com\/api\/(?:v1\/widget\/)?accounts\/([A-Za-z0-9._~%-]+)/i,
+      /apply\.workable\.com\/(?!api\b|j\/)([A-Za-z0-9._~%-]{1,200})/i,
+      /(?<![A-Za-z0-9.-])([A-Za-z0-9-]{1,63})\.workable\.com/i,
+      /workable\.com\/api\/(?:v1\/widget\/)?accounts\/([A-Za-z0-9._~%-]{1,200})/i,
     ],
     format: "json",
   },
@@ -74,21 +77,21 @@ export const ATS_ENDPOINTS: Record<BoardAts, AtsEndpoint> = {
     // Teamtailor's JSON API needs a company key; the public career site publishes an RSS feed.
     listUrl: (b) => `https://${enc(b)}.teamtailor.com/jobs.rss?per_page=100`,
     boardPageUrl: (b) => `https://${enc(b)}.teamtailor.com/jobs`,
-    patterns: [/([A-Za-z0-9-]+)\.teamtailor\.com/i],
+    patterns: [/(?<![A-Za-z0-9.-])([A-Za-z0-9-]{1,63})\.teamtailor\.com/i],
     format: "rss",
   },
   recruitee: {
     type: "recruitee",
     listUrl: (b) => `https://${enc(b)}.recruitee.com/api/offers/`,
     boardPageUrl: (b) => `https://${enc(b)}.recruitee.com/`,
-    patterns: [/([A-Za-z0-9-]+)\.recruitee\.com/i],
+    patterns: [/(?<![A-Za-z0-9.-])([A-Za-z0-9-]{1,63})\.recruitee\.com/i],
     format: "json",
   },
   personio: {
     type: "personio",
     listUrl: (b) => `https://${enc(b)}.jobs.personio.de/xml`,
     boardPageUrl: (b) => `https://${enc(b)}.jobs.personio.de/`,
-    patterns: [/([A-Za-z0-9-]+)\.jobs\.personio\.(?:de|com)/i],
+    patterns: [/(?<![A-Za-z0-9.-])([A-Za-z0-9-]{1,63})\.jobs\.personio\.(?:de|com)/i],
     format: "xml",
   },
 };

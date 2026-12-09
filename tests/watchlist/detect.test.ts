@@ -99,3 +99,28 @@ describe("normaliseBoardId", () => {
     expect(normaliseBoardId("")).toBeNull();
   });
 });
+
+describe("detectAll on hostile input", () => {
+  it("takes a board from a vendor subdomain only when it starts the hostname", () => {
+    expect(detectAts('<a href="https://kestrel-demo.teamtailor.com/jobs">')).toEqual({ ats: "teamtailor", board: "kestrel-demo" });
+    expect(detectAts("kestrel-demo.recruitee.com")).toEqual({ ats: "recruitee", board: "kestrel-demo" });
+    // DNS labels stop at 63 characters; a longer run is not a hostname and is not cut down to one.
+    expect(detectAts(`${"k".repeat(63)}.teamtailor.com`)?.board).toBe("k".repeat(63));
+    expect(detectAts(`${"k".repeat(64)}.teamtailor.com`)).toBeNull();
+  });
+
+  it("reads an Ashby embed parameter within a normal query string, not across the whole page", () => {
+    expect(detectAts('<script src="https://jobs.ashbyhq.com/embed?version=2&organizationHostedJobsPageName=kestrel-demo">')).toEqual({ ats: "ashby", board: "kestrel-demo" });
+    expect(detectAts(`https://www.ashbyhq.com/embed?${"x".repeat(600)}&organizationHostedJobsPageName=kestrel-demo`)).toBeNull();
+  });
+
+  it.each(["a", "a.", "a-", "1-", "ashbyhq.com/embed?", "jobs.ashbyhq.com/", ".teamtailor.com", "a.teamtailor.co", "boards.greenhouse.io/"])(
+    "1 MB of %j takes well under 2 s",
+    (unit) => {
+      const text = unit.repeat(Math.ceil(1_000_000 / unit.length));
+      const t = performance.now();
+      detectAll(text);
+      expect(performance.now() - t).toBeLessThan(2000);
+    },
+  );
+});

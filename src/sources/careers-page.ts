@@ -3,8 +3,8 @@
 // The page is untrusted HTML: it is scanned with bounded patterns, never rendered or executed.
 import type { RawItem, RunContext, SourceResult } from "../types.ts";
 import { decodeEntities, htmlToText, tidy } from "../util/text.ts";
+import { anchors, jsonLdScripts, MAX_HTML_SCAN_CHARS } from "./html-scan.ts";
 
-const MAX_HTML_CHARS = 5_000_000;
 const MAX_POSTINGS = 500;
 
 type Json = Record<string, unknown>;
@@ -33,10 +33,9 @@ function resolveUrl(href: string, base: string): string | undefined {
 
 function jsonLdBlocks(html: string): unknown[] {
   const out: unknown[] = [];
-  const re = /<script\b[^>]*\btype\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script\s*>/gi;
-  for (const m of html.matchAll(re)) {
+  for (const raw of jsonLdScripts(html)) {
     try {
-      out.push(JSON.parse((m[1] ?? "").trim()));
+      out.push(JSON.parse(raw.trim()));
     } catch {
       // A malformed block is ignored; the rest of the page may still be fine.
     }
@@ -171,8 +170,8 @@ function anchorPostings(html: string, meta: PageMeta): RawItem[] {
   const pagePath = pathKey(page);
   const best = new Map<string, { title: string; generic: boolean }>();
 
-  for (const m of html.matchAll(/<a\b([^>]{0,2000})>([\s\S]{0,2000}?)<\/a\s*>/gi)) {
-    const href = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(m[1] ?? "");
+  for (const a of anchors(html)) {
+    const href = /\bhref\s{0,20}=\s{0,20}(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(a.attrs);
     const raw = href?.[1] ?? href?.[2] ?? href?.[3];
     if (!raw) continue;
     const resolved = resolveUrl(decodeEntities(raw.trim()), meta.pageUrl);
@@ -181,7 +180,7 @@ function anchorPostings(html: string, meta: PageMeta): RawItem[] {
     if (ASSET.test(url.pathname) || !sameSiteOrAts(url.hostname, page.hostname)) continue;
 
     const key = pathKey(url);
-    const text = tidy(htmlToText(m[2] ?? "").replace(/\s+/g, " "));
+    const text = tidy(htmlToText(a.inner).replace(/\s+/g, " "));
     const root = key.split("/").filter(Boolean);
     const isNav = key === pagePath || (root.length === 1 && NAV_ROOTS.has(root[0] ?? "")) || key === "";
     // Hosted boards put the posting at /<board>/<id>, with no "jobs" in the path.
@@ -212,7 +211,7 @@ export function parseCareersHtml(
   html: string,
   meta: { pageUrl: string; company: string; sourceId: string; fetchedAt: string },
 ): RawItem[] {
-  const text = html.slice(0, MAX_HTML_CHARS);
+  const text = html.slice(0, MAX_HTML_SCAN_CHARS);
   const seen = new Set<string>();
   const postings: RawItem[] = [];
   for (const block of jsonLdBlocks(text)) {

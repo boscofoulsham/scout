@@ -93,12 +93,38 @@ describe("parseFeed: hostile and broken input", () => {
     expect(big.length).toBeGreaterThan(5_000_000);
     expect(() => parseFeed(big)).toThrow(/larger than/);
   });
-  it("does not resolve external or internal entities from a DOCTYPE", () => {
-    const [e] = parseFeed(fixture("entity-attack.xml"));
-    expect(e?.title).not.toContain("root:");
-    expect(e?.title).not.toContain("lollol");
-    expect(e?.summary).not.toContain("root:");
-    expect(e?.link).toBe("https://attack.example/a");
+  it("refuses a feed whose DOCTYPE declares entities", () => {
+    expect(() => parseFeed(fixture("entity-attack.xml"))).toThrow(/declares entities/);
+  });
+  it("refuses entities hidden behind a first, harmless DOCTYPE", () => {
+    const item = "<rss><channel><item><title>t &x;</title><link>https://n.example/1</link></item></channel></rss>";
+    expect(() => parseFeed(`<!DOCTYPE a><!DOCTYPE b [<!ENTITY x "INJECTED">]>${item}`)).toThrow(/declares entities/);
+    expect(() => parseFeed(`<!DOCTYPE a><!DOCTYPE b>${item}`)).toThrow(/declares entities/);
+    let laughs = `<!ENTITY l0 "${"A".repeat(9000)}">`;
+    for (let i = 1; i < 10; i++) laughs += `<!ENTITY l${i} "${`&l${i - 1};`.repeat(10)}">`;
+    expect(() => parseFeed(`<!DOCTYPE a><!DOCTYPE b [${laughs}]>${item}`)).toThrow(/declares entities/);
+  });
+  it("accepts a lone external DOCTYPE, as old RSS 0.91 feeds carry", () => {
+    const xml =
+      '<?xml version="1.0"?><!DOCTYPE rss PUBLIC "-//Netscape Communications//DTD RSS 0.91//EN" "http://my.netscape.example/rss-0.91.dtd">' +
+      "<rss version=\"0.91\"><channel><item><title>A &amp; B</title><link>https://n.example/1</link></item></channel></rss>";
+    expect(parseFeed(xml)).toEqual([{ id: "https://n.example/1", title: "A & B", link: "https://n.example/1", summary: "" }]);
+  });
+  it.each(['<!DOCTYPE "', "<!DOCTYPE x [", "<!--", "<![CDATA[", "<!"])("refuses or reads 1 MB of %j well under 2 s", (unit) => {
+    const xml = `<rss>${unit.repeat(Math.ceil(1_000_000 / unit.length))}</rss>`;
+    const t = performance.now();
+    try {
+      parseFeed(xml);
+    } catch {
+      // Refusing is a fine answer; only the time matters here.
+    }
+    expect(performance.now() - t).toBeLessThan(2000);
+  });
+  it("treats DOCTYPE text inside CDATA or a comment as text", () => {
+    const xml =
+      "<rss><channel><!-- <!DOCTYPE x [<!ENTITY y 'z'>]> --><item><title>Role</title><link>https://n.example/1</link>" +
+      "<description><![CDATA[<!DOCTYPE html><p>Hello</p>]]></description></item></channel></rss>";
+    expect(parseFeed(xml)[0]?.summary).toBe("<!DOCTYPE html><p>Hello</p>");
   });
   it("still decodes the five predefined entities and numeric references", () => {
     const [e] = parseFeed("<rss><channel><item><title>A &amp; B &lt;C&gt; &#163;5 &#x20AC;6</title><link>https://n.example/1</link></item></channel></rss>");
