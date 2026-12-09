@@ -62,9 +62,22 @@ export async function main(argv: string[], io: CliIo, overrides: Partial<CliDeps
   }
 }
 
+/**
+ * `scout ... | head -1` closes the pipe while we are still writing. That is the reader's choice, not a
+ * failure, so exit quietly with 0 instead of printing an unhandled EPIPE stack trace. Other errors still throw.
+ */
+export function exitQuietlyOnEpipe(stream: NodeJS.WriteStream, exit: (code: number) => void = process.exit): void {
+  stream.on("error", (e: NodeJS.ErrnoException) => {
+    if (e.code === "EPIPE") exit(0);
+    else throw e;
+  });
+}
+
 // Run only when started as a program (also through the npm bin symlink), not when imported by tests.
 const entry = process.argv[1];
 if (entry !== undefined && import.meta.url === pathToFileURL(realpathSync(entry)).href) {
+  exitQuietlyOnEpipe(process.stdout);
+  exitQuietlyOnEpipe(process.stderr);
   process.exitCode = await main(process.argv.slice(2), {
     stdout: (text) => void process.stdout.write(text),
     stderr: (text) => void process.stderr.write(text),

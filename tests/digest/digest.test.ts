@@ -168,12 +168,51 @@ describe("renderDigestMarkdown", () => {
     expect(md).toContain("[link](https://jobs.example/a%28b%29c%20d)");
   });
 
-  it("says so on an empty day and still shows the counts", () => {
-    const d = buildDigest({ ...base, pipeline: makePipeline(), newLeads: [], closedLeads: [] });
+  it("says so on an empty day and shows a friendly subset of the counts", () => {
+    const counts = { fetched: 40, new: 3, merged: 2, duplicatesSkipped: 5, nearMiss: 1, reject: 4, warnings: 0 };
+    const d = buildDigest({ ...base, counts, pipeline: makePipeline(), newLeads: [], closedLeads: [] });
     const md = renderDigestMarkdown(d);
     expect(md).toBe(
-      "# jobs-demo: 2026-12-09\n\nNothing new today.\n\nCounts: closed 0, fetched 40, followUps 0, nearMisses 0, newFits 0, newStretches 0, pendingWatchlist 0, warmNoRole 0\n",
+      "# jobs-demo: 2026-12-09\n\nNothing new today.\n\nCounts: 40 fetched, 3 new, 2 merged as duplicates, 5 already seen, 0 closed\n",
     );
+    expect(md).not.toMatch(/nearMiss|newFits|followUps/);
+  });
+
+  it("does not call an empty day with source problems quiet", () => {
+    const warnings = ["ashby kestrel-health-demo: HTTP 404", "funding-news: timed out"];
+    const md = renderDigestMarkdown(buildDigest({ ...base, pipeline: makePipeline(), newLeads: [], closedLeads: [], warnings }));
+    expect(md).toContain("Nothing new today, but 2 source problems.");
+    expect(md).toContain("## Source problems\n\n- ashby kestrel-health-demo: HTTP 404\n- funding-news: timed out\n");
+    expect(md).toContain("The full list is in the run output.");
+    expect(md.indexOf("## Source problems")).toBeLessThan(md.indexOf("Counts:"));
+  });
+
+  it("puts source problems after the summary and before the leads on a normal day", () => {
+    const newLeads = [lead("a", 90, "fit")];
+    const md = renderDigestMarkdown(buildDigest({ ...base, pipeline: makePipeline(), newLeads, closedLeads: [], warnings: ["rss: bad XML"] }));
+    expect(md).toContain("1 new fit, 1 source problem\n");
+    const at = (t: string) => md.indexOf(t);
+    expect(at("1 source problem")).toBeLessThan(at("## Source problems"));
+    expect(at("## Source problems")).toBeLessThan(at("## New fits"));
+  });
+
+  it("shows at most ten source problems and counts the rest", () => {
+    const warnings = Array.from({ length: 13 }, (_, i) => `source ${i}: failed`);
+    const md = renderDigestMarkdown(buildDigest({ ...base, pipeline: makePipeline(), newLeads: [], closedLeads: [], warnings }));
+    expect(md).toContain("- source 9: failed");
+    expect(md).not.toContain("source 10: failed");
+    expect(md).toContain("- and 3 more");
+    expect(md).toContain("13 source problems");
+  });
+
+  it("escapes and flattens source problems", () => {
+    const warnings = ["bad <script>alert(1)</script> [x](http://evil.example)\n# heading \u2014 more", "- fake list"];
+    const md = renderDigestMarkdown(buildDigest({ ...base, pipeline: makePipeline(), newLeads: [], closedLeads: [], warnings }));
+    expect(md).not.toContain("<script>");
+    expect(md).not.toContain("[x](");
+    expect(md).not.toContain("\u2014");
+    expect(md).toContain("- \\- fake list");
+    expect(md.split("\n").filter((l) => l.startsWith("#"))).toEqual(["# jobs-demo: 2026-12-09", "## Source problems"]);
   });
 
   it("notes when a list was cut by max_items", () => {

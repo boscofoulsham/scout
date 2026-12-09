@@ -3,8 +3,11 @@
 # Everything below is fictional placeholder data. Replace it with your own, then check the file:
 #   scout validate pipelines/partnerships.yml
 #
-# scout watches public news for organisations that look like good partners, scores them against
+# scout watches news and lists for organisations that look like good partners, scores them against
 # the rules in "criteria" and drafts a short first note. It never sends anything.
+#
+# The first run works offline: it reads the two example organisations in inbox.csv (next to this file).
+# Try it, approve or reject a lead, then replace the examples with real sources.
 
 version: 1
 name: partnerships
@@ -20,62 +23,79 @@ profile:
   sign_off: Kind regards, Robin
 
 sources:
+  # Every active company in the watchlist below, through whichever board scout finds for it.
+  - id: watchlist
+    type: watchlist
+
+  # Your own list, read from a file. This one makes the first run work offline.
+  # Paths are relative to this pipeline file. mapping says which column holds which field:
+  # title, company and url are required; location, description, postedAt, externalId and
+  # companyDomain are optional.
+  - id: inbox
+    type: csv
+    path: inbox.csv   # Organisations you found by hand: one row per organisation, with its website as the url.
+    mapping: { title: title, company: company, url: url, description: description }
+
+  # More sources to try. Uncomment one, edit it, then run "scout validate".
   # Entries that each name an organisation: openings, launches, awards, local news.
-  - id: local-news
-    type: rss
-    url: https://localnews.example/health.xml
-    item_kind: company
+  # - id: local-news
+  #   type: rss
+  #   url: https://localnews.example/health.xml
+  #   item_kind: company
 
-  # Funding news, because a newly funded organisation is often ready to try new tools.
-  - id: funding-news
-    type: funding-rss
-    url: https://news.example/funding.rss
-    keywords: [grant, funding, raises]
+  # Funding news. A headline that matches a keyword becomes a signal: a company worth watching.
+  # - id: funding-news
+  #   type: funding-rss
+  #   url: https://news.example/funding.rss
+  #   keywords: [grant, funding, raises]
 
-# Organisations you already know about.
-watchlist:
-  - name: Birchfield Clinic
-    domain: birchfieldclinic.example
+# Organisations you already know about. Give a domain or a careers_url.
+watchlist: []   # replace with the list below when you have companies to add
+# watchlist:
+#   - name: Example Clinic
+#     domain: yourcompany.example
+#   - name: Another Group
+#     careers_url: https://another.example/about
 
+# Signals come from funding-rss sources. They are off until you add one above: set both to true
+# to propose the companies they name for the watchlist (you approve each one) and to show them as
+# "warm, no role yet" with an outreach draft. "match" limits which headlines count.
 signals:
-  auto_add: true
-  warm_leads: true
-  match:
-    field: text
-    any: [clinic, surgery, practice, community]
+  auto_add: false
+  warm_leads: false
+  # match:
+  #   field: text
+  #   any: [health, clinical]
 
+# How to judge a lead. Phrase matching ignores case and works on whole words.
 criteria:
   must:
     - id: right-kind
-      description: A clinic, practice or community health group.
+      description: The kind of organisation you want to work with.
       when:
         field: text
-        any: [clinic, surgery, practice, community health, charity]
+        any: [clinic, surgery, practice, community]   # EDIT: words that describe a good partner
   exclude:
     - id: competitor
       when:
         field: text
-        any: [appointment reminder software, patient messaging platform]
+        any: [appointment reminder software]   # EDIT: organisations to leave alone
   prefer:
     - id: new-or-growing
-      weight: 40
+      weight: 50
       when:
         field: text
-        any: [opens, opening, expands, new site, grant]
-    - id: local
-      weight: 35
+        any: [opens, opening, expands, new site, grant]   # EDIT: signs that they are ready to try something new
+    - id: open-to-pilots
+      weight: 50
       when:
         field: text
-        any: [london, south east]
-    - id: small
-      weight: 25
-      when:
-        field: extraction.headcount
-        lte: 50
+        any: [pilot, trial, programme]   # EDIT: signs that they are open to your offer
   thresholds:
     fit: 60
     stretch: 40
     near_miss: 25
+
 
 stages: [found, approved, applied, replied, interview, offer, rejected, withdrawn]
 # For partnerships, read the stages as: applied = contacted, replied = replied, interview = meeting, offer = agreed.
