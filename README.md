@@ -52,7 +52,7 @@ Every line says why. The number is the share of your preference weight a lead ea
 | Guessed ATS slugs 404, and some boards block access | A watchlist with ATS auto-discovery. Boards are found from the careers page, and a guess is verified against the vendor's endpoint before it is used. |
 | Listings show up late on aggregators | Funding signals propose newly funded companies for the watchlist (you approve each one), and scout then polls their boards directly at the source. |
 | The same role arrives from several sources | Cross-source dedupe. One role reported by an ATS, a feed and your CSV is one lead with three sources. |
-| Closed roles linger | Open leads are re-verified every run (a fully read board closes what it no longer lists; other postings get up to 50 page checks per run) and closed with the date. |
+| Closed roles linger | Open leads you have not rejected are re-verified every run (a fully read board closes what it no longer lists; other postings get up to 50 page checks per run) and closed with the date. |
 | Four noisy alerts a day | One ranked daily digest. Instant alerts only at or above a score you set. |
 | Nothing tracks what happens after you apply | Stages and follow-up nudges, drafted when a lead has been quiet too long. |
 | No evidence of what works | Outcome analytics: Wilson 95% intervals and the sample size beside every rate. |
@@ -191,11 +191,11 @@ Seven of the 125 test leads are misclassified, and the full run lists each one. 
 | Dedupe precision | 1 | 1 |
 | Fit precision / recall | 0.914 / 0.914 | 0.914 / 0.914 |
 
-Both columns come from today's `evals/run.ts`, which pools duplicate pairs across the four pipelines; the first-run column is that script run against commit `6a6fc21`, the code as it stood at the first full run.
+Both columns come from today's `evals/run.ts`, which pools duplicate pairs across the four pipelines; the first-run column is that script run against commit `6a6fc21`, the code as it stood at the first full run (it needs one small shim there, because the shared `extractionText` helper did not exist yet).
 
 **Does a model help?** Each pipeline can let a model nudge the rules score by up to 15 points (off by default, never able to overturn an exclusion). I measured it on the test split with `node evals/model-eval.ts` in CI, using `claude-haiku-5-5`: it made things worse. Label accuracy fell from 0.944 to 0.92 and fit precision from 0.914 to 0.868, while fit recall rose from 0.914 to 0.943; it changed five labels, and four of those changes were wrong. The misses that remain are idioms ("spearheaded the round", "betting on" as a figure of speech, British Columbia read as British) that a bounded nudge cannot reach, so model scoring stays off in every example.
 
-**In CI.** [`eval.yml`](.github/workflows/eval.yml) runs the gates and the floors on the test split through [markscheme](https://github.com/boscofoulsham/markscheme) on every push and publishes the badge from `main`. [`smoke.yml`](.github/workflows/smoke.yml) checks the ATS adapters every week against each vendor's own live careers board; on 9 December 2026 Ashby, Greenhouse, Lever, Workable, Teamtailor and Personio boards all parsed (73, 14, 10, 1, 20 and 54 postings), and Recruitee was inconclusive because I could not find Recruitee's own board.
+**In CI.** [`eval.yml`](.github/workflows/eval.yml) runs the gates and the floors on the test split through [markscheme](https://github.com/boscofoulsham/markscheme) on every push and publishes the badge from `main`. [`smoke.yml`](.github/workflows/smoke.yml) checks the ATS adapters every week against each vendor's own live careers board; on 9 December 2026 Ashby, Greenhouse, Lever, Workable, Teamtailor and Personio boards all parsed (73, 14, 10, 1, 19 and 53 postings in the workflow run), and Recruitee was inconclusive because I could not find Recruitee's own board.
 
 ## Use it from Claude (MCP)
 
