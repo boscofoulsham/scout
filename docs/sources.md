@@ -1,6 +1,16 @@
 # Sources and their terms
 
-scout only reads public, unauthenticated feeds that a company publishes for its own careers page, plus feeds and files you configure yourself. It identifies itself with a `scout/<version>` user agent that links to this repository, waits at least one second between requests to the same host, times out after 20 seconds and refuses responses over 5 MB.
+scout only reads public, unauthenticated pages and feeds: the job feeds that companies publish through their applicant tracking system (ATS), the careers pages and posting pages of the companies you watch, plus feeds and files you configure yourself. It identifies itself with a `scout/<version>` user agent that links to this repository, waits at least one second between requests to the same host, times out after 20 seconds and refuses bodies over 5 MB.
+
+Scout does more than one request per board per run. Finding a company's board, and checking later that a posting is still open, both fetch pages beyond the feeds you list. The next section gives the numbers. Keep your watchlist to companies you actually care about.
+
+## How many requests
+
+- **Fetching a board you configured:** one request per board per run.
+- **Discovery** (`scout watchlist discover`, and the run itself for a watchlist company that has no board yet): up to 20 requests per company. It first tries 5 pages on the company's own domain (`/careers`, `/jobs`, `careers.<domain>`, `jobs.<domain>` and the home page), looking for links and embeds that name a board. If that finds nothing, it guesses board names at the 7 vendors below and fetches each guess to verify it. A guess is accepted only if the vendor answers with a real job list.
+- **Re-verification:** each run checks that open leads are still live. A lead whose board was fetched this run costs nothing extra. For the rest, scout fetches the posting page itself, on the posting's own host, up to 50 posting pages per run. The leads checked longest ago go first, and the rest wait for the next run.
+
+All of this is spread across hosts and paced at one request per second per host.
 
 Checked on 9 December 2026 against each vendor's own documentation. "Not stated" means the page we read says nothing about limits or automated use. That is not the same as permission, so keep polling gentle (scout's defaults: one request per board per run, a few runs a day).
 

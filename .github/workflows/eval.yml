@@ -8,8 +8,36 @@ on:
 
 permissions: {}
 
+# Action references stay on major tags for readability. Pinning each to a full commit SHA is the
+# stricter option, as markscheme does.
 jobs:
+  # Pull requests and branch pushes: read-only token, no badge.
   eval:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.x"
+          cache: npm
+      - run: npm ci
+      - name: Full eval report
+        run: node evals/run.ts --split test
+      - uses: boscofoulsham/markscheme@v1
+        with:
+          working-directory: evals
+          config: markscheme.yml
+          publish-badge: false
+          artifact-name: scout-eval
+
+  # Pushes to main: the only run that may write, because it publishes the badge.
+  eval-publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -28,5 +56,5 @@ jobs:
         with:
           working-directory: evals
           config: markscheme.yml
-          publish-badge: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          publish-badge: true
           artifact-name: scout-eval

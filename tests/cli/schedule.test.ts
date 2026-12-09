@@ -46,6 +46,16 @@ describe("examples/schedule/github-actions.yml", () => {
     expect(text).not.toContain("upload-artifact");
   });
 
+  it("keeps the write token off disk until the commit step", () => {
+    const steps = workflow.jobs.scout?.steps ?? [];
+    const checkout = steps.find((s) => s.uses?.startsWith("actions/checkout"));
+    expect(checkout).toMatchObject({ with: { "persist-credentials": false } });
+    const commit = steps.find((s) => s.name === "Commit state");
+    expect(commit?.env).toEqual({ GITHUB_TOKEN: "${{ github.token }}" });
+    expect(commit?.run).toContain('git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD');
+    expect(steps.find((s) => s.name === "Run scout")?.env ?? {}).not.toHaveProperty("GITHUB_TOKEN");
+  });
+
   it("keeps secrets and the issues permission commented out until needed", () => {
     const run = workflow.jobs.scout?.steps.find((s) => s.name === "Run scout");
     expect(run?.env ?? {}).not.toHaveProperty("ANTHROPIC_API_KEY");
