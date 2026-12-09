@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { FIXTURE_PIPELINE, harness, lead, memoryStore, tempDir } from "./helpers.ts";
+
+const WITH_BANK = new URL("../fixtures/cli/with-story-bank.yml", import.meta.url).pathname;
+
+describe("scout answer", () => {
+  it("prints a draft, the stories used and the checks", async () => {
+    const h = harness();
+    expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "Tell us how you saved money on suppliers"])).toBe(0);
+    expect(h.stdout()).toContain("Saved £86k over twelve months.");
+    expect(h.stdout()).toContain("Stories used: Supplier review");
+    expect(h.stdout()).toContain("pass  numbers-traceable");
+    expect(h.stdout()).toContain("pass  word-limit");
+    expect(h.stdout()).toContain("Nothing was sent.");
+  });
+
+  it("uses the lead's title and description to pick stories", async () => {
+    const h = harness();
+    const store = memoryStore(tempDir(), {
+      leads: [lead({ title: "Pricing Analyst", description: "Own the pricing model and revenue." })],
+    });
+    const code = await h.run(["answer", "--pipeline", WITH_BANK, "--question", "Describe a result you are proud of", "--lead", "ashby:kestrel"], { fileStore: () => store });
+    expect(code).toBe(0);
+    expect(h.stdout()).toContain("Lead: Kestrel Health: Pricing Analyst");
+    expect(h.stdout()).toContain("Stories used: Pricing model");
+    expect(h.stdout()).toContain("£210k");
+  });
+
+  it("fails when the lead is unknown", async () => {
+    const h = harness();
+    const store = memoryStore(tempDir(), { leads: [] });
+    expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "pricing", "--lead", "nope-nope"], { fileStore: () => store })).toBe(1);
+    expect(h.stderr()).toContain("No lead matches");
+  });
+
+  it("fails honestly when no story relates to the question", async () => {
+    const h = harness();
+    expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "Why astronomy?"])).toBe(1);
+    expect(h.stderr()).toContain("nothing honest to draft");
+    expect(h.stdout()).not.toContain("Draft:");
+  });
+
+  it("needs --question and a pipeline with a story_bank", async () => {
+    const a = harness();
+    expect(await a.run(["answer", "--pipeline", WITH_BANK])).toBe(2);
+    expect(a.stderr()).toContain("--question");
+    const b = harness();
+    expect(await b.run(["answer", "--pipeline", FIXTURE_PIPELINE, "--question", "pricing"])).toBe(2);
+    expect(b.stderr()).toContain("no story_bank");
+  });
+
+  it("reports a missing story bank file", async () => {
+    const h = harness();
+    const dir = tempDir();
+    const { writeFileSync, readFileSync } = await import("node:fs");
+    const file = `${dir}/p.yml`;
+    writeFileSync(file, readFileSync(WITH_BANK, "utf8").replace("story-bank.md", "gone.md"));
+    expect(await h.run(["answer", "--pipeline", file, "--question", "pricing"])).toBe(2);
+    expect(h.stderr()).toContain("cannot read story bank gone.md");
+  });
+
+  it("is listed in the help", async () => {
+    const h = harness();
+    expect(await h.run(["answer", "--help"])).toBe(0);
+    expect(h.stdout()).toContain("story_bank");
+  });
+});

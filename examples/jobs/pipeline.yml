@@ -22,6 +22,10 @@ profile:
     built the weekly performance pack and the pricing model. Looking for a
     first role close to the founders at a seed or Series A startup in London.
 
+# Optional: achievements for `scout answer`, relative to this file. Try
+#   scout answer --pipeline examples/jobs/pipeline.yml --question "Tell us about a time you saved money"
+story_bank: story-bank.md
+
 # Where to look. Each source returns open roles; scout merges duplicates, so a
 # role listed on an ATS, in a feed and in your own CSV becomes one lead.
 sources:

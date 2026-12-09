@@ -263,6 +263,14 @@ Every result that carries lead text puts it inside one `<lead_data id="...">` bl
 
 **HTTP mode.** `--http` (port 8787) or `--http=<port>` serves `POST /mcp` instead of stdio. It binds to `127.0.0.1` by default and refuses requests with a foreign `Host` header. On loopback no token is needed, but if `SCOUT_MCP_TOKEN` is set every request must send it as a bearer token. `--host` to any other address will not start without `SCOUT_MCP_TOKEN`. I tried it: `--host 0.0.0.0` exits 1 with "Refusing to listen on 0.0.0.0 without a bearer token".
 
+## Extras
+
+Optional, and none of them change what scout does by default.
+
+- **Story bank.** Point a pipeline at a markdown file of achievements with `story_bank:` and run `scout answer --pipeline examples/jobs/pipeline.yml --question "..."`. It copies the best-matching sentences from your own stories and checks that every number in the draft appears in the file. Example: [`examples/jobs/story-bank.md`](examples/jobs/story-bank.md).
+- **Browser assist.** [`docs/browser-assist.md`](docs/browser-assist.md) describes how to pre-fill an application form with a browser agent from a lead and its drafts, with you pressing submit.
+- **Review skill.** [`skills/scout-review`](skills/scout-review/README.md) is a Claude Agent Skill that walks your digest and follow-ups one lead at a time over MCP and records a decision only when you say so.
+
 ## Sources and their terms
 
 scout reads public, unauthenticated feeds that companies publish for their own careers pages, plus feeds and files you configure yourself.

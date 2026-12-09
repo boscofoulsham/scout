@@ -1,4 +1,5 @@
 // The command table: name, one-line summary and handler.
+import { answerCommand } from "./answer.ts";
 import { digestCommand } from "./digest.ts";
 import { followupsCommand } from "./followups.ts";
 import { initCommand } from "./init.ts";
@@ -19,6 +20,7 @@ export const COMMANDS: { name: string; summary: string; run: Command }[] = [
   { name: "reject", summary: "reject a lead, with a reason", run: rejectCommand },
   { name: "stage", summary: "record a stage change (applied, replied, ...)", run: stageCommand },
   { name: "followups", summary: "list due follow-ups with drafts", run: followupsCommand },
+  { name: "answer", summary: "draft an application answer from your story bank", run: answerCommand },
   { name: "watchlist", summary: "list, approve, reject or discover companies", run: watchlistCommand },
   { name: "insights", summary: "what led to replies, with sample sizes", run: insightsCommand },
   { name: "tune", summary: "propose criteria changes as a diff", run: tuneCommand },

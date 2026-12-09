@@ -264,6 +264,8 @@ export const PipelineSchema = z
       })
       .strict()
       .default({ summary: "", name: "", sign_off: "" }),
+    /** Optional markdown file of achievements for `scout answer`, relative to the pipeline file. */
+    story_bank: z.string().min(1).optional(),
     sources: z.array(SourceConfigSchema).min(1),
     watchlist: z.array(WatchEntrySchema).default([]),
     signals: z
