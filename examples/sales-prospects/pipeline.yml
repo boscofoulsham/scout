@@ -1,0 +1,220 @@
+# Prospecting for a fictional vendor: recently funded UK companies that are
+# hiring the person who would buy a revenue analytics tool.
+#
+# Run it with:   scout run examples/sales-prospects/pipeline.yml
+# Everything here is fictional: companies use .example domains and ATS board
+# slugs end in -demo, so the sources below will not return live data.
+#
+# The leads are companies, not jobs. A job post is evidence that a company has
+# the problem the vendor solves ("we are hiring our first RevOps person"), and a
+# funding headline is evidence that it has the budget.
+version: 1
+name: sales-prospects
+kind: company
+
+description: >
+  UK seed to Series B software companies, 15 to 200 people, that are hiring a
+  first revenue operations hire, a head of sales operations or a sales
+  operations analyst.
+
+# The vendor and its founder. Outreach drafts are written in this voice.
+profile:
+  name: Sam Sample
+  sign_off: Sam
+  summary: >
+    I run Tallyforge, a revenue analytics tool that gives small sales teams one
+    trustworthy pipeline report without a RevOps hire. It connects to HubSpot
+    or Salesforce in an afternoon. We are a team of six, and our customers are
+    UK software companies at seed to Series B.
+
+sources:
+  # Funding news. Headlines that name a round become signals, and a company
+  # that matches the ICP below is added to the watchlist for review.
+  - id: uk-funding-feed
+    type: funding-rss
+    url: https://feeds.ukfundingwire.example/rounds.xml
+    keywords: ["seed", "Series A", "Series B", "raises", "funding"]
+
+  # Polls every company in the `watchlist` block through its own job board.
+  - id: watchlist
+    type: watchlist
+
+  # Two job feeds. Entries are read as roles, and the company behind each role
+  # becomes the lead.
+  - id: revops-jobs-rss
+    type: rss
+    url: https://feeds.revopsjobs.example/uk/all.xml
+    item_kind: role
+
+  - id: hiring-roundup-rss
+    type: rss
+    url: https://feeds.startupweekly.example/hiring/uk.xml
+    item_kind: role
+
+# Companies already known to match. With `ats` and `board` given, scout skips
+# board discovery.
+watchlist:
+  - { name: Meridian Cloud,    domain: meridiancloud.example,   ats: ashby,      board: meridian-cloud-demo }
+  - { name: Brindle Health,    domain: brindlehealth.example,   ats: lever,      board: brindle-health-demo }
+  - { name: Copperline Pay,    domain: copperlinepay.example,   ats: greenhouse, board: copperline-pay-demo }
+  - { name: Skerry Energy,     domain: skerryenergy.example,    ats: workable,   board: skerry-energy-demo }
+  - { name: Tamar Cart,        domain: tamarcart.example,       ats: recruitee,  board: tamar-cart-demo }
+  - { name: Upland Insure,     domain: uplandinsure.example,    ats: teamtailor, board: upland-insure-demo }
+
+# Signals decide which new companies join the watchlist.
+signals:
+  auto_add: true
+  warm_leads: true
+  match:
+    field: text
+    any: ["seed", "Series A", "Series B", "raises", "raised", "secures", "closes"]
+
+# The ideal customer profile. The order of evaluation is:
+#   1. any `exclude` rule matches                -> reject
+#   2. two or more hard `must` rules fail         -> reject
+#   3. exactly one hard `must` fails              -> near-miss (if the score is
+#                                                    at least thresholds.near_miss)
+#   4. all hard musts pass                        -> fit, stretch or reject by score
+# A funding headline with no role in the title fails the role-signal must on
+# purpose: it lands as a near-miss, which is the "warm, no role yet" case.
+criteria:
+  must:
+    - id: uk-based
+      description: Headquartered or hiring in the UK. Remote within the UK counts.
+      when:
+        field: location
+        any:
+          - UK
+          - United Kingdom
+          - England
+          - Scotland
+          - Wales
+          - London
+          - Manchester
+          - Bristol
+          - Edinburgh
+          - Glasgow
+          - Leeds
+          - Cambridge
+          - Oxford
+          - Birmingham
+          - Brighton
+          - Cardiff
+          - Belfast
+
+    - id: role-signal
+      description: The title names the job that signals need for revenue analytics.
+      when:
+        field: title
+        any: ["RevOps", "Revenue Operations", "Sales Operations", "Sales Ops", "GTM Operations", "Go-to-Market Operations"]
+
+    # Stage is a must only when it is stated. Most job posts do not say, and an
+    # unstated stage should not rule a company out.
+    - id: seed-to-series-b
+      description: Seed, Series A or Series B. An unstated stage passes.
+      when:
+        any_of:
+          - { field: extraction.companyStage, eq: seed, missing: pass }
+          - { field: extraction.companyStage, eq: series-a, missing: pass }
+          - { field: extraction.companyStage, eq: series-b, missing: pass }
+
+    - id: headcount-15-to-200
+      description: Big enough to have a sales team, small enough not to have a RevOps team. An unstated size passes.
+      when:
+        all_of:
+          - { field: extraction.headcount, gte: 15, missing: pass }
+          - { field: extraction.headcount, lte: 200, missing: pass }
+
+  exclude:
+    - id: recruitment-agency
+      description: An agency post is not the buyer.
+      when:
+        field: text
+        any: ["recruitment agency", "recruitment consultancy", "staffing agency", "on behalf of our client"]
+
+    - id: intern-or-graduate
+      when:
+        field: title
+        any: ["Intern", "Internship", "Graduate", "Apprentice"]
+
+    # Companies that sell something like Tallyforge do not buy it.
+    - id: competitor
+      when:
+        field: company
+        any: ["Pipemetric", "Forecastly"]
+
+  # Weights add up to 100.
+  prefer:
+    - id: first-hire
+      weight: 25
+      description: The post says this is the first person in the function.
+      when:
+        field: text
+        any: ["first RevOps", "first revenue operations", "first sales operations", "first hire", "founding", "from scratch", "greenfield"]
+
+    - id: recent-funding
+      weight: 20
+      description: The text states a recent round with an amount.
+      when:
+        field: text
+        regex: '(raised|secured|closed)\s+(a\s+)?[£$€]\d'
+
+    - id: crm-stack
+      weight: 20
+      description: Uses a CRM or sales tool Tallyforge connects to.
+      when:
+        field: text
+        any: ["Salesforce", "HubSpot", "Gong", "Clari", "Salesloft", "Pipedrive"]
+
+    - id: senior-sponsor
+      weight: 20
+      description: Reports to a revenue leader or founder, so there is a budget holder.
+      when:
+        field: text
+        regex: '\breport(s|ing)?\s+(directly\s+)?to\s+(the|our)\s+(CRO|CEO|COO|VP of Sales|VP Sales|Chief Revenue Officer|founder)'
+
+    - id: sweet-spot-size
+      weight: 15
+      description: 25 to 120 people.
+      when:
+        all_of:
+          - { field: extraction.headcount, gte: 25, missing: fail }
+          - { field: extraction.headcount, lte: 120, missing: fail }
+
+  thresholds:
+    fit: 70
+    stretch: 45
+    near_miss: 30
+
+stages: [found, approved, applied, replied, interview, offer, rejected, withdrawn]
+
+lookback:
+  first_run_days: 14
+
+# Drafts go to fits and to funded companies with no role yet. scout writes
+# them and a human sends them.
+drafts:
+  enabled: true
+  for: [fit, warm]
+  max_words: 80
+  style_notes:
+    - Open with the specific thing they just did, such as the round or the role.
+    - One sentence on what Tallyforge does, one question, no attachments.
+    - Never promise results or quote prices.
+  banned_words: [transformative, guaranteed, synergy, quick call]
+
+digest:
+  dir: digests
+  max_items: 20
+  include_near_misses: true
+
+notify:
+  instant_above: 90
+  channels:
+    - type: stdout
+
+# Prospects go quiet, so nudge once after a week and stop after two tries.
+follow_up:
+  after_days: 7
+  stages: [applied, replied]
+  max_nudges: 2
