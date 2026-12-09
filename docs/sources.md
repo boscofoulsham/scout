@@ -2,7 +2,7 @@
 
 scout only reads public, unauthenticated pages and feeds: the job feeds that companies publish through their applicant tracking system (ATS), the careers pages and posting pages of the companies you watch, plus feeds and files you configure yourself. It identifies itself with a `scout/<version>` user agent that links to this repository, waits at least one second between requests to the same host, times out after 20 seconds and refuses bodies over 5 MB.
 
-Scout does more than one request per board per run. Finding a company's board, and checking later that a posting is still open, both fetch pages beyond the feeds you list. The next section gives the numbers. Keep your watchlist to companies you actually care about.
+scout makes more than one request per board per run. Finding a company's board, and checking later that a posting is still open, both fetch pages beyond the feeds you list. The next section gives the numbers. Keep your watchlist to companies you actually care about.
 
 ## How many requests
 

@@ -2,7 +2,7 @@
 
 [![scout eval](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/boscofoulsham/scout/badges/score.json)](https://github.com/boscofoulsham/scout/actions/workflows/eval.yml) [![CI](https://github.com/boscofoulsham/scout/actions/workflows/ci.yml/badge.svg)](https://github.com/boscofoulsham/scout/actions/workflows/ci.yml) [![licence: MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
 
-I built this to run my own job search. scout watches the companies you care about, catches roles and signals the day they appear, never shows you the same thing twice, drafts the outreach, tracks every follow-up, and tells you which channels actually work. It never sends anything without you.
+I built this to run my own job search. scout watches the companies you care about, catches roles and signals the day they appear, merges duplicates and remembers what you have already seen, drafts the outreach, tracks every follow-up, and tells you which channels actually work. It never sends anything without you.
 
 It works for sales prospecting, fundraising and partnerships too, because pipelines are YAML, not code.
 
@@ -52,7 +52,7 @@ Every line says why. A near-miss names the one rule it failed, so you can tell w
 | Guessed ATS slugs 404, and some boards block access | A watchlist with ATS auto-discovery. Boards are found from the careers page, and a guess is verified against the vendor's endpoint before it is used. |
 | Listings show up late on aggregators | Funding signals propose newly funded companies for the watchlist (you approve each one), and scout then polls their boards directly at the source. |
 | The same role arrives from several sources | Cross-source dedupe. One role reported by an ATS, a feed and your CSV is one lead with three sources. |
-| Closed roles linger | Every open lead is re-verified on every run and closed with the date. |
+| Closed roles linger | Open leads are re-verified every run (a fully read board closes what it no longer lists; other postings get up to 50 page checks per run) and closed with the date. |
 | Four noisy alerts a day | One ranked daily digest. Instant alerts only above a score you set. |
 | Nothing tracks what happens after you apply | Stages and follow-up nudges, drafted when a lead has been quiet too long. |
 | No evidence of what works | Outcome analytics: Wilson 95% intervals and the sample size beside every rate. |
@@ -77,7 +77,7 @@ jobs: run run-20261209T070000000Z completed
   warnings: 0
 ```
 
-`--replay` reads recorded responses from `examples/jobs/fixtures`, so nothing touches the network. `--now` pins the clock so your output matches this one. Use an empty `--state` folder: run it again on the same folder and scout reports 0 new leads, because it never shows you the same thing twice (`rm -rf /tmp/s` to start over).
+`--replay` reads recorded responses from `examples/jobs/fixtures`, so nothing touches the network. `--now` pins the clock so your output matches this one. Use an empty `--state` folder: run it again on the same folder and scout reports 0 new leads, because it remembers everything it has already shown you (`rm -rf /tmp/s` to start over).
 
 Read the top of the digest, approve a lead (`9466ad3` is the first fit in the digest), then look at the analytics. The digest says `scout approve ...`; in a fresh clone that is `node src/cli.ts approve ...` (`npm link` gives you the short `scout` form, see the guide below).
 
@@ -124,9 +124,9 @@ Same engine, four YAML files. Each runs on recorded data with the quick-start co
 ```mermaid
 flowchart LR
   A[sources] --> B[normalise]
-  B --> C[extract]
-  C --> D[verify]
-  D --> E[dedupe + seen list]
+  B --> C[dedupe + seen list]
+  C --> D[verify open leads]
+  D --> E[extract]
   E --> F[score]
   F --> G[draft]
   G --> H[digest]

@@ -254,6 +254,8 @@ watchlist:
 
 Discovery goes in this order: read the ATS from the careers URL, then from links and embeds on the careers page, and only as a last resort try guesses at the board name. A guess is accepted only if the vendor's endpoint answers with a valid board. If you already know the board (it is the last part of the careers URL on Ashby, Lever, Greenhouse and others), give `ats` and `board` and discovery is skipped.
 
+Discovery makes real requests: to the company's own site, and (for guesses) to each vendor's public board endpoint. With made-up `.example` companies like the ones below, those guesses go to the real vendors and come back as 404s, which is harmless but is still traffic.
+
 ```sh
 scout watchlist discover --pipeline pipelines/jobs.yml --state state
 scout watchlist list --pipeline pipelines/jobs.yml --state state
