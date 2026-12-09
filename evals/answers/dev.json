@@ -1,10 +1,11 @@
 {
-  "_note": "Labelled before the first run. expect is the story title a careful person would answer from, or null when no story fits. context is a lead's title and description that should not change the pick. Cases after the first 34 come from the round-2 reviewer's reports, so they count as seen. Round 4 added the charity and nursing banks and the round-3 reviewer's failing questions, so they count as seen.",
+  "_note": "Labelled before the first run. expect is the story title a careful person would answer from, or null when no story fits. context is a lead's title and description that should not change the pick. Cases after the first 34 come from the round-2 reviewer's reports, so they count as seen. Round 4 added the charity and nursing banks and the round-3 reviewer's failing questions, so they count as seen. Round 5 added a product bank like the round-4 reviewer's and their failing questions, so they count as seen.",
   "banks": {
     "jobs": "../../examples/jobs/story-bank.md",
     "sales": "bank-sales.md",
     "charity": "bank-charity.md",
-    "nursing": "bank-nursing.md"
+    "nursing": "bank-nursing.md",
+    "product": "bank-product.md"
   },
   "cases": [
     {
@@ -277,6 +278,61 @@
       "bank": "nursing",
       "q": "Tell us about reducing falls.",
       "expect": "Falls"
+    },
+    {
+      "bank": "jobs",
+      "q": "What is your biggest weakness?",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "What has been your biggest failure?",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "Tell us about your biggest mistake.",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "What does success mean to you?",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "What would success look like in your first 90 days?",
+      "expect": null
+    },
+    {
+      "bank": "jobs",
+      "q": "How do you prioritise your week?",
+      "expect": null
+    },
+    {
+      "bank": "product",
+      "q": "Describe how you have built and grown a team.",
+      "expect": "Hiring the product team"
+    },
+    {
+      "bank": "product",
+      "q": "Tell us about a pricing change you made.",
+      "expect": "Pricing experiment"
+    },
+    {
+      "bank": "product",
+      "q": "How have you improved customer activation?",
+      "expect": "Onboarding redesign"
+    },
+    {
+      "bank": "product",
+      "q": "Have you worked with external partners?",
+      "expect": "Partner integration"
+    },
+    {
+      "bank": "product",
+      "q": "What is your proudest achievement outside work?",
+      "expect": null
     }
   ]
 }

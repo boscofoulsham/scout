@@ -1,12 +1,13 @@
 {
-  "_note": "Held-out test set, written before any tuning on dev.json and not looked at while tuning. Gates in thresholds.json apply to this set. expect is the story a careful person would answer from, or null when no story fits. The cases after the first 35 were added in round 3 of review, written before that round's changes were run, and are equally held out. Round 4 added the research and hospitality banks and their cases (wrapped bullets, abbreviations, short plurals, views asked in new ways), written before round 4's changes were run.",
+  "_note": "Held-out test set, written before any tuning on dev.json and not looked at while tuning. Gates in thresholds.json apply to this set. expect is the story a careful person would answer from, or null when no story fits. The cases after the first 35 were added in round 3 of review, written before that round's changes were run, and are equally held out. Round 4 added the research and hospitality banks and their cases (wrapped bullets, abbreviations, short plurals, views asked in new ways), written before round 4's changes were run. Round 5 added the engineering bank and trick questions (weakness, failure, success as a view), written before round 5's changes were run.",
   "banks": {
     "jobs": "../../examples/jobs/story-bank.md",
     "sales": "bank-sales.md",
     "ops": "bank-ops.md",
     "teaching": "bank-teaching.md",
     "research": "bank-research.md",
-    "hospitality": "bank-hospitality.md"
+    "hospitality": "bank-hospitality.md",
+    "engineering": "bank-engineering.md"
   },
   "cases": [
     {
@@ -430,6 +431,91 @@
     {
       "bank": "hospitality",
       "q": "Are you available to work weekends?",
+      "expect": null
+    },
+    {
+      "bank": "engineering",
+      "q": "How have you made builds faster?",
+      "expect": "Build pipeline"
+    },
+    {
+      "bank": "engineering",
+      "q": "Tell us about improving CI.",
+      "expect": "Build pipeline"
+    },
+    {
+      "bank": "engineering",
+      "q": "Have you set up an on-call rota?",
+      "expect": "On-call rota"
+    },
+    {
+      "bank": "engineering",
+      "q": "How have you reduced out-of-hours alerts?",
+      "expect": "On-call rota"
+    },
+    {
+      "bank": "engineering",
+      "q": "Tell us about mentoring graduates.",
+      "expect": "Graduate programme"
+    },
+    {
+      "bank": "engineering",
+      "q": "How have you developed junior engineers?",
+      "expect": "Graduate programme"
+    },
+    {
+      "bank": "engineering",
+      "q": "Describe a migration you led.",
+      "expect": "Database migration"
+    },
+    {
+      "bank": "engineering",
+      "q": "How have you cut hosting costs?",
+      "expect": "Database migration"
+    },
+    {
+      "bank": "engineering",
+      "q": "What is your biggest technical achievement?",
+      "expect": "Build pipeline"
+    },
+    {
+      "bank": "engineering",
+      "q": "What is your greatest weakness as an engineer?",
+      "expect": null
+    },
+    {
+      "bank": "engineering",
+      "q": "Tell us about your biggest failure.",
+      "expect": null
+    },
+    {
+      "bank": "engineering",
+      "q": "What does a successful team look like to you?",
+      "expect": null
+    },
+    {
+      "bank": "engineering",
+      "q": "What are you most proud of outside of work?",
+      "expect": null
+    },
+    {
+      "bank": "engineering",
+      "q": "How do you keep your skills current?",
+      "expect": null
+    },
+    {
+      "bank": "teaching",
+      "q": "What has been your biggest setback, and how did you handle it?",
+      "expect": null
+    },
+    {
+      "bank": "sales",
+      "q": "What is your biggest weakness?",
+      "expect": null
+    },
+    {
+      "bank": "hospitality",
+      "q": "What would make this role a success for you?",
       "expect": null
     }
   ]

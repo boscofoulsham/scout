@@ -161,12 +161,59 @@ describe("asksForView", () => {
   });
 });
 
+describe("view questions are never answered as general ones", () => {
+  const bank = readFileSync(new URL("../../examples/jobs/story-bank.md", import.meta.url), "utf8");
+
+  it.each([
+    "What is your biggest weakness?",
+    "What has been your biggest failure?",
+    "Tell us about your biggest mistake.",
+    "What does success mean to you?",
+    "What would success look like in your first 90 days?",
+    "What is your proudest achievement outside work?",
+  ])("drafts nothing: %s", (q) => {
+    expect(draftAnswer(bank, q, OPTS)).toBeNull();
+  });
+
+  it("still answers a general achievement question, flagged for checking", () => {
+    const a = draftAnswer(bank, "What is your biggest achievement?", OPTS);
+    expect(a?.fallback).toBe("first-story");
+    expect(a?.weak).toBe(true);
+  });
+});
+
+describe("alternatives and --story", () => {
+  const stories = parseStoryBank(readFileSync(new URL("../../examples/jobs/story-bank.md", import.meta.url), "utf8"));
+
+  it("lists other stories that also matched, with what matched in each", () => {
+    const s = selectStories(stories, "Give an example of using data to drive a decision.");
+    expect(s?.alternatives.length).toBeGreaterThan(0);
+    expect(s?.alternatives.map((a) => a.title)).toContain("Pricing model");
+    expect(s?.alternatives.every((a) => a.matched.length > 0)).toBe(true);
+    expect(s?.alternatives.map((a) => a.title)).not.toContain(s?.picks[0]?.story.title);
+  });
+
+  it("drafts from the story the user names, by title or its start, and picks its sentences by the question", () => {
+    const s = selectStories(stories, "How did you find accounts priced too low?", "", { story: "pricing" });
+    expect(s?.chosen).toBe(true);
+    expect(s?.weak).toBe(false);
+    expect(s?.picks[0]?.story.title).toBe("Pricing model");
+    expect(s?.picks[0]?.sentences.join(" ")).toContain("14 accounts");
+    expect(selectStories(stories, "anything", "", { story: "no such story" })).toBeNull();
+  });
+});
+
 describe("splitProse", () => {
   it("does not end a sentence at an abbreviation, an initial or before a lower-case word", () => {
     expect(splitProse("I worked with Dr. Example on it. It took 3 weeks.")).toEqual(["I worked with Dr. Example on it.", "It took 3 weeks."]);
     expect(splitProse("Trained 60 volunteers, e.g. in stock sorting. Sales rose.")).toEqual(["Trained 60 volunteers, e.g. in stock sorting.", "Sales rose."]);
     expect(splitProse("Funded in round one, i.e. without a resubmission.")).toHaveLength(1);
     expect(splitProse("Led by J. Example. Then it grew.")).toEqual(["Led by J. Example.", "Then it grew."]);
+  });
+
+  it("ends a sentence after an abbreviation that often closes one, when a capital follows", () => {
+    expect(splitProse("We partnered with Example Ltd. The plan ran a quarter.")).toEqual(["We partnered with Example Ltd.", "The plan ran a quarter."]);
+    expect(splitProse("Launched in the U.K. and Ireland.")).toHaveLength(1);
   });
 
   it("still ends a sentence before a figure or a quote", () => {

@@ -3,7 +3,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { ConfigError } from "../config/load.ts";
-import { draftAnswer, parseStoryBank } from "../draft/answer.ts";
+import { asksForView, draftAnswer, parseStoryBank } from "../draft/answer.ts";
 import { findLead } from "../pipeline/index.ts";
 import type { Lead } from "../types.ts";
 import { singleLine, stripControls } from "../util/text.ts";
@@ -24,7 +24,9 @@ want...", "What would you..."), unless a story matches two of its words exactly.
 general question such as "your biggest achievement" uses the story that best fits
 --lead, or else the first story in the file, so put your strongest one first.
 
-Check the "Matched on" line: if only one word matched, scout says so.
+It is a suggestion. The output names the words that matched, says when only one did, and
+lists up to two other stories that also matched; --story "<title>" drafts from the one you
+choose. Exit code 0 means a draft was printed, 1 means no draft (or a lead was not found).
 
 Nothing is invented: every sentence is your own, and the usual copy checks run on the
 result. Nothing is sent.
@@ -32,6 +34,8 @@ result. Nothing is sent.
 Options:
   --pipeline <file>   The pipeline (required)
   --question <text>   The application question (required)
+  --story <title>     Draft from this story (its title, or the start of it) instead of
+                      the best match; the question still picks which sentences
   --lead <id>         A lead whose title and description break ties between stories that
                       match the question, or pick one for a general question. It never
                       overrides the question's own words.
@@ -45,7 +49,7 @@ const MAX_QUESTION_CHARS = 2_000;
 export const answerCommand: Command = async (args, ctx) => {
   const { io } = ctx;
   const { values, positionals } = parseFlags(args, {
-    ...COMMON_OPTIONS, pipeline: { type: "string" }, question: { type: "string" }, lead: { type: "string" }, state: { type: "string" },
+    ...COMMON_OPTIONS, pipeline: { type: "string" }, question: { type: "string" }, lead: { type: "string" }, state: { type: "string" }, story: { type: "string" },
   });
   if (values.help) {
     io.stdout(ANSWER_HELP);
@@ -69,7 +73,8 @@ export const answerCommand: Command = async (args, ctx) => {
     throw new ConfigError(`cannot read story bank ${pipeline.story_bank}`);
   }
 
-  if (parseStoryBank(bank).length === 0) {
+  const stories = parseStoryBank(bank);
+  if (stories.length === 0) {
     throw new ConfigError(`story bank ${pipeline.story_bank} has no stories. Start each story with a "## heading" line and put its sentences under it.`);
   }
 
@@ -85,17 +90,29 @@ export const answerCommand: Command = async (args, ctx) => {
     context = `${lead.title} ${lead.description}`;
     out(io, `Lead: ${singleLine(lead.company)}: ${singleLine(lead.title)} (${singleLine(lead.id)})`);
   }
-  const answer = draftAnswer(bank, question, { maxWords: pipeline.drafts.max_words, bannedWords: pipeline.drafts.banned_words }, context);
+  if (values.story !== undefined && !stories.some((s) => s.title.toLowerCase().startsWith(values.story?.trim().toLowerCase() ?? ""))) {
+    throw new UsageError(`no story titled "${singleLine(values.story)}". Stories: ${stories.map((s) => `"${singleLine(s.title)}"`).join(", ")}`);
+  }
+  const answer = draftAnswer(bank, question, { maxWords: pipeline.drafts.max_words, bannedWords: pipeline.drafts.banned_words, story: values.story?.trim() }, context);
   if (!answer) {
-    err(io, "scout answer: no story in your story bank shares a word (or a related word) with that question, so there is nothing honest to draft. Rephrase it with words your stories use, or add a story.");
+    if (asksForView(question)) {
+      err(io, "scout answer: that reads as a question about a view, a habit or a plan, not something you did, and no story matches it strongly. scout only copies what you did, so this one is yours to write.");
+    } else {
+      err(io, "scout answer: no story in your story bank shares a word (or a related word) with that question, so there is nothing honest to draft. If one of your stories does answer it, name it with --story \"<title>\".");
+    }
     return EXIT_FAIL;
   }
   out(io, "Draft:");
   for (const line of stripControls(answer.text).split("\n")) out(io, `  | ${line}`);
   out(io);
-  out(io, `Story used: ${answer.stories.join("; ")}`);
+  out(io, `Story used: ${answer.stories.join("; ")}${answer.chosen ? " (chosen with --story)" : ""}`);
   if (answer.matched.length) out(io, `Matched on: ${answer.matched.map((m) => singleLine(m)).join(", ")}`);
-  if (answer.weak) out(io, "Only one word of the question matched, so check this is the story you mean.");
+  if (answer.weak && !answer.fallback) out(io, "Only one word of the question matched, so check this is the story you mean.");
+  if (answer.alternatives.length) {
+    out(io, "Other stories that matched:");
+    for (const a of answer.alternatives) out(io, `  - ${singleLine(a.title)} (matched on ${a.matched.map((m) => singleLine(m)).join(", ") || "its title"})`);
+    out(io, '  To draft from one of them, add --story "<title>".');
+  }
   if (answer.fallback === "lead") out(io, "The question is a general one with no words to match, so this is the story that best fits the lead.");
   if (answer.fallback === "first-story") out(io, "The question is a general one with no words to match, so this is the first story in your bank.");
   out(io, "Checks:");

@@ -18,6 +18,8 @@ export interface StoryAnswer {
   matched: string[];
   weak: boolean;
   fallback: false | "lead" | "first-story";
+  chosen: boolean;
+  alternatives: { title: string; matched: string[] }[];
   checks: CopyCheckResult[];
 }
 
@@ -68,10 +70,10 @@ function splitSentences(lines: string[]): string[] {
   return out;
 }
 
-/** Abbreviations that end in a full stop without ending a sentence. Compared lower-case, without the stop. */
-const ABBREVIATIONS = new Set(
-  "e.g i.e etc vs cf al approx dept est inc ltd co corp no nos fig mr mrs ms dr prof rev st sr jr mt ft u.s u.k e.u".split(" "),
-);
+/** Abbreviations that never end a sentence: a name or figure always follows. Compared lower-case, without the stop. */
+const ABBREVIATIONS = new Set("e.g i.e vs cf al approx dept incl no nos fig mr mrs ms dr prof rev st sr jr mt".split(" "));
+/** Abbreviations that often end one ("...from Example Ltd. The plan..."), so a capital after them starts a new sentence. */
+const ENDING_ABBREVIATIONS = new Set("etc ltd inc co corp plc llc est u.s u.k e.u".split(" "));
 
 /**
  * Sentence ends: ".", "!" or "?" followed by a space and then a capital, a digit, a currency sign or a quote.
@@ -85,7 +87,7 @@ export function splitProse(text: string): string[] {
   for (let m = re.exec(text); m; m = re.exec(text)) {
     const before = text.slice(start, m.index + 1);
     const lastWord = (/(\S+)[.!?]+["')\]]?$/.exec(before.trimEnd())?.[1] ?? "").toLowerCase().replace(/[.]+$/, "");
-    if (text[m.index] === "." && (ABBREVIATIONS.has(lastWord) || /^\p{L}$/u.test(lastWord))) continue;
+    if (text[m.index] === "." && !ENDING_ABBREVIATIONS.has(lastWord) && (ABBREVIATIONS.has(lastWord) || /^\p{L}$/u.test(lastWord))) continue;
     out.push(text.slice(start, m.index + m[0].trimEnd().length));
     start = m.index + m[0].length;
   }
@@ -108,7 +110,7 @@ const RELATED: readonly (readonly string[])[] = [
   ["revenue", "sales", "growth", "grow", "income", "upsell", "pricing", "price", "repricing", "margin"],
   ["data", "analysis", "analytics", "analyse", "analyze", "model", "spreadsheet", "report", "reporting", "metric", "dashboard", "numbers", "insight"],
   ["process", "workflow", "handoff", "checklist", "procedure", "operations", "backlog"],
-  ["team", "colleague", "across", "between", "stakeholder", "department", "together", "collaborate", "collaboration", "cross"],
+  ["team", "colleague", "between", "stakeholder", "department", "together", "collaborate", "collaboration", "cross"],
   ["customer", "client", "account", "user"],
   ["improve", "improvement", "faster", "reduce", "fell", "efficiency", "speed", "quicker", "shorter", "lower", "cut"],
   ["negotiate", "negotiation", "renegotiate", "contract", "supplier", "vendor", "carrier"],
@@ -245,23 +247,27 @@ const MIN_SCORE = 3;
 
 /**
  * Questions that ask for a view, a habit or a plan rather than something done. A story bank holds
- * achievements, so these get a draft only on a strong match (at least two of the question's words, exactly).
+ * achievements, so these get a draft only when a story contains at least two of the question's own words.
  * Two signs, either of which is enough:
  * - Words that name a view or plan: "style", "philosophy", "approach to", "mistake", "conflict",
  *   "what ... means to you", "your first 90 days".
- * - Present or hypothetical framing ("How do you...", "Why do you...", "What would you...", "Are you...")
- *   with no sign of a past example ("Have you", "a time", "an example", "How did you", "Tell us about").
+ * - Hypothetical framing ("would", "could"), which an achievement never needs.
+ * - Present framing ("How do you...", "Why do you...", "Are you...") with no sign of a past example ("Have
+ *   you", "a time", "an example", "Tell us about") and not a general "your biggest achievement" question.
  */
 const VIEW_WORDS =
-  /\b(?:style|philosophy|approach to|your approach|values|culture|mistakes?|failures?|weakness(?:es)?|conflicts?|prioriti[sz]\w*|motivat\w*|means? to you|describe you|see yourself|difficult (?:colleague|stakeholder|person|people|customer|client|manager|guest|patient)s?|first (?:\d+|thirty|sixty|ninety) days|first (?:week|month|term|year|weeks|months) here)\b/i;
-const PRESENT_FRAME = /\b(?:do you|would you|could you|will you|are you|is your|are your|you think|you feel|can you)\b/i;
+  /\b(?:style|philosophy|approach to|your approach|values|culture|mistakes?|failures?|weakness(?:es)?|setbacks?|regrets?|conflicts?|prioriti[sz]\w*|motivat\w*|means? to you|to you|describe you|see yourself|outside (?:of )?work|difficult (?:colleague|stakeholder|person|people|customer|client|manager|guest|patient)s?|first (?:\d+|thirty|sixty|ninety) days|first (?:week|month|term|year|weeks|months) here)\b/i;
+const PRESENT_FRAME = /\b(?:do you|will you|are you|is your|are your|you think|you feel|can you)\b/i;
+/** Achievements never happen in the conditional, so "would" and "could" always mark a plan or a hypothetical. */
+const HYPOTHETICAL = /\b(?:would|could)\b/i;
 const PAST_FRAME = /\b(?:have you|has your|had you|did you|a time|an example|tell us about|describe (?:a|an|how you)|walk us through|what have you)\b/i;
 
 export function asksForView(question: string): boolean {
-  return VIEW_WORDS.test(question) || (PRESENT_FRAME.test(question) && !PAST_FRAME.test(question));
+  if (VIEW_WORDS.test(question) || HYPOTHETICAL.test(question)) return true;
+  // "What is your biggest achievement?" is present tense but asks for something done.
+  return PRESENT_FRAME.test(question) && !PAST_FRAME.test(question) && !GENERIC_QUESTION.test(question);
 }
 
-const STRONG_SCORE = 8;
 
 /** Questions that ask for any strong example; when nothing matches by word, the first story answers them. */
 const GENERIC_QUESTION = /\b(?:achievement|achievements|accomplish\w*|proud|proudest|biggest|impact\w*|success\w*|best work|strongest|most significant|highlight)\b/i;
@@ -282,24 +288,34 @@ export interface Selection {
    * fits the lead, or from the first story in the file. False when the question's own words picked the story.
    */
   fallback: false | "lead" | "first-story";
+  /** True when the user named the story with --story. */
+  chosen: boolean;
+  /** Up to two other stories that also passed the bar, best first, with what matched in each. */
+  alternatives: { title: string; matched: string[] }[];
 }
+
+const MAX_ALTERNATIVES = 2;
+
+/** Extra points per question word in a story's title: the title says what the story is about, the body only mentions things. */
+const TITLE_BONUS = 4;
 
 /**
  * Picks the one story that best matches the question, then up to 3 consecutive sentences of it.
  *
  * - The question decides. `context` (a lead's title and description) only re-ranks stories that already
  *   match the question, so adding a lead never makes the answer stop answering the question.
- * - A hit on a word that most stories share (the same "ward" in every nursing story) counts half, so the
- *   story that is about the question wins over the one that merely mentions its setting.
+ * - A hit on a word that most stories share (the same "ward" in every nursing story) counts a point less, so
+ *   the story that is about the question wins over the one that merely mentions its setting.
  * - A question that asks for a view or a plan (see asksForView) needs a strong match, or gets null.
  * - The run of sentences starts with one that stands alone, so every "it" and "those" still points where the
  *   user meant, and it is chosen for the sentences that match the question, with a figure as tie-break.
  * - Ties go to the story with more of the question's own words, then the lead, then more words touching the
  *   question, then more figures, then file order.
  * - With no match, a general question ("your biggest achievement") gets the story that best fits the lead, or
- *   else the first story in the file; anything else gets null.
+ *   else the first story in the file, flagged as weak. A view question never does ("your biggest weakness").
+ * - `opts.story` names the story (exact title, or the start of one); the question then only picks sentences.
  */
-export function selectStories(stories: Story[], question: string, context = ""): Selection | null {
+export function selectStories(stories: Story[], question: string, context = "", opts: { story?: string } = {}): Selection | null {
   const q = makeQuery(question);
   const c = makeQuery(context);
   const texts = stories.map((s) => `${s.title} ${s.sentences.join(" ")}`);
@@ -310,24 +326,35 @@ export function selectStories(stories: Story[], question: string, context = ""):
   const common = (key: string) => stories.length >= 3 && (df.get(key) ?? 0) > stories.length / 2;
   const numbers = (s: Story) => s.sentences.filter((t) => HAS_NUMBER.test(t)).length;
   const exactHits = (hs: Hit[]) => hs.filter((h) => h.exact).length;
-  const view = asksForView(question) && !GENERIC_QUESTION.test(question);
+  // A view question is a view whatever else it contains: "your biggest weakness" is not a general achievement question.
+  const view = asksForView(question);
 
-  const ranked = stories
+  const scored = stories
     .map((story, index) => {
       const hs = storyHits[index] ?? [];
-      let total = hs.reduce((sum, h) => sum + (common(h.key) ? h.points / 2 : h.points), 0);
+      // A shared word counts one point less, never less than a related word, so it still beats a loose link.
+      let total = hs.reduce((sum, h) => sum + (common(h.key) ? Math.max(h.points - 1, 2) : h.points), 0);
       // A question word in the story's own title is the strongest sign the user filed it under that topic.
       const title = [...contentWords(story.title)];
-      total += 3 * [...q.words].filter((qw) => title.some((t) => wordsMatch(qw, t))).length;
+      total += TITLE_BONUS * [...q.words].filter((qw) => title.some((t) => wordsMatch(qw, t))).length;
       return { story, index, hs, score: total, ctx: context ? score(hits(c, texts[index] ?? "")) : 0, breadth: breadth(q, texts[index] ?? "") };
     })
-    .filter((r) => r.score >= (view ? STRONG_SCORE : MIN_SCORE))
     .sort((a, b) => b.score - a.score || exactHits(b.hs) - exactHits(a.hs) || b.ctx - a.ctx || b.breadth - a.breadth || numbers(b.story) - numbers(a.story) || a.index - b.index);
+  // A view question needs two of its own words in the story; anything else needs one word or a related word.
+  const ranked = scored.filter((r) => (view ? exactHits(r.hs) >= 2 : r.score >= MIN_SCORE));
 
   let fallback: Selection["fallback"] = false;
+  let chosen = false;
   let first = ranked[0];
-  if (!first) {
-    if (!stories[0] || !GENERIC_QUESTION.test(question)) return null;
+  if (opts.story !== undefined) {
+    // The user picked the story; the question only chooses which of its sentences to copy.
+    const wanted = foldForMatch(opts.story);
+    const match = scored.find((r) => foldForMatch(r.story.title) === wanted) ?? scored.find((r) => foldForMatch(r.story.title).startsWith(wanted));
+    if (!match) return null;
+    first = match;
+    chosen = true;
+  } else if (!first) {
+    if (!stories[0] || view || !GENERIC_QUESTION.test(question)) return null;
     // A general question has nothing to match, so the lead may choose; failing that, the user's first story.
     const byLead = context
       ? stories
@@ -352,11 +379,18 @@ export function selectStories(stories: Story[], question: string, context = ""):
   const sentences = s.slice(best.start, best.start + MAX_SENTENCES);
   // What the user will read: the story's title and the drafted sentences, not sentences left out.
   const shown = fallback ? [] : hits(q, `${first.story.title} ${sentences.join(" ")}`);
+  const pick = first.story;
   return {
-    picks: [{ story: first.story, sentences }],
+    picks: [{ story: pick, sentences }],
     matched: shown.map((h) => h.label),
-    weak: !fallback && shown.length <= 1,
+    weak: !chosen && (fallback !== false || shown.length <= 1),
     fallback,
+    chosen,
+    // Other stories that passed the bar, so a wrong pick is one --story away from right.
+    alternatives: ranked
+      .filter((r) => r.story !== pick)
+      .slice(0, MAX_ALTERNATIVES)
+      .map((r) => ({ title: r.story.title, matched: r.hs.map((h) => h.label) })),
   };
 }
 
@@ -390,11 +424,11 @@ export function numbersTraceable(draft: string, storyBank: string): CopyCheckRes
 export function draftAnswer(
   storyBankMarkdown: string,
   question: string,
-  opts: { maxWords: number; bannedWords: string[] },
+  opts: { maxWords: number; bannedWords: string[]; story?: string },
   context = "",
 ): StoryAnswer | null {
   const stories = parseStoryBank(storyBankMarkdown);
-  const selection = selectStories(stories, question, context);
+  const selection = selectStories(stories, question, context, { story: opts.story });
   if (!selection) return null;
   let sentences = selection.picks.flatMap((p) => p.sentences);
   // Short enough for the word limit if we can do it while keeping a real answer; the check reports the rest.
@@ -409,6 +443,8 @@ export function draftAnswer(
     matched: selection.matched,
     weak: selection.weak,
     fallback: selection.fallback,
+    chosen: selection.chosen,
+    alternatives: selection.alternatives,
     checks: [...copyChecks(text, opts), numbersTraceable(text, storyBankMarkdown)],
   };
 }

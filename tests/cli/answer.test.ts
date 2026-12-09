@@ -81,6 +81,29 @@ describe("scout answer", () => {
     expect(h.stderr()).toContain("cannot read story bank gone.md");
   });
 
+  it("says a view question is yours to write, not that nothing matched", async () => {
+    const h = harness();
+    expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "How do you prioritise your week?"])).toBe(1);
+    expect(h.stderr()).toContain("view, a habit or a plan");
+    expect(h.stderr()).not.toContain("shares a word");
+  });
+
+  it("drafts from the story named with --story and refuses an unknown one", async () => {
+    const h = harness();
+    expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "Tell us how you saved money", "--story", "Pricing model"])).toBe(0);
+    expect(h.stdout()).toContain("Story used: Pricing model (chosen with --story)");
+    const bad = harness();
+    expect(await bad.run(["answer", "--pipeline", WITH_BANK, "--question", "x", "--story", "Nope"])).toBe(2);
+    expect(bad.stderr()).toContain('Stories: "Reporting pack"');
+  });
+
+  it("lists other stories that matched", async () => {
+    const h = harness();
+    expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "Tell us about pricing, reporting and carrier contracts"])).toBe(0);
+    expect(h.stdout()).toContain("Other stories that matched:");
+    expect(h.stdout()).toContain('add --story "<title>"');
+  });
+
   it("is listed in the help", async () => {
     const h = harness();
     expect(await h.run(["answer", "--help"])).toBe(0);

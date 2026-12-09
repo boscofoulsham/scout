@@ -34,6 +34,8 @@ interface Row {
   coherent: boolean;
   traceable: boolean;
   verbatim: boolean;
+  /** The pick and the alternatives scout lists. */
+  candidates: string[];
 }
 
 /**
@@ -73,7 +75,8 @@ const rows: Row[] = spec.cases.map((c) => {
   const traceable = answer ? answer.checks.find((k) => k.id === "numbers-traceable")?.passed === true : true;
   const flat = flatten(bank);
   const verbatim = (selection?.picks ?? []).every((p) => p.sentences.every((t) => inBank(t, flat)));
-  return { c, got: answer?.stories[0] ?? null, coherent, traceable, verbatim };
+  const candidates = selection ? [selection.picks[0]?.story.title ?? "", ...selection.alternatives.map((a) => a.title)] : [];
+  return { c, got: answer?.stories[0] ?? null, coherent, traceable, verbatim, candidates };
 });
 
 const ratio = (xs: Row[], ok: (r: Row) => boolean) => (xs.length ? Math.round((xs.filter(ok).length / xs.length) * 1000) / 1000 : 1);
@@ -85,6 +88,7 @@ const metrics: Record<string, number> = {
   coherence: ratio(drafted, (r) => r.coherent),
   numbers_traceable: ratio(drafted, (r) => r.traceable),
   verbatim: ratio(drafted, (r) => r.verbatim),
+  candidates_include: ratio(answerable, (r) => r.c.expect !== null && r.candidates.includes(r.c.expect)),
   lead_keeps_question: ratio(rows.filter((r) => r.c.lead), (r) => r.got === r.c.expect),
 };
 
@@ -103,7 +107,7 @@ if (values.metric) {
   console.log(`scout answer eval, ${values.split} split: ${rows.length} cases (${answerable.length} answerable, ${rows.filter((r) => r.c.lead).length} with a lead, ${rows.filter((r) => r.c.expect === null).length} unrelated)\n`);
   for (const r of rows) {
     const ok = r.got === r.c.expect && r.coherent && r.traceable && r.verbatim;
-    console.log(`${ok ? "ok  " : "MISS"}  [${r.c.bank}${r.c.lead ? "+lead" : ""}] ${r.c.q}  ->  ${r.got ?? "(no draft)"}${ok ? "" : `  (expected ${r.c.expect ?? "no draft"}${r.coherent ? "" : ", incoherent"}${r.verbatim ? "" : ", not verbatim"})`}`);
+    console.log(`${ok ? "ok  " : "MISS"}  [${r.c.bank}${r.c.lead ? "+lead" : ""}] ${r.c.q}  ->  ${r.got ?? "(no draft)"}${ok ? "" : `  (expected ${r.c.expect ?? "no draft"}${r.c.expect && r.candidates.includes(r.c.expect) ? ", listed as an alternative" : ""}${r.coherent ? "" : ", incoherent"}${r.verbatim ? "" : ", not verbatim"})`}`);
   }
   console.log("");
   let failed = false;
