@@ -1,10 +1,12 @@
 // Notifications go to the user themself: their own webhook, their own GitHub repo, a file in the state folder, or stdout.
 // Nothing here messages a lead. A channel failing becomes a line in the result; this function never throws,
 // and no returned line contains a webhook URL or token.
-import { mkdirSync, lstatSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, lstatSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import type { ChannelConfig, Pipeline } from "../config/schema.ts";
+import { escapeInline, safeUrl } from "../digest/render.ts";
 import type { Digest, HttpClient, ReviewItem } from "../types.ts";
+import { singleLine } from "../util/text.ts";
 import { markdownToSlack, truncate } from "./slack.ts";
 
 type Deps = { env: Record<string, string | undefined>; http: HttpClient; stateDir: string; stdout: (s: string) => void };
@@ -29,14 +31,33 @@ function within(root: string, target: string): boolean {
   return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
 }
 
-/** Writes inside the state folder only. Checks both the written path and, through symlinks, where it really lands. */
+function withinOrSame(root: string, target: string): boolean {
+  return target === root || within(root, target);
+}
+
+/** The deepest folder on the way to `dir` that already exists (`dir` is absolute, so "/" ends the walk). */
+function deepestExisting(dir: string): string {
+  let d = dir;
+  while (!existsSync(d) && dirname(d) !== d) d = dirname(d);
+  return d;
+}
+
+/**
+ * Writes inside the state folder only. Checks both the written path and, through symlinks, where it
+ * really lands. The check runs before any folder is created, so a symlink inside the state folder
+ * cannot make scout create folders elsewhere; it runs again after, in case a folder was swapped.
+ */
 function writeInsideState(stateDir: string, path: string, content: string): string {
   const root = resolve(stateDir);
   const target = resolve(root, path);
   if (!within(root, target)) throw new Error(`path "${path}" is outside the state folder`);
   mkdirSync(root, { recursive: true });
+  const realRoot = realpathSync(root);
+  if (!withinOrSame(realRoot, realpathSync(deepestExisting(dirname(target))))) {
+    throw new Error(`path "${path}" resolves outside the state folder`);
+  }
   mkdirSync(dirname(target), { recursive: true });
-  if (!within(realpathSync(root), join(realpathSync(dirname(target)), basename(target)))) {
+  if (!within(realRoot, join(realpathSync(dirname(target)), basename(target)))) {
     throw new Error(`path "${path}" resolves outside the state folder`);
   }
   try {
@@ -68,10 +89,16 @@ function postWebhook(http: HttpClient, url: string, format: Webhook["format"], p
 
 function instantPayload(items: ReviewItem[], digest: Digest) {
   const listed = items.slice(0, INSTANT_LISTED);
-  const lines = listed.map((i) => `${i.title}, ${i.company}: ${Math.round(i.score)}/100 ${i.url}`);
+  const lines = listed.map((i) => `${singleLine(i.title)}, ${singleLine(i.company)}: ${Math.round(i.score)}/100 ${safeUrl(i.url) ?? ""}`.trimEnd());
   const extra = items.length > listed.length ? [`and ${items.length - listed.length} more in the digest`] : [];
   const head = `${digest.pipeline}: ${items.length} high-scoring lead${items.length === 1 ? "" : "s"}`;
-  const slackLines = listed.map((i) => `• ${markdownToSlack(`**${i.title.replace(/[*_`]/g, "")}**`)}, ${markdownToSlack(i.company.replace(/[*_`\\]/g, ""))}: ${Math.round(i.score)}/100 <${i.url}|link>`);
+  const slackLines = listed.map((i) => {
+    const url = safeUrl(i.url);
+    // Escaped as digest text first, so a title holding [label](url) cannot become a Slack link.
+    const title = markdownToSlack(`**${escapeInline(i.title.replace(/[*_`]/g, ""))}**`);
+    const company = markdownToSlack(escapeInline(i.company.replace(/[*_`]/g, "")));
+    return `• ${title}, ${company}: ${Math.round(i.score)}/100${url ? ` <${url}|link>` : ""}`;
+  });
   return {
     json: { pipeline: digest.pipeline, date: digest.date, instant: listed },
     text: [head, ...lines, ...extra].join("\n"),

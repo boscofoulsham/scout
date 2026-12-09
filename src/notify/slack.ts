@@ -1,6 +1,9 @@
 // Digest markdown to Slack mrkdwn: bold, links and headings differ, and Slack treats & < > as syntax.
+import { safeUrl } from "../digest/render.ts";
 
-const LINK = /\[((?:\\.|[^\]\\])*)\]\((https?:\/\/[^)\s]*)\)/g;
+// An escaped character or a link. Escapes are matched as tokens of their own, so a link can never
+// start at an escaped "\[" from fetched text and swallow the rest of the line into its label.
+const ESCAPE_OR_LINK = /\\.|\[((?:\\.|[^\]\\])*)\]\((https?:\/\/[^)\s]*)\)/g;
 
 function unescapeMarkdown(s: string): string {
   return s.replace(/\\([\\`*_[\]()<>#|~!&+.-])/g, "$1");
@@ -21,10 +24,13 @@ function convertLine(line: string): string {
   const source = heading ? (heading[1] ?? "") : body;
   let out = "";
   let last = 0;
-  for (const m of source.matchAll(LINK)) {
+  for (const m of source.matchAll(ESCAPE_OR_LINK)) {
+    if (m[2] === undefined) continue; // an escape: left in place for slackText
     out += slackText(source.slice(last, m.index));
     const label = unescapeMarkdown(m[1] ?? "").replace(/[|<>]/g, "");
-    out += `<${m[2]}|${label}>`;
+    // The digest already makes URLs safe; this keeps a stray "|" or ">" from spoofing a label anyway.
+    const url = safeUrl(m[2] ?? "");
+    out += url ? `<${url}|${label}>` : slackText(label);
     last = (m.index ?? 0) + m[0].length;
   }
   out += slackText(source.slice(last));

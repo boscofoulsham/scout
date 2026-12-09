@@ -98,3 +98,14 @@ describe("scout stage", () => {
     expect(await h.run(["stage", "lever:marlow", ...P], deps)).toBe(2);
   });
 });
+
+describe("untrusted titles", () => {
+  it("print without terminal escapes or bidi controls (terminal injection)", async () => {
+    const ESC = "\u001b";
+    const h = harness();
+    const store = memoryStore(tempDir(), { leads: [lead({ title: `Analyst${ESC}]8;;https://phish.example${ESC}\\Apply`, company: `Kestrel\u2066\u0085Health` })] });
+    expect(await h.run(["approve", "ashby:kestrel-health-demo:4411", ...P], { fileStore: () => store, setStage: fakeSetStage })).toBe(0);
+    expect(h.stdout()).not.toMatch(/(?![\n])[\p{Cc}\u2028\u2029\u200e\u200f\u202a-\u202e\u2066-\u2069]/u);
+    expect(h.stdout()).toBe("Kestrel Health: Analyst]8;;https://phish.example\\Apply is now approved\n");
+  });
+});

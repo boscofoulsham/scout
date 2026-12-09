@@ -1,4 +1,6 @@
 // scout followups: list nudges that are due, with a drafted message for each. Nothing is sent.
+// Titles, companies and drafts carry fetched text, so control characters are stripped before printing.
+import { singleLine, stripControls } from "../util/text.ts";
 import { COMMON_OPTIONS, EXIT_OK, err, openSession, out, parseFlags, plural, type Command } from "./shared.ts";
 
 export const FOLLOWUPS_HELP = `Usage: scout followups --pipeline <file> [options]
@@ -37,9 +39,9 @@ export const followupsCommand: Command = async (args, ctx) => {
   for (const item of due) {
     const draft = deps.followUpDraft(item.lead, item.quietDays, item.nudge, pipeline, now);
     out(io);
-    out(io, `${item.lead.company}: ${item.lead.title} (${item.lead.id})`);
+    out(io, `${singleLine(item.lead.company)}: ${singleLine(item.lead.title)} (${singleLine(item.lead.id)})`);
     out(io, `  stage ${item.lead.stage}, quiet ${plural(item.quietDays, "day")}, nudge ${item.nudge} of ${pipeline.follow_up.max_nudges}`);
-    for (const line of draft.text.split("\n")) out(io, `  | ${line}`);
+    for (const line of stripControls(draft.text).split("\n")) out(io, `  | ${line}`);
     const failed = draft.checks.filter((c) => !c.passed);
     if (failed.length) out(io, `  copy checks failed: ${failed.map((c) => c.id).join(", ")}`);
     updated.set(item.lead.id, { ...item.lead, drafts: [...item.lead.drafts, draft] });

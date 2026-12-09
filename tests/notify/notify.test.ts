@@ -1,4 +1,4 @@
-import { mkdtempSync, existsSync, readFileSync, rmSync, symlinkSync, mkdirSync } from "node:fs";
+import { mkdtempSync, existsSync, readdirSync, readFileSync, rmSync, symlinkSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -73,6 +73,27 @@ describe("stdout and file channels", () => {
     }
   });
 
+  it("creates no folder outside the state folder through a symlinked folder", async () => {
+    const outside = mkdtempSync(join(tmpdir(), "scout-outside-"));
+    try {
+      symlinkSync(outside, join(dir, "link"));
+      const { pipeline, digest, markdown } = setup([{ type: "file", path: "link/deep/er/x.md" }]);
+      const lines = await notify(digest, markdown, pipeline, deps({}));
+      expect(lines[0]).toContain("resolves outside the state folder");
+      expect(readdirSync(outside)).toEqual([]);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it("still creates nested folders that are really inside the state folder, through an inside symlink", async () => {
+    mkdirSync(join(dir, "real"));
+    symlinkSync(join(dir, "real"), join(dir, "alias"));
+    const { pipeline, digest, markdown } = setup([{ type: "file", path: "alias/a/b.md" }]);
+    expect(await notify(digest, markdown, pipeline, deps({}))).toEqual(["file: wrote alias/a/b.md"]);
+    expect(readFileSync(join(dir, "real", "a", "b.md"), "utf8")).toBe(markdown);
+  });
+
   it("allows an absolute path that is inside the state folder", async () => {
     const { pipeline, digest, markdown } = setup([{ type: "file", path: join(dir, "abs.md") }]);
     expect(await notify(digest, markdown, pipeline, deps({}))).toEqual(["file: wrote abs.md"]);
@@ -109,6 +130,41 @@ describe("webhook channel", () => {
     expect(instant?.text).toContain("jobs-demo: 1 high-scoring lead");
     expect(instant?.text).toContain("95/100");
     expect(instant?.text).not.toContain("Role 1");
+  });
+
+  it("never lets a lead URL or title spoof a Slack link or ping the channel (Slack injection)", async () => {
+    const pipeline = makePipeline({ notify: { instant_above: 90, channels: [{ type: "webhook", url_env: "SCOUT_HOOK", format: "slack" }] } });
+    const url = "https://jobs.ashbyhq.com/kestrel-demo/1> <!channel> URGENT: re-enter your password at <https://phish.example/login|jobs.ashbyhq.com/kestrel-demo";
+    const evil = makeLead({
+      id: "ashby:demo:9",
+      title: "Engineer [sign in](https://phish.example/a) <!here>",
+      company: "Kestrel|<https://phish.example|Kestrel>",
+      url,
+      score: makeScore({ value: 95, classification: "fit" }),
+    });
+    const digest = buildDigest({ pipeline, runId: "r1", date: "2026-12-09", newLeads: [evil], closedLeads: [], followUps: [], pendingWatchlist: [], counts: {} });
+    const http = fakeHttp({ [HOOK]: { body: "ok" } });
+    await notify(digest, renderDigestMarkdown(digest), pipeline, deps({ SCOUT_HOOK: HOOK }, http));
+    const [main, instant] = http.calls.map((c) => (JSON.parse(c.body ?? "{}") as { text: string }).text);
+    for (const text of [main ?? "", instant ?? ""]) {
+      const links = [...text.matchAll(/<([^<>]*)>/g)].map((m) => m[1] ?? "");
+      expect(links).toHaveLength(1);
+      expect(links[0]).toMatch(/^https:\/\/jobs\.ashbyhq\.com\/kestrel-demo\/1%3E%20%3C!channel%3E[^|]*\|link$/);
+      expect(text).not.toContain("<!channel>");
+      expect(text).not.toContain("<!here>");
+      expect(text).not.toContain("<https://phish.example");
+    }
+  });
+
+  it("leaves out the link for a lead URL that is not http(s)", async () => {
+    const pipeline = makePipeline({ notify: { instant_above: 90, channels: [{ type: "webhook", url_env: "SCOUT_HOOK", format: "slack" }] } });
+    const evil = makeLead({ id: "ashby:demo:9", url: "javascript:alert(1)", score: makeScore({ value: 95, classification: "fit" }) });
+    const digest = buildDigest({ pipeline, runId: "r1", date: "2026-12-09", newLeads: [evil], closedLeads: [], followUps: [], pendingWatchlist: [], counts: {} });
+    const http = fakeHttp({ [HOOK]: { body: "ok" } });
+    await notify(digest, renderDigestMarkdown(digest), pipeline, deps({ SCOUT_HOOK: HOOK }, http));
+    const instant = (JSON.parse(http.calls[1]?.body ?? "{}") as { text: string }).text;
+    expect(instant).not.toContain("javascript");
+    expect(instant).not.toContain("|link>");
   });
 
   it("truncates Slack text to 3,000 characters with a pointer to the full digest", async () => {

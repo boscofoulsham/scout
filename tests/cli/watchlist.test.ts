@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CliDeps } from "../../src/commands/shared.ts";
 import type { WatchCompany } from "../../src/types.ts";
+import { watchHandle } from "../../src/util/id.ts";
 import { FIXTURE_PIPELINE, harness, memoryStore, sentinelHttp, tempDir } from "./helpers.ts";
 
 const pending: WatchCompany = {
@@ -19,8 +20,8 @@ describe("scout watchlist", () => {
   it("lists companies by default, with status, board and reason", async () => {
     const { h, deps } = setup();
     expect(await h.run(["watchlist", ...P], deps)).toBe(0);
-    expect(h.stdout()).toContain("Kestrel Health  [active, config]  ashby:kestrel-health-demo");
-    expect(h.stdout()).toContain("Linden Labs  [pending-review, signal]  no board yet  (raised a seed round (funding-news))");
+    expect(h.stdout()).toContain(`  ${watchHandle("Kestrel Health")}  Kestrel Health  [active, config]  ashby:kestrel-health-demo`);
+    expect(h.stdout()).toContain(`  ${watchHandle("Linden Labs")}  Linden Labs  [pending-review, signal]  no board yet  (raised a seed round (funding-news))`);
   });
 
   it("approves a proposed company, ignoring case", async () => {
@@ -70,5 +71,48 @@ describe("scout watchlist", () => {
     const h = harness();
     expect(await h.run(["watchlist", "list", ...P], { fileStore: () => memoryStore(tempDir()) })).toBe(0);
     expect(h.stdout()).toContain("The watchlist is empty");
+  });
+
+  it("approves and rejects by the handle the digest prints", async () => {
+    const { h, store, deps } = setup();
+    expect(await h.run(["watchlist", "approve", watchHandle("Linden Labs"), ...P], deps)).toBe(0);
+    expect(store.watchlist[1]?.status).toBe("active");
+    expect(h.stdout()).toContain("Linden Labs: now watched");
+    expect(await h.run(["watchlist", "reject", watchHandle("Linden Labs"), ...P], deps)).toBe(0);
+    expect(store.watchlist[1]?.status).toBe("rejected");
+  });
+
+  it("approves a company whose name holds shell syntax by handle, never needing the name (shell injection)", async () => {
+    const h = harness();
+    const name = "$(touch${IFS}/tmp/scout-pwned)";
+    const store = memoryStore(tempDir(), { watchlist: [{ name, origin: "signal", status: "pending-review" }] });
+    const handle = watchHandle(name);
+    expect(handle).toMatch(/^[0-9a-f]{7}$/);
+    expect(await h.run(["watchlist", "approve", handle, ...P], { fileStore: () => store })).toBe(0);
+    expect(store.watchlist[0]?.status).toBe("active");
+  });
+
+  it("refuses a handle that matches two companies, and changes nothing", async () => {
+    const h = harness();
+    const twins: WatchCompany[] = [
+      { name: "Acme Ltd", origin: "signal", status: "pending-review" },
+      { name: "Acme, Ltd", origin: "signal", status: "pending-review" },
+    ];
+    const store = memoryStore(tempDir(), { watchlist: twins });
+    expect(await h.run(["watchlist", "approve", watchHandle("Acme Ltd"), ...P], { fileStore: () => store })).toBe(1);
+    expect(h.stderr()).toContain("matches 2 companies");
+    expect(store.watchlist.map((c) => c.status)).toEqual(["pending-review", "pending-review"]);
+  });
+
+  it("prints names and reasons without terminal escapes or line breaks (terminal injection)", async () => {
+    const h = harness();
+    const ESC = "\u001b";
+    const evil: WatchCompany = { name: `Linden${ESC}]0;owned${ESC}\\\u202eLabs`, origin: "signal", status: "pending-review", reason: `seed${ESC}[2J\u0085- forged line` };
+    const store = memoryStore(tempDir(), { watchlist: [evil] });
+    expect(await h.run(["watchlist", ...P], { fileStore: () => store })).toBe(0);
+    expect(h.stdout()).not.toMatch(/(?![\n])[\p{Cc}\u2028\u2029\u200e\u200f\u202a-\u202e\u2066-\u2069]/u);
+    expect(h.stdout().trimEnd().split("\n")).toHaveLength(1);
+    expect(await h.run(["watchlist", "approve", watchHandle(evil.name), ...P], { fileStore: () => store })).toBe(0);
+    expect(h.stdout()).not.toMatch(/(?![\n])[\p{Cc}\u2028\u2029\u200e\u200f\u202a-\u202e\u2066-\u2069]/u);
   });
 });

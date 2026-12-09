@@ -13,6 +13,10 @@ import type { Lead, RunRecord, SeenEntry, Stage, WatchCompany } from "../types.t
 import { STAGES } from "../types.ts";
 import { clip, foldForMatch, tidy } from "../util/text.ts";
 
+// Every character a reader might take as a line break or that could hide or reorder text: C0, DEL and
+// C1 controls (U+0085 NEL among them), line and paragraph separators, and bidi marks and overrides.
+const UNSAFE_ON_A_LINE = /[\p{Cc}\u2028\u2029\u200e\u200f\u202a-\u202e\u2066-\u2069]+/gu;
+
 export const MAX_TITLE = 160;
 export const MAX_COMPANY = 100;
 export const MAX_REASON = 300;
@@ -24,8 +28,7 @@ export const MAX_ID = 200;
  * would be read back as a field boundary, and a length cap.
  */
 export function sanitise(text: string, max: number): string {
-  // eslint-disable-next-line no-control-regex -- stripping control characters is the point
-  let s = tidy(String(text)).replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ");
+  let s = tidy(String(text)).replace(UNSAFE_ON_A_LINE, " ");
   // Removing one marker can join the pieces around it into a new one ("<<!---->!--"), so loop.
   for (let prev = ""; prev !== s; ) {
     prev = s;
@@ -37,8 +40,7 @@ export function sanitise(text: string, max: number): string {
 
 /** Ids appear inside "(...)" so spaces and brackets are not allowed. */
 export function safeId(id: string): string {
-  // eslint-disable-next-line no-control-regex -- stripping control characters is the point
-  return clip(String(id).replace(/[\s()\u0000-\u001f\u007f]+/g, "_").replace(/<!--|-->/g, "_"), MAX_ID);
+  return clip(String(id).replace(/[\s()]+/g, "_").replace(UNSAFE_ON_A_LINE, "_").replace(/<!--|-->/g, "_"), MAX_ID);
 }
 
 /** Key used to recognise the same opportunity when no canonical id is known (hand-written lines). */
