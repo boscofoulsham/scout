@@ -299,6 +299,7 @@ function digest(date: string): Digest {
     followUps: [],
     pendingWatchlist: [],
     counts: {},
+    warnings: [],
   };
 }
 

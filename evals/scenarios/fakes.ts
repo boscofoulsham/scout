@@ -202,6 +202,7 @@ export function createFakes(classify: (lead: Lead) => Classification = () => "fi
         followUps: input.followUps,
         pendingWatchlist: input.pendingWatchlist,
         counts: input.counts,
+        warnings: input.warnings ?? [],
       };
     },
     renderDigestMarkdown: (d) => `# ${d.pipeline} ${d.date}\n`,

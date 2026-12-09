@@ -97,7 +97,7 @@ export const fakeSetStage: CliDeps["setStage"] = (l, stage, at, allowed, note) =
 export function emptyDigest(overrides: Partial<Digest> = {}): Digest {
   return {
     pipeline: "jobs", date: "2026-12-09", runId: "run-1", newFits: [], newStretches: [], nearMisses: [],
-    warmNoRole: [], closed: [], followUps: [], pendingWatchlist: [], counts: { fit: 1, stretch: 2 },
+    warmNoRole: [], closed: [], followUps: [], pendingWatchlist: [], counts: { fit: 1, stretch: 2 }, warnings: [],
     ...overrides,
   };
 }

@@ -45,6 +45,7 @@ export function buildDigest(input: {
   followUps: FollowUp[];
   pendingWatchlist: WatchCompany[];
   counts: Record<string, number>;
+  warnings?: string[];
 }): Digest {
   const { pipeline } = input;
   const cap = pipeline.digest.max_items;
@@ -82,5 +83,6 @@ export function buildDigest(input: {
     followUps: input.followUps.slice(0, cap),
     pendingWatchlist: input.pendingWatchlist.slice(0, cap),
     counts,
+    warnings: input.warnings ?? [],
   };
 }

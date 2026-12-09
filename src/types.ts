@@ -284,6 +284,8 @@ export interface Digest {
   followUps: FollowUp[];
   pendingWatchlist: WatchCompany[];
   counts: Record<string, number>;
+  /** Source problems from this run (a board that 404d, a feed that timed out), so a quiet digest is never mistaken for a quiet day. */
+  warnings: string[];
 }
 
 /** Everything a pipeline run needs from the outside world, injected so tests and replay are deterministic. */
