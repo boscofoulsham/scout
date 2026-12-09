@@ -144,7 +144,7 @@ describe("fetchFeed", () => {
       sourceType: "rss",
       externalId: "role-1001",
       url: "https://jobs.board.example/roles/1001",
-      title: "Product Analyst at Kestrel Health",
+      title: "Product Analyst",
       company: "Kestrel Health",
       description: "Work on clinic analytics daily.\n\n- SQL\n- Python",
       postedAt: "2026-12-08T09:30:00.000Z",
