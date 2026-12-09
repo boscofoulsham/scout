@@ -2,6 +2,7 @@
 // Owned by the lead: used by both the ATS adapters (src/sources/ats/*) and discovery (src/watchlist/*).
 // Every endpoint here is the vendor's public, unauthenticated board feed: the same data the
 // company's own careers page shows. Terms and notes per vendor are in docs/sources.md.
+// SmartRecruiters is not supported: no public, key-free postings endpoint could be confirmed in its docs.
 
 import type { AtsType } from "../../types.ts";
 
@@ -59,12 +60,12 @@ export const ATS_ENDPOINTS: Record<BoardAts, AtsEndpoint> = {
   },
   workable: {
     type: "workable",
-    listUrl: (b) => `https://apply.workable.com/api/v1/widget/accounts/${enc(b)}?details=true`,
+    listUrl: (b) => `https://www.workable.com/api/accounts/${enc(b)}?details=true`,
     boardPageUrl: (b) => `https://apply.workable.com/${enc(b)}/`,
     patterns: [
       /apply\.workable\.com\/(?!api\b|j\/)([A-Za-z0-9._~%-]+)/i,
       /([A-Za-z0-9-]+)\.workable\.com/i,
-      /workable\.com\/api\/v1\/widget\/accounts\/([A-Za-z0-9._~%-]+)/i,
+      /workable\.com\/api\/(?:v1\/widget\/)?accounts\/([A-Za-z0-9._~%-]+)/i,
     ],
     format: "json",
   },
@@ -89,16 +90,6 @@ export const ATS_ENDPOINTS: Record<BoardAts, AtsEndpoint> = {
     boardPageUrl: (b) => `https://${enc(b)}.jobs.personio.de/`,
     patterns: [/([A-Za-z0-9-]+)\.jobs\.personio\.(?:de|com)/i],
     format: "xml",
-  },
-  smartrecruiters: {
-    type: "smartrecruiters",
-    listUrl: (b) => `https://api.smartrecruiters.com/v1/companies/${enc(b)}/postings?limit=100`,
-    boardPageUrl: (b) => `https://jobs.smartrecruiters.com/${enc(b)}`,
-    patterns: [
-      /(?:jobs|careers)\.smartrecruiters\.com\/([A-Za-z0-9._~%-]+)/i,
-      /api\.smartrecruiters\.com\/v1\/companies\/([A-Za-z0-9._~%-]+)/i,
-    ],
-    format: "json",
   },
 };
 

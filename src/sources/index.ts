@@ -56,7 +56,6 @@ export function buildSource(
     case "teamtailor":
     case "recruitee":
     case "personio":
-    case "smartrecruiters":
       return {
         id: cfg.id,
         type: cfg.type,

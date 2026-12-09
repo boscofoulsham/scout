@@ -199,7 +199,6 @@ export type AtsType =
   | "teamtailor"
   | "recruitee"
   | "personio"
-  | "smartrecruiters"
   | "careers-page";
 
 /** A company on the watchlist, with its discovered board. */

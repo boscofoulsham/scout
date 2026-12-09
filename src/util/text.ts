@@ -44,7 +44,7 @@ export function htmlToText(html: string, maxChars = 50_000): string {
     .replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1\s*>/gi, " ")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<li\b[^>]*>/gi, "\n- ")
-    .replace(/<\/(p|div|li|ul|ol|h[1-6]|tr|section|article|header|footer)\s*>/gi, "\n")
+    .replace(/<\/(p|div|ul|ol|h[1-6]|tr|section|article|header|footer)\s*>/gi, "\n")
     .replace(/<[^>]{0,2000}>/g, " ");
   return tidy(decodeEntities(text)).slice(0, maxChars);
 }
@@ -54,7 +54,7 @@ export function tidy(s: string): string {
   return s
     .replace(/—/g, "-")
     .replace(/\r\n?/g, "\n")
-    .replace(/[ \t\f\v ]+/g, " ")
+    .replace(/[ \t\f\v\u00a0]+/g, " ")
     .split("\n")
     .map((l) => l.trim())
     .join("\n")

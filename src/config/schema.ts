@@ -139,7 +139,6 @@ const AtsTypeSchema = z.enum([
   "teamtailor",
   "recruitee",
   "personio",
-  "smartrecruiters",
 ]);
 
 const httpUrl = z.string().url().refine((u) => /^https?:\/\//.test(u), "must be an http(s) URL");
