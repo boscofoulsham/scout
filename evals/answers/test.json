@@ -1,5 +1,5 @@
 {
-  "_note": "Held-out test set, written before any tuning on dev.json and not looked at while tuning. Gates in thresholds.json apply to this set. expect is the story a careful person would answer from, or null when no story fits. The cases after the first 35 were added in round 3 of review, written before that round's changes were run, and are equally held out. Round 4 added the research and hospitality banks and their cases (wrapped bullets, abbreviations, short plurals, views asked in new ways), written before round 4's changes were run. Round 5 added the engineering bank and trick questions (weakness, failure, success as a view), written before round 5's changes were run. Round 6 added the finance bank (long sentences, Ltd. and e.g. mid-sentence, an identifier with underscores, a story about a failure) and its cases, written before round 6's changes were run. From round 6 the eval drafts with the example pipeline's 90-word limit.",
+  "_note": "Held-out test set, written before any tuning on dev.json and not looked at while tuning. Gates in thresholds.json apply to this set. expect is the story a careful person would answer from, or null when no story fits. The cases after the first 35 were added in round 3 of review, written before that round's changes were run, and are equally held out. Round 4 added the research and hospitality banks and their cases (wrapped bullets, abbreviations, short plurals, views asked in new ways), written before round 4's changes were run. Round 5 added the engineering bank and trick questions (weakness, failure, success as a view), written before round 5's changes were run. Round 6 added the finance bank (long sentences, Ltd. and e.g. mid-sentence, an identifier with underscores, a story about a failure) and its cases, written before round 6's changes were run. From round 6 the eval drafts with the example pipeline's 90-word limit. Round 7 added behavioural questions no story fits, worded unlike the reviewers' ones, written before round 7's changes were run.",
   "banks": {
     "jobs": "../../examples/jobs/story-bank.md",
     "sales": "bank-sales.md",
@@ -588,6 +588,66 @@
       "bank": "finance",
       "q": "Tell us about a conflict at work and how you resolved it.",
       "expect": null
+    },
+    {
+      "bank": "ops",
+      "q": "Tell us about a time you received critical feedback.",
+      "expect": null
+    },
+    {
+      "bank": "teaching",
+      "q": "Describe a situation where you had to persuade a sceptical colleague.",
+      "expect": null
+    },
+    {
+      "bank": "engineering",
+      "q": "Tell us about a risk you took that didn't pay off.",
+      "expect": null
+    },
+    {
+      "bank": "finance",
+      "q": "How do you handle tight deadlines?",
+      "expect": null
+    },
+    {
+      "bank": "research",
+      "q": "Tell us about a time you had to learn a new skill quickly.",
+      "expect": null
+    },
+    {
+      "bank": "hospitality",
+      "q": "Describe a time you worked with very limited resources.",
+      "expect": null
+    },
+    {
+      "bank": "sales",
+      "q": "Tell us about a time you had to deliver bad news.",
+      "expect": null
+    },
+    {
+      "bank": "ops",
+      "q": "Give an example of when you showed initiative without being asked.",
+      "expect": null
+    },
+    {
+      "bank": "engineering",
+      "q": "How have you sped up the CI build?",
+      "expect": "Build pipeline"
+    },
+    {
+      "bank": "finance",
+      "q": "Tell us about building a cash forecast.",
+      "expect": "Forecast model"
+    },
+    {
+      "bank": "teaching",
+      "q": "How have you improved exam pass rates?",
+      "expect": "Curriculum rewrite"
+    },
+    {
+      "bank": "hospitality",
+      "q": "How have you cut overtime costs?",
+      "expect": "Rota and staffing"
     }
   ]
 }

@@ -235,6 +235,45 @@ describe("round-5 review fixes", () => {
   });
 });
 
+describe("round-6 review fixes", () => {
+  const bank = `## Diff harness
+
+I wrote a diff harness that compared every nightly export with the previous one, flagging any row whose totals moved by more than a set tolerance. It ran on 40 tables. Query costs fell by £1.5m a year.
+`;
+
+  it("keeps the matching sentence under a tight word limit, even if it alone is over the limit", () => {
+    for (const maxWords of [90, 40, 20]) {
+      const a = draftAnswer(bank, "Tell us about a diff harness you wrote.", { maxWords, bannedWords: [] });
+      expect(a?.text).toContain("diff harness");
+      expect(a?.matched.some((m) => m.startsWith("harness"))).toBe(true);
+    }
+    const tight = draftAnswer(bank, "Tell us about a diff harness you wrote.", { maxWords: 20, bannedWords: [] });
+    expect(tight?.checks.find((c) => c.id === "word-limit")?.passed).toBe(false);
+  });
+
+  it("does not treat a mid-sentence 'that' as leaning on the sentence before", () => {
+    expect(standsAlone("I wrote a harness that compared exports.")).toBe(true);
+    expect(standsAlone("That cut errors by half.")).toBe(false);
+  });
+
+  it("flags a story picked on its title alone as weak", () => {
+    const s = selectStories(parseStoryBank("## Market launch\n\nSigned 4 resellers in the Nordics.\n"), "Tell us about launching in a new market.");
+    expect(s?.matched).toEqual(["launching (title)", "market (title)"]);
+    expect(s?.weak).toBe(true);
+  });
+
+  it("meets 'failure' from 'failed', and treats 'should' as a pitch, not an achievement", () => {
+    expect(wordsMatch("failed", "failure")).toBe(true);
+    expect(asksForView("Why should we hire you?")).toBe(true);
+  });
+
+  it("ignores generic words such as 'went' and 'without'", () => {
+    const stories = parseStoryBank("## Launch\n\nWe went live without a delay and grew 3 times.\n");
+    expect(selectStories(stories, "How have you influenced people without authority?")).toBeNull();
+    expect(selectStories(stories, "Tell us about a time you went above and beyond.")).toBeNull();
+  });
+});
+
 describe("splitProse", () => {
   it("does not end a sentence at an abbreviation, an initial or before a lower-case word", () => {
     expect(splitProse("I worked with Dr. Example on it. It took 3 weeks.")).toEqual(["I worked with Dr. Example on it.", "It took 3 weeks."]);

@@ -6,7 +6,8 @@
 //   node evals/answers/run.ts --metric coherence  one gate on the test set as JSON (used by evals/suite.sh)
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { draftAnswer, parseStoryBank, selectStories, standsAlone } from "../../src/draft/answer.ts";
+import { draftAnswer, parseStoryBank, selectStories, standsAlone, wordsMatch } from "../../src/draft/answer.ts";
+import { foldForMatch } from "../../src/util/text.ts";
 
 interface Case {
   bank: string;
@@ -37,6 +38,20 @@ interface Row {
   verbatim: boolean;
   /** The pick and the alternatives scout lists. */
   candidates: string[];
+  /** Null when there is no draft or it is a general-question fallback; else whether the draft's own text has a matched word, at 90 and at 40 words. */
+  hasMatch: boolean | null;
+}
+
+/** The story's side of each "Matched on" label: "costs (related: saved)" -> "saved", "team (teams)" -> "teams", "carrier" -> "carrier". */
+function storyWord(label: string): string {
+  const inner = /\((?:related: )?([^)]+)\)/.exec(label)?.[1];
+  return foldForMatch(inner ?? label);
+}
+
+/** True when the draft's own text contains at least one matched word, so the answer is about what was asked. */
+function draftHasMatch(text: string, matched: string[]): boolean {
+  const words = foldForMatch(text).split(" ");
+  return matched.some((m) => words.some((w) => wordsMatch(storyWord(m), w)));
 }
 
 /**
@@ -71,8 +86,16 @@ function inBank(sentence: string, flat: string): boolean {
 
 const rows: Row[] = spec.cases.map((c) => {
   const bank = banks[c.bank] ?? "";
-  const selection = selectStories(parseStoryBank(bank), c.q, c.context ?? "");
+  // The same options as the draft, so every check below is on the text the user actually gets.
+  const selection = selectStories(parseStoryBank(bank), c.q, c.context ?? "", { maxWords: OPTS.maxWords });
   const answer = draftAnswer(bank, c.q, OPTS, c.context ?? "");
+  const tight = draftAnswer(bank, c.q, { ...OPTS, maxWords: 40 }, c.context ?? "");
+  // Stories picked on their title alone (every "Matched on" entry is "(title)") have no sentence to include.
+  const titleOnly = (a: typeof answer) => a !== null && a.matched.length > 0 && a.matched.every((m) => m.endsWith("(title)"));
+  const hasMatch =
+    answer && !answer.fallback && !titleOnly(answer)
+      ? draftHasMatch(answer.text, answer.matched) && (!tight || titleOnly(tight) || draftHasMatch(tight.text, tight.matched))
+      : null;
   let coherent = true;
   for (const [i, pick] of (selection?.picks ?? []).entries()) {
     const all = pick.story.sentences;
@@ -86,7 +109,7 @@ const rows: Row[] = spec.cases.map((c) => {
   const flat = flatten(bank);
   const verbatim = (selection?.picks ?? []).every((p) => p.sentences.every((t) => inBank(t, flat)));
   const candidates = selection ? [selection.picks[0]?.story.title ?? "", ...selection.alternatives.map((a) => a.title)] : [];
-  return { c, got: answer?.stories[0] ?? null, coherent, traceable, verbatim, candidates };
+  return { c, got: answer?.stories[0] ?? null, coherent, traceable, verbatim, candidates, hasMatch };
 });
 
 const ratio = (xs: Row[], ok: (r: Row) => boolean) => (xs.length ? Math.round((xs.filter(ok).length / xs.length) * 1000) / 1000 : 1);
@@ -99,6 +122,7 @@ const metrics: Record<string, number> = {
   numbers_traceable: ratio(drafted, (r) => r.traceable),
   verbatim: ratio(drafted, (r) => r.verbatim),
   candidates_include: ratio(answerable, (r) => r.c.expect !== null && r.candidates.includes(r.c.expect)),
+  draft_has_match: ratio(rows.filter((r) => r.hasMatch !== null), (r) => r.hasMatch === true),
   lead_keeps_question: ratio(rows.filter((r) => r.c.lead), (r) => r.got === r.c.expect),
 };
 
@@ -116,8 +140,8 @@ if (values.metric) {
 } else {
   console.log(`scout answer eval, ${values.split} split: ${rows.length} cases (${answerable.length} answerable, ${rows.filter((r) => r.c.lead).length} with a lead, ${rows.filter((r) => r.c.expect === null).length} unrelated)\n`);
   for (const r of rows) {
-    const ok = r.got === r.c.expect && r.coherent && r.traceable && r.verbatim;
-    console.log(`${ok ? "ok  " : "MISS"}  [${r.c.bank}${r.c.lead ? "+lead" : ""}] ${r.c.q}  ->  ${r.got ?? "(no draft)"}${ok ? "" : `  (expected ${r.c.expect ?? "no draft"}${r.c.expect && r.candidates.includes(r.c.expect) ? ", listed as an alternative" : ""}${r.coherent ? "" : ", incoherent"}${r.verbatim ? "" : ", not verbatim"})`}`);
+    const ok = r.got === r.c.expect && r.coherent && r.traceable && r.verbatim && r.hasMatch !== false;
+    console.log(`${ok ? "ok  " : "MISS"}  [${r.c.bank}${r.c.lead ? "+lead" : ""}] ${r.c.q}  ->  ${r.got ?? "(no draft)"}${ok ? "" : `  (expected ${r.c.expect ?? "no draft"}${r.c.expect && r.candidates.includes(r.c.expect) ? ", listed as an alternative" : ""}${r.coherent ? "" : ", incoherent"}${r.hasMatch === false ? ", draft has no matched word" : ""}${r.verbatim ? "" : ", not verbatim"})`}`);
   }
   console.log("");
   let failed = false;

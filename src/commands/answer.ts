@@ -14,8 +14,9 @@ export const ANSWER_HELP = `Usage: scout answer --pipeline <file> --question "..
 Draft an answer to an application question from the story bank named by the pipeline's
 story_bank key (a markdown file with one "## heading" per story). The draft is 1 to 3
 consecutive sentences copied word for word from the one story that best matches the
-question, as many as fit the pipeline's word limit. A sentence after "e.g.", "Dr." or
-"Ltd." is never cut there, so one copied sentence may run on.
+question, as many as fit the pipeline's word limit, always including one that matches.
+If that sentence alone is over the limit it is still drafted, and the word-limit check
+says FAIL. A sentence is never cut at "e.g.", "Dr." or "Ltd.", so one may run on.
 
 Matching is on shared words, plus short lists of related words (cost and saving, data and
 model, teams and handoffs). It is not a reading of meaning. A question that shares nothing
@@ -111,7 +112,12 @@ export const answerCommand: Command = async (args, ctx) => {
   out(io);
   out(io, `Story used: ${answer.stories.join("; ")}${answer.chosen ? " (chosen with --story)" : ""}`);
   if (answer.matched.length) out(io, `Matched on: ${answer.matched.map((m) => singleLine(m)).join(", ")}`);
-  if (answer.weak && !answer.fallback) out(io, "Only one word of the question matched, so check this is the story you mean.");
+  const titleOnly = answer.matched.length > 0 && answer.matched.every((m) => m.endsWith("(title)"));
+  if (answer.weak && !answer.fallback) {
+    out(io, titleOnly
+      ? "Only the story's title matched; none of its sentences use the question's words, so check this is the story you mean."
+      : "Only one word of the question matched, so check this is the story you mean.");
+  }
   if (answer.alternatives.length) {
     out(io, "Other stories that matched:");
     for (const a of answer.alternatives) out(io, `  - ${singleLine(a.title)} (matched on ${a.matched.map((m) => singleLine(m)).join(", ") || "its title"})`);

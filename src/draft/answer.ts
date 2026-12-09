@@ -26,7 +26,7 @@ export interface StoryAnswer {
 const MAX_SENTENCES = 3;
 const MIN_SENTENCES = 1;
 const STOPWORDS = new Set(
-  "about after also and any are because been but can did does for from had has have how into its not our out that the their them then there these they this those was were what when where which who why will with would you your tell time describe give example share walk through most more much very really some each every ever one two three four five first last year years month months see yourself need like get make made use used using new".split(" "),
+  "about after also and any are because been but can did does for from had has have how into its not our out that the their them then there these they this those was were what when where which who why will with would you your tell time describe give example share walk through most more much very really some each every ever one two three four five first last year years month months see yourself need like get got make made use used using new went go going take took put without within above beyond below under over around just only even still quite well better best good great lot lots thing things way ways someone something people person situation".split(" "),
 );
 
 /** Reads `## heading` sections. Text before the first heading (the file's own intro) belongs to no story. */
@@ -135,7 +135,7 @@ const RELATED: readonly (readonly string[])[] = [
 ];
 
 /** Endings that change a word's form but not its topic. Anything else ("flow" in "workflow") is a different word. */
-const ENDINGS = new Set(["", "s", "es", "d", "ed", "ing", "er", "ers", "ment", "ments", "ly", "ion", "ions", "ation", "ations", "e"]);
+const ENDINGS = new Set(["", "s", "es", "d", "ed", "ing", "er", "ers", "ment", "ments", "ly", "ion", "ions", "ation", "ations", "e", "ure", "ures"]);
 
 /**
  * Two words match when equal, or when they share a stem and each differs from it only by a known ending:
@@ -243,7 +243,9 @@ const HAS_NUMBER = /\d/;
  * story's earlier sentences. A story's first sentence is always allowed: it is where the user starts.
  */
 const REFERS_BACK = [
-  /\b(?:it|its|this|that|these|those|they|them|their|he|she|his|her|him)\b/i,
+  /\b(?:it|its|this|these|those|they|them|their|he|she|his|her|him)\b/i,
+  // "That" leans back only at the start; mid-sentence it is usually "a harness that compared...".
+  /^that\b/i,
   /\balso\b/i,
   /^(?:then|after that|afterwards|as a result|so|but|and|still|again|later|meanwhile|next|finally)\b/i,
   /^the (?:new|same|change|changes|result|results|effect|rest|fix|move|outcome|switch)\b/i,
@@ -275,11 +277,11 @@ const MIN_SCORE = 3;
  */
 const VIEW_WORDS =
   /\b(?:style|philosophy|approach to|your approach|weakness(?:es)?|prioriti[sz]\w*|motivat\w*|means? to you|to you|describe you|see yourself|outside (?:of )?work|difficult (?:colleague|stakeholder|person|people|customer|client|manager|guest|patient)s?|first (?:\d+|thirty|sixty|ninety) days|first (?:week|month|term|year|weeks|months) here)\b/i;
-const HARD_PARTS = /\b(mistakes?|failures?|setbacks?|regrets?|conflicts?|disagree\w*|disagreements?|culture|values)\b/gi;
+const HARD_PARTS = /\b(mistakes?|failures?|failed|fail|setbacks?|regrets?|conflicts?|disagree\w*|disagreements?|missed|culture|values)\b/gi;
 const YOUR_HARD_PART = /\byour (?:[\p{L}-]+ ){0,2}(?:mistakes?|failures?|setbacks?|regrets?|conflicts?|disagreements?|culture|values)\b/iu;
 const PRESENT_FRAME = /\b(?:do you|will you|are you|is your|are your|you think|you feel|can you)\b/i;
-/** Achievements never happen in the conditional, so "would" and "could" always mark a plan or a hypothetical. */
-const HYPOTHETICAL = /\b(?:would|could)\b/i;
+/** Achievements never happen in the conditional, so "would", "could" and "should" always mark a plan, a hypothetical or a pitch. */
+const HYPOTHETICAL = /\b(?:would|could|should)\b/i;
 const PAST_FRAME = /\b(?:have you|has your|had you|did you|a time|an example|tell us about|describe (?:a|an|how you)|walk us through|what have you)\b/i;
 
 /** True when the question asks for a view, habit or plan. `stories` lets a story's own topic count as fair game. */
@@ -405,29 +407,52 @@ export function selectStories(
 
   const sentenceScore = (text: string) => score(hits(q, text)) * 10 + (context ? score(hits(c, text)) : 0) + (HAS_NUMBER.test(text) ? 1 : 0);
   const s = first.story.sentences;
-  // Each candidate run already fits the word limit (dropping from its end, never below one sentence), so the run
-  // is chosen for the sentences the user will actually get, and "Matched on" describes those.
+  // A run of sentences must contain one that matches the question, whenever the story has one, so a tight word
+  // limit can never leave a draft that does not answer. Each candidate run is trimmed to the word limit from its
+  // end, but never past its last matching sentence; if that sentence alone is over the limit it is still drafted,
+  // and the word-limit check reports it.
+  const matches = s.map((text) => hits(q, text).length > 0);
+  const anyMatch = !chosen && !fallback ? matches.some(Boolean) : false;
   const fit = (start: number): string[] => {
     let run = s.slice(start, start + MAX_SENTENCES);
-    while (opts.maxWords !== undefined && run.length > MIN_SENTENCES && countWords(run.join(" ")) > opts.maxWords) run = run.slice(0, -1);
+    while (opts.maxWords !== undefined && run.length > MIN_SENTENCES && countWords(run.join(" ")) > opts.maxWords) {
+      const shorter = run.slice(0, -1);
+      if (anyMatch && !shorter.some((_, i) => matches[start + i])) break;
+      run = shorter;
+    }
     return run;
   };
-  let best = { run: fit(0), score: -1 };
+  let best: { run: string[]; score: number } = { run: [], score: -1 };
   for (let start = 0; start < s.length; start++) {
     if (start > 0 && !standsAlone(s[start] ?? "")) continue;
     const run = fit(start);
+    if (anyMatch && !run.some((_, i) => matches[start + i])) continue;
     // A small pull toward the story's last sentence, which is usually its result.
     const total = run.reduce((sum, text) => sum + sentenceScore(text), 0) + (start + run.length === s.length ? 2 : 0);
     if (total > best.score) best = { run, score: total };
   }
+  if (best.score < 0) {
+    // Every matching sentence is more than three sentences after a place a run can start: take the run from the
+    // nearest such place through the first matching sentence, so nothing it leans on is lost.
+    const hit = Math.max(0, matches.indexOf(true));
+    let start = hit;
+    while (start > 0 && !standsAlone(s[start] ?? "")) start--;
+    best = { run: s.slice(start, hit + 1), score: 0 };
+  }
   const sentences = best.run;
-  // What the user will read: the story's title and the drafted sentences, not sentences left out.
-  const shown = fallback ? [] : hits(q, `${first.story.title} ${sentences.join(" ")}`);
+  // What the user will read: matches in the drafted sentences, then question words found only in the title
+  // (printed with the draft), marked as such. Nothing from sentences left out of the draft.
+  const inDraft = fallback ? [] : hits(q, sentences.join(" "));
+  const titleWords = [...contentWords(first.story.title)];
+  const inTitleOnly = fallback
+    ? []
+    : [...q.words].filter((qw) => !inDraft.some((h) => h.key === qw) && titleWords.some((t) => wordsMatch(qw, t))).map((qw) => `${qw} (title)`);
+  const shown = [...inDraft.map((h) => h.label), ...inTitleOnly];
   const pick = first.story;
   return {
     picks: [{ story: pick, sentences }],
-    matched: shown.map((h) => h.label),
-    weak: !chosen && (fallback !== false || shown.length <= 1),
+    matched: shown,
+    weak: !chosen && (fallback !== false || shown.length <= 1 || inDraft.length === 0),
     fallback,
     chosen,
     // Other stories that passed the bar, so a wrong pick is one --story away from right.

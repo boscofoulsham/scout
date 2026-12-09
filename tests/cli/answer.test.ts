@@ -107,6 +107,18 @@ describe("scout answer", () => {
     expect(h.stdout()).toContain('add --story "<title>"');
   });
 
+  it("warns when only the story's title matched", async () => {
+    const h = harness();
+    expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "Tell us about a reporting pack"])).toBe(0);
+    const titleOnly = harness();
+    const dir = tempDir();
+    const { writeFileSync, readFileSync } = await import("node:fs");
+    writeFileSync(`${dir}/bank.md`, "## Market launch\n\nSigned 4 resellers in the Nordics.\n");
+    writeFileSync(`${dir}/p.yml`, readFileSync(WITH_BANK, "utf8").replace("story-bank.md", "bank.md"));
+    expect(await titleOnly.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "Tell us about launching in a new market."])).toBe(0);
+    expect(titleOnly.stdout()).toContain("Only the story's title matched");
+  });
+
   it("is listed in the help", async () => {
     const h = harness();
     expect(await h.run(["answer", "--help"])).toBe(0);
