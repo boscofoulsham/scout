@@ -6,7 +6,7 @@ import type { Lead, SeenEntry, Stage } from "../types.ts";
 import { unifiedDiff } from "./diff.ts";
 import { addExcludeRule, assertParses, setFitThreshold, softenMustRule } from "./yaml-edit.ts";
 
-export type ChangeKind = "add-exclude" | "add-prefer" | "raise-threshold" | "lower-threshold" | "drop-rule" | "soften-rule";
+export type ChangeKind = "add-exclude" | "raise-threshold" | "lower-threshold" | "soften-rule";
 
 export interface TuneChange {
   kind: ChangeKind;

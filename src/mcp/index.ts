@@ -12,6 +12,7 @@ import { insights, renderInsights } from "../learn/index.ts";
 import type { DueFollowUp } from "../pipeline/index.ts";
 import { STAGES, type Lead, type SeenEntry, type Store } from "../types.ts";
 import { findWatchEntries } from "../util/id.ts";
+import { VERSION } from "../version.ts";
 import { dayOf, leadDetail, leadLine, oneLine, watchLine, withNotice } from "./format.ts";
 import { fail, findLead, findPipeline, ok, selectPipelines, type Found } from "./lookup.ts";
 
@@ -73,7 +74,7 @@ function readDigest(store: Store, loaded: LoadedPipeline, date: string | undefin
 
 export function createScoutMcpServer(opts: ScoutMcpOptions): McpServer {
   const { store, pipelines, now } = opts;
-  const server = new McpServer({ name: "scout", version: "0.0.0" });
+  const server = new McpServer({ name: "scout", version: VERSION });
   const readOnly = { readOnlyHint: true, openWorldHint: false } as const;
 
   server.registerTool(
