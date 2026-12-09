@@ -38,11 +38,26 @@ function stats(rows: Row[], pick: (r: Row) => Classification) {
 
 async function main(): Promise<number> {
   const { values } = parseArgs({ options: { split: { type: "string", default: "test" }, model: { type: "string", default: "claude-haiku-5-5" } } });
-  const model = modelFromEnv(process.env, liveHttp({ perHostIntervalMs: 200, timeoutMs: 60_000 }), values.model);
-  if (!model) {
+  const inner = modelFromEnv(process.env, liveHttp({ perHostIntervalMs: 200, timeoutMs: 60_000 }), values.model);
+  if (!inner) {
     console.log("model eval skipped: ANTHROPIC_API_KEY is not set");
     return 0;
   }
+  // Count calls and keep the first error, so a failing run says why (scoreWithModel itself only notes it).
+  const errors: string[] = [];
+  let calls = 0;
+  const model = {
+    model: inner.model,
+    async complete(prompt: string, opts?: { system?: string; maxTokens?: number }) {
+      calls++;
+      try {
+        return await inner.complete(prompt, opts);
+      } catch (err) {
+        errors.push((err as Error).message.slice(0, 160));
+        throw err;
+      }
+    },
+  };
   const root = join(import.meta.dirname, "..");
   const rows: Row[] = [];
   let failures = 0;
@@ -54,14 +69,14 @@ async function main(): Promise<number> {
       lead.extraction = extract(lead.description, { title: lead.title, location: lead.location });
       const rules = scoreLead(lead, criteria);
       const adjusted = await scoreWithModel(lead, criteria, rules, model);
-      if (adjusted.method !== "rules+model" && rules.classification !== "reject") failures++;
+      if (/model (call failed|output ignored)/.test(adjusted.summary)) failures++;
       rows.push({ case: c.case, gold: c.gold.label, rules: rules.classification, model: adjusted.classification, adjust: adjusted.value - rules.value });
     }
   }
   const before = stats(rows, (r) => r.rules);
   const after = stats(rows, (r) => r.model);
   const lines = [
-    `model ${model.model}, split ${values.split}, ${rows.length} cases, ${failures} model calls failed or unparsable`,
+    `model ${model.model}, split ${values.split}, ${rows.length} cases, ${calls} model calls, ${failures} failed or unparsable${errors[0] ? ` (first error: ${errors[0]})` : ""}`,
     `rules only:   fit precision ${before.fit_precision}, fit recall ${before.fit_recall}, label accuracy ${before.label_accuracy}`,
     `rules+model:  fit precision ${after.fit_precision}, fit recall ${after.fit_recall}, label accuracy ${after.label_accuracy}`,
     `labels changed by the model: ${rows.filter((r) => r.rules !== r.model).map((r) => `${r.case} ${r.rules}->${r.model} (gold ${r.gold})`).join("; ") || "none"}`,
