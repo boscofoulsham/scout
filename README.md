@@ -169,7 +169,18 @@ Seven of the 125 test leads are misclassified, and the full run lists each one. 
 
 **What the labels measure.** Agreement between the code and a careful reading of the written criteria. They do not measure real-world job quality, and 35 leads labelled "fit" in the test split means one wrong call moves fit precision by about three points. Read the numbers as "the rules do what the YAML says", not "scout finds good jobs".
 
-**In CI.** [`eval.yml`](.github/workflows/eval.yml) runs the eval through [markscheme](https://github.com/boscofoulsham/markscheme) on every push and publishes the badge from `main`. The optional model step is measured separately, on demand, by `node evals/model-eval.ts`. I have not run it here, so I make no claim about what the model adds.
+**Before and after.** The first full run found two real weaknesses: investor cheque sizes ("first cheques of £500k") read as salaries, and the same news story from different feeds never merged. I fixed both by looking at the dev split only. On the untouched test split:
+
+| Metric (test split) | First run | Now |
+|---|---|---|
+| Extraction accuracy | 0.922 | 0.977 |
+| Dedupe recall | 0.335 | 0.96 |
+| Dedupe precision | 1 | 1 |
+| Fit precision / recall | 0.914 / 0.914 | 0.914 / 0.914 |
+
+**Does a model help?** Each pipeline can let a model nudge the rules score by up to 15 points (off by default, never able to overturn an exclusion). I measured it on the test split with `node evals/model-eval.ts` in CI, using `claude-haiku-5-5`: it made things worse. Label accuracy fell from 0.944 to 0.92 and fit precision from 0.914 to 0.868; it moved five labels and got three of them wrong. The misses that remain are idioms ("spearheaded the round", "betting on" as a figure of speech, British Columbia read as British) that a bounded nudge cannot reach, so model scoring stays off in every example.
+
+**In CI.** [`eval.yml`](.github/workflows/eval.yml) runs the eval through [markscheme](https://github.com/boscofoulsham/markscheme) on every push and publishes the badge from `main`. [`smoke.yml`](.github/workflows/smoke.yml) checks the ATS adapters every week against each vendor's own live careers board; on 9 December 2026 Ashby, Greenhouse, Lever, Workable, Teamtailor and Personio boards all parsed (73, 14, 10, 1, 19 and 53 postings), and Recruitee was inconclusive because I could not find Recruitee's own board.
 
 ## Use it from Claude (MCP)
 
