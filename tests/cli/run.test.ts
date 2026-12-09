@@ -2,7 +2,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { CliDeps } from "../../src/commands/shared.ts";
 import type { HttpClient, ModelClient } from "../../src/types.ts";
-import { FIXTURE_PIPELINE, MODEL_PIPELINE, NOW, harness, memoryStore, runSummary, sentinelHttp } from "./helpers.ts";
+import { FIXTURE_PIPELINE, MODEL_PIPELINE, NOW, emptyDigest, harness, memoryStore, runSummary, sentinelHttp } from "./helpers.ts";
 
 type RunArgs = Parameters<CliDeps["runPipeline"]>;
 
@@ -185,6 +185,19 @@ describe("scout run", () => {
     expect(h.stderr().split("board 404: acme-demo")).toHaveLength(2);
     expect(h.stderr()).toContain("warning: board 404: acme-demo");
     expect(h.stdout()).toContain("warnings: 1");
+  });
+
+  it("splits fetched items into merged, already known and on the seen list, and hides zero rare counts", async () => {
+    const counts = { fetched: 27, merged: 2, known: 20, duplicatesSkipped: 1, skipped: 0, resurfaced: 0, fit: 3, stretch: 1, nearMiss: 0, reject: 0, warmNoRole: 0, followUps: 0 };
+    const quiet = setup(undefined, runSummary({ newLeadIds: ["a", "b", "c", "d"], digest: emptyDigest({ counts }) }));
+    expect(await quiet.h.run(["run", FIXTURE_PIPELINE], quiet.deps)).toBe(0);
+    expect(quiet.h.stdout()).toContain(
+      "4 new leads, 1 closed (27 fetched, 2 merged as duplicates, 20 already known, 1 on the seen list, 3 fit, 1 stretch, 0 near-miss, 0 reject, 0 warm (no role yet), 0 follow-ups due)",
+    );
+
+    const busy = setup(undefined, runSummary({ digest: emptyDigest({ counts: { ...counts, skipped: 1, resurfaced: 2 } }) }));
+    expect(await busy.h.run(["run", FIXTURE_PIPELINE], busy.deps)).toBe(0);
+    expect(busy.h.stdout()).toContain("1 on the seen list, 1 skipped (no URL or title), 2 surfaced again (removed from the seen list), 3 fit");
   });
 
   it("exits 1 when the run failed", async () => {

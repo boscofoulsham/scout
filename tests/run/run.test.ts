@@ -425,9 +425,9 @@ describe("runPipelineWith: signals", () => {
 
     const warm = h.leads().filter((l) => l.signal);
     // Both signals share one roundup URL; the company is what keeps them apart.
-    expect(warm.map((l) => [l.id, l.kind, l.title])).toEqual([
-      ["company:brackenlyanalytics", "company", "Brackenly Analytics: Brackenly Analytics raises £4m seed"],
-      ["company:quillfernrobotics", "company", "Quillfern Robotics: Quillfern Robotics raises £4m seed"],
+    expect(warm.map((l) => [l.id, l.kind, l.title, l.description])).toEqual([
+      ["company:brackenlyanalytics", "company", "Brackenly Analytics", "Brackenly Analytics raises £4m seed"],
+      ["company:quillfernrobotics", "company", "Quillfern Robotics", "Quillfern Robotics raises £4m seed"],
     ]);
     expect(summary.digest.warmNoRole.map((r) => r.leadId)).toEqual(["company:quillfernrobotics", "company:brackenlyanalytics"]);
     expect(warm.every((l) => l.drafts.length === 1 && l.drafts[0]?.kind === "outreach")).toBe(true);
@@ -444,5 +444,182 @@ describe("runPipelineWith: signals", () => {
     const h = harness({ kind: "investor", sources: [FUNDING] });
     await h.run({ at: T0, fetch: { funding: { signals: [signal("Quillfern Robotics")] } } });
     expect(h.leads()[0]?.kind).toBe("investor");
+  });
+});
+
+describe("runPipelineWith: the seen list is the authority", () => {
+  const ID = "ashby:kestrel-health-demo:4411";
+  const OTHER = "ashby:kestrel-health-demo:4412";
+  const both = { "kestrel-ashby": { items: [posting("4411"), posting("4412", "Product Designer")] } };
+
+  it("surfaces a known lead again once its seen entry is removed, re-adds the entry and keeps its one draft", async () => {
+    const h = harness({ sources: [ASHBY] });
+    await h.run({ at: T0, fetch: both });
+    h.store.forgetSeen(h.name, ID);
+
+    const second = await h.run({ at: T1, fetch: both });
+    expect(second.newLeadIds).toEqual([ID]);
+    expect(second.digest.newFits.map((i) => i.leadId)).toEqual([ID]);
+    expect(second.digest.counts).toMatchObject({ new: 0, known: 2, resurfaced: 1, fit: 1 });
+    expect(h.store.loadSeen(h.name).find((e) => e.leadId === ID)).toMatchObject({ outcome: "surfaced", at: T1 });
+    expect(h.leads().find((l) => l.id === ID)?.drafts.map((d) => d.kind)).toEqual(["application-note"]);
+    expect(h.lines).toContain(`${ID}: not on the seen list, surfaced again`);
+
+    const third = await h.run({ at: T2, fetch: both });
+    expect(third.newLeadIds).toEqual([]);
+  });
+
+  it("surfaces a known lead again even when no source listed it this run", async () => {
+    const h = harness({ sources: [FEED] });
+    const url = "https://startupjobs.example/jobs/301";
+    await h.run({ at: T0, fetch: { "jobs-feed": { items: [feedEntry(url)] } } });
+    const [lead] = h.leads();
+    h.store.forgetSeen(h.name, lead?.id ?? "");
+    const second = await h.run({ at: T1 }, { [url]: { status: 200, body: "<p>Product Analyst</p>" } });
+    expect(second.newLeadIds).toEqual([lead?.id]);
+  });
+
+  it("scores a resurfaced lead that was never scored, and leaves scored ones alone", async () => {
+    const h = harness({ sources: [ASHBY] });
+    let calls = 0;
+    h.modules.scoreLead = (lead, criteria) => (calls++, h.fakes.modules.scoreLead(lead, criteria));
+    await h.run({ at: T0, fetch: both });
+    expect(calls).toBe(2);
+    h.store.saveLeads(h.name, h.leads().map((l) => (l.id === ID ? { ...l, score: undefined, extraction: undefined } : l)));
+    h.store.forgetSeen(h.name, ID);
+    h.store.forgetSeen(h.name, OTHER);
+    await h.run({ at: T1, fetch: both });
+    expect(calls).toBe(3);
+    expect(h.leads().every((l) => l.score !== undefined && l.extraction !== undefined)).toBe(true);
+  });
+
+  it.each([
+    ["approved", "approved"],
+    ["rejected", "rejected"],
+    ["applied", "applied"],
+  ] as const)("never resurfaces a lead the human %s, even with its seen entry gone", async (_label, stage) => {
+    const h = harness({ sources: [ASHBY] });
+    await h.run({ at: T0, fetch: both });
+    h.store.saveLeads(
+      h.name,
+      h.leads().map((l) => (l.id === ID ? { ...l, stage, stageHistory: [...l.stageHistory, { stage, at: T0 }] } : l)),
+    );
+    h.store.forgetSeen(h.name, ID);
+    const second = await h.run({ at: T1, fetch: both });
+    expect(second.newLeadIds).toEqual([]);
+  });
+
+  it("never resurfaces a lead moved back to found after a decision", async () => {
+    const h = harness({ sources: [ASHBY] });
+    await h.run({ at: T0, fetch: both });
+    h.store.saveLeads(
+      h.name,
+      h.leads().map((l) =>
+        l.id === ID ? { ...l, stageHistory: [...l.stageHistory, { stage: "approved" as const, at: T0 }, { stage: "found" as const, at: T0 }] } : l,
+      ),
+    );
+    h.store.forgetSeen(h.name, ID);
+    expect((await h.run({ at: T1, fetch: both })).newLeadIds).toEqual([]);
+  });
+
+  it("does not resurface a lead that closed this run or was already closed", async () => {
+    const h = harness({ sources: [ASHBY] });
+    await h.run({ at: T0, fetch: both });
+    h.store.forgetSeen(h.name, ID);
+    // 4411 is missing from a board that answered, so it closes rather than resurfacing.
+    const second = await h.run({ at: T1, fetch: { "kestrel-ashby": { items: [posting("4412", "Product Designer")] } } });
+    expect(second.closedLeadIds).toEqual([ID]);
+    expect(second.newLeadIds).toEqual([]);
+    const third = await h.run({ at: T2, fetch: { "kestrel-ashby": { items: [posting("4412", "Product Designer")] } } });
+    expect(third.newLeadIds).toEqual([]);
+  });
+
+  it("does not resurface a lead still covered by another entry's alias", async () => {
+    const h = harness({ sources: [ASHBY] });
+    await h.run({ at: T0, fetch: both });
+    const urlAlias = h.store.loadSeen(h.name).find((e) => e.leadId === ID)?.aliases[0] ?? "";
+    h.store.forgetSeen(h.name, ID);
+    h.store.addSeen(h.name, [{ leadId: "hand-written", aliases: [urlAlias], outcome: "logged", at: T0 }]);
+    expect((await h.run({ at: T1, fetch: both })).newLeadIds).toEqual([]);
+  });
+});
+
+describe("runPipelineWith: warm leads", () => {
+  const funding = (company: string): Signal => ({
+    id: `sig-${company}`,
+    kind: "funding",
+    company,
+    headline: `${company} raises £4m seed`,
+    url: `https://news.example/2026/12/${company.toLowerCase().replace(/\s+/g, "-")}`,
+    sourceId: "funding",
+    at: T0,
+  });
+
+  it("drafts outreach for a warm company the role criteria reject, and counts it only as warm", async () => {
+    const h = harness({ sources: [ASHBY, FUNDING], drafts: { for: ["fit", "warm"] } }, { classify: (l) => (l.signal ? "reject" : "fit") });
+    const summary = await h.run({
+      at: T0,
+      fetch: { "kestrel-ashby": { items: [posting("1")] }, funding: { signals: [funding("Marram Maps")] } },
+    });
+    const warm = h.leads().find((l) => l.signal);
+    expect(warm).toMatchObject({ title: "Marram Maps", description: "Marram Maps raises £4m seed" });
+    expect(warm?.drafts.map((d) => d.kind)).toEqual(["outreach"]);
+    expect(summary.digest.warmNoRole.map((r) => r.leadId)).toEqual(["company:marrammaps"]);
+    expect(summary.digest.counts).toMatchObject({ fetched: 1, new: 1, fit: 1, reject: 0, nearMiss: 0, warmNoRole: 1 });
+    expect(h.store.loadSeen(h.name).find((e) => e.leadId === "company:marrammaps")).toMatchObject({ outcome: "surfaced" });
+    expect(h.store.loadSeen(h.name).find((e) => e.leadId === "company:marrammaps")?.reason).toBeUndefined();
+  });
+
+  it("drafts nothing for warm companies when warm is not in drafts.for", async () => {
+    const h = harness({ sources: [FUNDING], drafts: { for: ["fit"] } });
+    await h.run({ at: T0, fetch: { funding: { signals: [funding("Marram Maps")] } } });
+    expect(h.leads()[0]?.drafts).toEqual([]);
+  });
+});
+
+describe("runPipelineWith: verification spares settled leads", () => {
+  it.each(["rejected", "withdrawn"] as const)("does not URL-check a %s lead", async (stage) => {
+    const h = harness({ sources: [FEED] });
+    const a = "https://startupjobs.example/jobs/401";
+    const b = "https://startupjobs.example/jobs/402";
+    await h.run({ at: T0, fetch: { "jobs-feed": { items: [feedEntry(a, "Data Engineer"), feedEntry(b, "Sales Lead")] } } });
+    h.store.saveLeads(h.name, h.leads().map((l) => (l.url === a ? { ...l, stage, stageHistory: [...l.stageHistory, { stage, at: T0 }] } : l)));
+    // a would 404 if checked; any check, even a failed one, would also move its lastVerifiedAt to T1.
+    const summary = await h.run({ at: T1 }, { [a]: { status: 404 }, [b]: { status: 200, body: "<p>Sales Lead</p>" } });
+    expect(summary.closedLeadIds).toEqual([]);
+    const byUrl = Object.fromEntries(h.leads().map((l) => [l.url, [l.status, l.lastVerifiedAt]]));
+    expect(byUrl).toEqual({ [a]: ["open", T0], [b]: ["open", T1] });
+  });
+});
+
+describe("runPipelineWith: counts add up", () => {
+  const sum = (c: Record<string, number>) => (c.new ?? 0) + (c.merged ?? 0) + (c.known ?? 0) + (c.duplicatesSkipped ?? 0) + (c.skipped ?? 0);
+
+  it("splits every fetched item into new, merged, known, on the seen list or skipped", async () => {
+    const h = harness({ sources: [ASHBY, FEED] });
+    const first = await h.run({ at: T0, fetch: { "kestrel-ashby": { items: [posting("1"), posting("2", "Data Engineer")] } } });
+    expect(first.digest.counts).toMatchObject({ fetched: 2, new: 2, merged: 0, known: 0, duplicatesSkipped: 0, skipped: 0 });
+    expect(sum(first.digest.counts)).toBe(2);
+
+    // A rerun: the same two postings again, one of them also through the feed (a new source), a brand
+    // new posting, a posting already on the seen list from an earlier life, and an item with no URL.
+    h.store.addSeen(h.name, [{ leadId: "ashby:kestrel-health-demo:9", aliases: [], outcome: "rejected", at: T0 }]);
+    const second = await h.run({
+      at: T1,
+      fetch: {
+        "kestrel-ashby": { items: [posting("1"), posting("2", "Data Engineer"), posting("3", "Product Designer"), posting("9", "Sales Rep"), { ...posting("10"), url: "" }] },
+        "jobs-feed": { items: [feedEntry("https://jobs.ashbyhq.com/kestrel-health-demo/1?utm_source=feed")] },
+      },
+    });
+    expect(second.digest.counts).toMatchObject({ fetched: 6, new: 1, merged: 1, known: 2, duplicatesSkipped: 1, skipped: 1, resurfaced: 0 });
+    expect(sum(second.digest.counts)).toBe(second.digest.counts.fetched);
+  });
+
+  it("counts a rerun of the same items as already known", async () => {
+    const h = harness({ sources: [ASHBY] });
+    const items = { "kestrel-ashby": { items: [posting("1"), posting("2", "Data Engineer"), posting("3", "Designer")] } };
+    await h.run({ at: T0, fetch: items });
+    const again = await h.run({ at: T1, fetch: items });
+    expect(again.digest.counts).toMatchObject({ fetched: 3, new: 0, merged: 0, known: 3, duplicatesSkipped: 0 });
   });
 });

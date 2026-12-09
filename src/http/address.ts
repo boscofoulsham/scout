@@ -25,7 +25,9 @@ function privateIpv4([a, b]: number[]): boolean {
     (a === 100 && b >= 64 && b <= 127) || // 100.64.0.0/10, carrier NAT; some clouds serve metadata here
     (a === 169 && b === 254) ||
     (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168)
+    (a === 192 && b === 168) ||
+    (a === 198 && (b === 18 || b === 19)) || // 198.18.0.0/15, benchmarking; lab networks use it
+    a >= 224 // 224.0.0.0/4 multicast, 240.0.0.0/4 reserved, and 255.255.255.255 broadcast within it
   );
 }
 
@@ -52,18 +54,28 @@ function ipv6Groups(ip: string): number[] | null {
   return groups.length === 8 && groups.every((g) => Number.isInteger(g)) ? groups : null;
 }
 
+/** The IPv4 address held in two 16-bit groups. */
+function v4From(hi: number, lo: number): number[] {
+  return [hi >> 8, hi & 0xff, lo >> 8, lo & 0xff];
+}
+
 function privateIpv6(g: number[]): boolean {
-  const [g0 = 0, , , , g4 = 0, g5 = 0, g6 = 0, g7 = 0] = g;
+  const [g0 = 0, g1 = 0, g2 = 0, , g4 = 0, g5 = 0, g6 = 0, g7 = 0] = g;
   const zeroUpTo = (n: number) => g.slice(0, n).every((x) => x === 0);
   if (zeroUpTo(8) || (zeroUpTo(7) && g7 === 1)) return true; // :: and ::1
   if ((g0 & 0xfe00) === 0xfc00 || (g0 & 0xffc0) === 0xfe80) return true; // fc00::/7 unique local, fe80::/10 link-local
   // IPv4-mapped (::ffff:a.b.c.d) and the old IPv4-compatible form (::a.b.c.d) reach the IPv4 address inside.
-  if (zeroUpTo(4) && g4 === 0 && (g5 === 0xffff || g5 === 0)) return privateIpv4([g6 >> 8, g6 & 0xff, g7 >> 8, g7 & 0xff]);
+  if (zeroUpTo(4) && g4 === 0 && (g5 === 0xffff || g5 === 0)) return privateIpv4(v4From(g6, g7));
+  // NAT64 (64:ff9b::/96) and 6to4 (2002::/16) are translated or tunnelled to the IPv4 address they
+  // carry, so a gateway on the path would deliver them to that address.
+  if (g0 === 0x64 && g1 === 0xff9b && g.slice(2, 6).every((x) => x === 0)) return privateIpv4(v4From(g6, g7));
+  if (g0 === 0x2002) return privateIpv4(v4From(g1, g2));
   return false;
 }
 
 /**
- * True for loopback, private, link-local, unique-local, carrier-NAT and unspecified addresses.
+ * True for loopback, private, link-local, unique-local, carrier-NAT, benchmarking, multicast, reserved,
+ * broadcast and unspecified addresses, including IPv4 ones wrapped in IPv6 (mapped, NAT64, 6to4).
  * Text that is not an IP address counts as private: refusing is the safe answer.
  */
 export function isPrivateAddress(ip: string): boolean {

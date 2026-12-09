@@ -7,7 +7,8 @@
 //   node evals/run.ts --split test --metric fit_precision
 //                                             one JSON line {metric, value, min, pass}; used by markscheme
 //
-// Gates live in evals/thresholds.json and were set before the first full run.
+// Gates live in evals/thresholds.json and were set before the first full run. A metric with nothing
+// to measure (a zero denominator) is null, shown as "n/a", and fails any gate on it.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -54,22 +55,25 @@ export interface CaseResult {
   fieldErrors: { field: ExtractionField; gold: unknown; got: unknown }[];
 }
 
+/** A ratio, or null when its denominator is 0 and there was nothing to measure. */
+export type Ratio = number | null;
+
 export interface Metrics {
   split: string;
   cases: number;
-  fit_precision: number;
-  fit_recall: number;
-  label_accuracy: number;
-  extraction_accuracy: number;
-  extraction_by_field: Record<string, number>;
-  dedupe_precision: number;
-  dedupe_recall: number;
-  copy_check_pass_rate: number;
-  lookback_correctness: number;
-  closed_role_detection: number;
+  fit_precision: Ratio;
+  fit_recall: Ratio;
+  label_accuracy: Ratio;
+  extraction_accuracy: Ratio;
+  extraction_by_field: Record<string, Ratio>;
+  dedupe_precision: Ratio;
+  dedupe_recall: Ratio;
+  copy_check_pass_rate: Ratio;
+  lookback_correctness: Ratio;
+  closed_role_detection: Ratio;
   closed_role_false_closures: number;
   confusion: Record<string, Record<string, number>>;
-  per_pipeline: Record<string, { cases: number; fit_precision: number; fit_recall: number; label_accuracy: number }>;
+  per_pipeline: Record<string, { cases: number; fit_precision: Ratio; fit_recall: Ratio; label_accuracy: Ratio }>;
 }
 
 export function loadCases(pipeline: string, split: string): Case[] {
@@ -87,8 +91,10 @@ export function loadCases(pipeline: string, split: string): Case[] {
     });
 }
 
-const ratio = (num: number, den: number): number => (den === 0 ? 1 : num / den);
-const round = (x: number): number => Math.round(x * 1000) / 1000;
+/** num / den rounded to three places, or null when den is 0: an empty set is not a perfect score. */
+export function ratio(num: number, den: number): Ratio {
+  return den === 0 ? null : Math.round((num / den) * 1000) / 1000;
+}
 
 function sameValue(gold: unknown, got: unknown): boolean {
   if (gold === null || gold === undefined) return got === null || got === undefined;
@@ -97,8 +103,17 @@ function sameValue(gold: unknown, got: unknown): boolean {
   return gold === got;
 }
 
-/** Pairwise precision and recall of predicted clusters against gold duplicate groups. */
-export function pairwise(goldGroup: (string | null)[], predicted: string[]): { precision: number; recall: number } {
+export interface PairCounts {
+  tp: number;
+  fp: number;
+  fn: number;
+}
+
+/**
+ * Pair counts of predicted clusters against gold duplicate groups: a pair is a true positive when both
+ * put the two items together. Counts rather than ratios, so pipelines can be pooled.
+ */
+export function pairCounts(goldGroup: (string | null)[], predicted: string[]): PairCounts {
   let tp = 0;
   let fp = 0;
   let fn = 0;
@@ -111,7 +126,13 @@ export function pairwise(goldGroup: (string | null)[], predicted: string[]): { p
       else if (g) fn++;
     }
   }
-  return { precision: ratio(tp, tp + fp), recall: ratio(tp, tp + fn) };
+  return { tp, fp, fn };
+}
+
+/** Micro-averaged pairwise precision and recall: TP, FP and FN summed over every pipeline first. */
+export function pooledPairwise(counts: PairCounts[]): { precision: Ratio; recall: Ratio } {
+  const sum = counts.reduce((a, c) => ({ tp: a.tp + c.tp, fp: a.fp + c.fp, fn: a.fn + c.fn }), { tp: 0, fp: 0, fn: 0 });
+  return { precision: ratio(sum.tp, sum.tp + sum.fp), recall: ratio(sum.tp, sum.tp + sum.fn) };
 }
 
 export async function evaluate(split: string): Promise<{ metrics: Metrics; results: CaseResult[] }> {
@@ -120,7 +141,7 @@ export async function evaluate(split: string): Promise<{ metrics: Metrics; resul
   for (const f of EXTRACTION_FIELDS) fieldHits[f] = { ok: 0, n: 0 };
   let copyOk = 0;
   let copyN = 0;
-  const pairStats = { precisionNum: 0, precisionDen: 0, recallNum: 0, recallDen: 0 };
+  const pairs: PairCounts[] = [];
 
   for (const name of PIPELINES) {
     const cases = loadCases(name, split);
@@ -171,15 +192,12 @@ export async function evaluate(split: string): Promise<{ metrics: Metrics; resul
       const home = known.find((k) => k.sources.some((s) => s.url === mine.url && s.sourceId === mine.sourceId));
       landed.push(home ? home.id : lead.id);
     }
-    const { precision, recall } = pairwise(
-      cases.map((c) => c.gold.dupGroup),
-      landed,
+    pairs.push(
+      pairCounts(
+        cases.map((c) => c.gold.dupGroup),
+        landed,
+      ),
     );
-    // Weight per-pipeline pairwise scores by case count.
-    pairStats.precisionNum += precision * cases.length;
-    pairStats.precisionDen += cases.length;
-    pairStats.recallNum += recall * cases.length;
-    pairStats.recallDen += cases.length;
   }
 
   const confusion: Metrics["confusion"] = {};
@@ -190,15 +208,16 @@ export async function evaluate(split: string): Promise<{ metrics: Metrics; resul
     const tp = rs.filter((r) => r.gold === "fit" && r.predicted === "fit").length;
     return {
       cases: rs.length,
-      fit_precision: round(ratio(tp, rs.filter((r) => r.predicted === "fit").length)),
-      fit_recall: round(ratio(tp, rs.filter((r) => r.gold === "fit").length)),
-      label_accuracy: round(ratio(rs.filter((r) => r.gold === r.predicted).length, rs.length)),
+      fit_precision: ratio(tp, rs.filter((r) => r.predicted === "fit").length),
+      fit_recall: ratio(tp, rs.filter((r) => r.gold === "fit").length),
+      label_accuracy: ratio(rs.filter((r) => r.gold === r.predicted).length, rs.length),
     };
   };
 
   const scen = await runScenarios();
   const all = fitStats(results);
-  const byField = Object.fromEntries(EXTRACTION_FIELDS.map((f) => [f, round(ratio(fieldHits[f]!.ok, fieldHits[f]!.n))]));
+  const byField = Object.fromEntries(EXTRACTION_FIELDS.map((f) => [f, ratio(fieldHits[f]!.ok, fieldHits[f]!.n)]));
+  const dedupeScores = pooledPairwise(pairs);
   const totalOk = Object.values(fieldHits).reduce((a, h) => a + h.ok, 0);
   const totalN = Object.values(fieldHits).reduce((a, h) => a + h.n, 0);
 
@@ -208,13 +227,13 @@ export async function evaluate(split: string): Promise<{ metrics: Metrics; resul
     fit_precision: all.fit_precision,
     fit_recall: all.fit_recall,
     label_accuracy: all.label_accuracy,
-    extraction_accuracy: round(ratio(totalOk, totalN)),
+    extraction_accuracy: ratio(totalOk, totalN),
     extraction_by_field: byField,
-    dedupe_precision: round(ratio(pairStats.precisionNum, pairStats.precisionDen)),
-    dedupe_recall: round(ratio(pairStats.recallNum, pairStats.recallDen)),
-    copy_check_pass_rate: round(ratio(copyOk, copyN)),
-    lookback_correctness: round(ratio(scen.lookback.passed, scen.lookback.total)),
-    closed_role_detection: round(ratio(scen.closedRole.passed, scen.closedRole.total)),
+    dedupe_precision: dedupeScores.precision,
+    dedupe_recall: dedupeScores.recall,
+    copy_check_pass_rate: ratio(copyOk, copyN),
+    lookback_correctness: ratio(scen.lookback.passed, scen.lookback.total),
+    closed_role_detection: ratio(scen.closedRole.passed, scen.closedRole.total),
     closed_role_false_closures: scen.closedRole.falseClosures,
     confusion,
     per_pipeline: Object.fromEntries(
@@ -233,27 +252,50 @@ export function loadGates(): Record<string, Gate> {
   return JSON.parse(readFileSync(join(here, "thresholds.json"), "utf8")) as Record<string, Gate>;
 }
 
-export function checkGate(metrics: Metrics, name: string, gate: Gate): { value: number; pass: boolean } {
-  const value = (metrics as unknown as Record<string, number>)[name];
-  if (typeof value !== "number") throw new Error(`unknown metric ${name}`);
+/** What a gate's line says besides its key, where the key alone would mislead. */
+export const GATE_DESCRIPTIONS: Record<string, string> = {
+  // Fit drafts come from the pipeline's own template and are checked against that pipeline's own
+  // copy rules, so this catches a broken template, not weak writing.
+  copy_check_pass_rate: "template sanity check (drafts pass their own copy rules)",
+};
+
+export interface GateResult {
+  value: Ratio;
+  pass: boolean;
+  /** Why a gate failed without a value to compare. */
+  reason?: string;
+}
+
+/** A gated metric with nothing to measure fails: a gate nobody can check must not read as passed. */
+export function checkGate(metrics: Metrics, name: string, gate: Gate): GateResult {
+  if (!Object.hasOwn(metrics, name)) throw new Error(`unknown metric ${name}`);
+  const value = (metrics as unknown as Record<string, unknown>)[name];
+  if (value === null) return { value: null, pass: false, reason: `${name} is not applicable on this split (nothing to measure), so its gate cannot pass` };
+  if (typeof value !== "number") throw new Error(`metric ${name} is not a number`);
   const pass = (gate.min === undefined || value >= gate.min) && (gate.max === undefined || value <= gate.max);
   return { value, pass };
 }
+
+const shown = (v: Ratio): string => (v === null ? "n/a" : String(v));
 
 function report(metrics: Metrics, results: CaseResult[], gates: Record<string, Gate>): string {
   const lines: string[] = [];
   lines.push(`scout eval, split "${metrics.split}", ${metrics.cases} labelled leads across ${PIPELINES.length} pipelines`);
   lines.push("");
+  const notes: string[] = [];
   for (const [name, gate] of Object.entries(gates)) {
-    const { value, pass } = checkGate(metrics, name, gate);
+    const { value, pass, reason } = checkGate(metrics, name, gate);
     const bound = gate.min !== undefined ? `>= ${gate.min}` : `<= ${gate.max}`;
-    lines.push(`${pass ? "PASS" : "FAIL"}  ${name.padEnd(28)} ${String(value).padStart(6)}  (gate ${bound})`);
+    const description = GATE_DESCRIPTIONS[name];
+    lines.push(`${pass ? "PASS" : "FAIL"}  ${name.padEnd(28)} ${shown(value).padStart(6)}  (gate ${bound})${description ? `  ${description}` : ""}`);
+    if (reason) notes.push(`  ${reason}`);
   }
+  if (notes.length) lines.push("", "Gates with nothing to measure:", ...notes);
   lines.push("", "Extraction accuracy by field:");
-  for (const [f, v] of Object.entries(metrics.extraction_by_field)) lines.push(`  ${f.padEnd(18)} ${v}`);
+  for (const [f, v] of Object.entries(metrics.extraction_by_field)) lines.push(`  ${f.padEnd(18)} ${shown(v)}`);
   lines.push("", "Per pipeline (fit precision / fit recall / label accuracy):");
   for (const [p, s] of Object.entries(metrics.per_pipeline)) {
-    lines.push(`  ${p.padEnd(16)} n=${String(s.cases).padStart(3)}  ${s.fit_precision} / ${s.fit_recall} / ${s.label_accuracy}`);
+    lines.push(`  ${p.padEnd(16)} n=${String(s.cases).padStart(3)}  ${shown(s.fit_precision)} / ${shown(s.fit_recall)} / ${shown(s.label_accuracy)}`);
   }
   lines.push("", "Confusion (rows gold, columns predicted):", `  ${"".padEnd(10)}${LABELS.map((l) => l.padStart(10)).join("")}`);
   for (const g of LABELS) lines.push(`  ${g.padEnd(10)}${LABELS.map((p) => String(metrics.confusion[g]![p]).padStart(10)).join("")}`);
@@ -288,8 +330,9 @@ async function main(): Promise<number> {
       console.error(`no gate for ${values.metric} in evals/thresholds.json`);
       return 2;
     }
-    const { value, pass } = checkGate(metrics, values.metric, gate);
-    console.log(JSON.stringify({ metric: values.metric, value, ...gate, pass }));
+    const { value, pass, reason } = checkGate(metrics, values.metric, gate);
+    console.log(JSON.stringify({ metric: values.metric, value, ...gate, pass, ...(reason ? { reason } : {}) }));
+    if (reason) console.error(reason);
     return pass ? 0 : 1;
   }
   if (values.save) {

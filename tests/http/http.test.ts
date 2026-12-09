@@ -52,12 +52,31 @@ describe("isPrivateAddress", () => {
     expect(isPrivateAddress(ip)).toBe(true);
   });
 
-  it.each(["203.0.113.10", "198.51.100.7", "172.15.0.1", "172.32.0.1", "192.169.0.1", "100.128.0.1", "2001:db8::1", "::ffff:203.0.113.10", "fec0::1"])(
-    "treats %s as public",
-    (ip) => {
-      expect(isPrivateAddress(ip)).toBe(false);
-    },
-  );
+  it.each([
+    ["198.18.0.1", "benchmarking, low end"],
+    ["198.19.255.254", "benchmarking, high end"],
+    ["224.0.0.1", "multicast"],
+    ["239.255.255.250", "multicast, SSDP"],
+    ["240.0.0.1", "reserved"],
+    ["255.255.255.255", "broadcast"],
+    ["64:ff9b::7f00:1", "NAT64 of 127.0.0.1"],
+    ["64:ff9b::169.254.169.254", "NAT64 of the metadata address, dotted"],
+    ["64:ff9b::a00:1", "NAT64 of 10.0.0.1"],
+    ["2002:7f00:1::", "6to4 of 127.0.0.1"],
+    ["2002:a9fe:a9fe::1", "6to4 of 169.254.169.254"],
+    ["2002:c0a8:101:5::9", "6to4 of 192.168.1.1"],
+    ["2002:c612:1::", "6to4 of 198.18.0.1"],
+  ])("treats %s as private (%s)", (ip) => {
+    expect(isPrivateAddress(ip)).toBe(true);
+  });
+
+  it.each([
+    "203.0.113.10", "198.51.100.7", "172.15.0.1", "172.32.0.1", "192.169.0.1", "100.128.0.1", "2001:db8::1", "::ffff:203.0.113.10", "fec0::1",
+    "198.17.255.255", "198.20.0.1", "223.255.255.254",
+    "64:ff9b::cb00:710a", "64:ff9b::203.0.113.10", "2002:cb00:710a::1",
+  ])("treats %s as public", (ip) => {
+    expect(isPrivateAddress(ip)).toBe(false);
+  });
 });
 
 describe("liveHttp: private addresses", () => {

@@ -21,7 +21,11 @@ import type {
 } from "../../../src/types.ts";
 
 /** In-memory Store. Values are copied in and out so a run cannot change saved state by reference. */
-export function memoryStore(): Store & { digests: { path: string; digest: Digest; markdown: string }[] } {
+export function memoryStore(): Store & {
+  digests: { path: string; digest: Digest; markdown: string }[];
+  /** Drops every seen entry for a lead, as a person deleting its line from seen.md would. */
+  forgetSeen(pipeline: string, leadId: string): void;
+} {
   const leads = new Map<string, Lead[]>();
   const seen = new Map<string, SeenEntry[]>();
   const runs = new Map<string, RunState>();
@@ -40,6 +44,9 @@ export function memoryStore(): Store & { digests: { path: string; digest: Digest
         if (!list.some((x) => x.leadId === e.leadId && x.outcome === e.outcome)) list.push(copy(e));
       }
       seen.set(p, list);
+    },
+    forgetSeen(p, leadId) {
+      seen.set(p, (seen.get(p) ?? []).filter((e) => e.leadId !== leadId));
     },
     loadRunState: (p) => copy(runs.get(p) ?? { pipeline: p, runs: [] }),
     saveRunState: (p, s) => void runs.set(p, copy(s)),
@@ -200,7 +207,8 @@ export function createFakes(classify: (lead: Lead) => Classification = () => "fi
         newFits: by("fit"),
         newStretches: by("stretch"),
         nearMisses: by("near-miss"),
-        warmNoRole: input.newLeads.filter((l) => l.signal && l.score?.classification !== "reject").map(review),
+        // Like the real digest: a warm company is listed whatever the role criteria made of it.
+        warmNoRole: input.newLeads.filter((l) => l.signal).map(review),
         closed: input.closedLeads.map((l) => ({ leadId: l.id, title: l.title, company: l.company, closedAt: l.closedAt ?? "" })),
         followUps: input.followUps,
         pendingWatchlist: input.pendingWatchlist,
