@@ -272,7 +272,7 @@ describe("warm items", () => {
   it("shows the signal headline and date, no N/100 and no role-criteria summary, and keeps draft and commands", () => {
     const md = renderDigestMarkdown(warmDigest());
     const section = md.split("## Warm, no role yet")[1] ?? "";
-    expect(section).toContain("**Larkspur Labs**, Larkspur Labs · [link](https://news.example/larkspur)");
+    expect(section).toContain("**Larkspur Labs** · [link](https://news.example/larkspur)");
     expect(section).toContain("Larkspur Labs raises 4m seed round (2026-12-05)");
     expect(section).not.toMatch(/\/100/);
     expect(section).not.toContain("reject: fails must");

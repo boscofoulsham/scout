@@ -106,7 +106,9 @@ const EMPTY_DAY_COUNTS: [key: string, label: string][] = [
 function reviewItem(i: ReviewItem, withCommands: boolean, scored = true): string[] {
   const url = safeUrl(i.url);
   const score = scored ? ` · ${Math.round(i.score)}/100` : "";
-  const head = `**${escapeInline(i.title)}**, ${escapeInline(i.company)}${score}${url ? ` · [link](${url})` : ""}`;
+  // Company leads use the company as their title; name it once.
+  const who = i.title.trim().toLowerCase() === i.company.trim().toLowerCase() ? "" : `, ${escapeInline(i.company)}`;
+  const head = `**${escapeInline(i.title)}**${who}${score}${url ? ` · [link](${url})` : ""}`;
   const lines = [head];
   if (i.summary) lines.push("", escapeInline(i.summary, 300));
   if (i.draft) lines.push("", ...quote(i.draft));
