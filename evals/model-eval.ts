@@ -12,7 +12,7 @@ import { normalise } from "../src/dedupe/index.ts";
 import { extract } from "../src/extract/index.ts";
 import { liveHttp } from "../src/http/index.ts";
 import { modelFromEnv } from "../src/model/index.ts";
-import { scoreLead, scoreWithModel } from "../src/score/index.ts";
+import { parseAdjustment, scoreLead, scoreWithModel } from "../src/score/index.ts";
 import type { Classification } from "../src/types.ts";
 import { loadCases, PIPELINES } from "./run.ts";
 
@@ -45,13 +45,16 @@ async function main(): Promise<number> {
   }
   // Count calls and keep the first error, so a failing run says why (scoreWithModel itself only notes it).
   const errors: string[] = [];
+  const unparsed: string[] = [];
   let calls = 0;
   const model = {
     model: inner.model,
     async complete(prompt: string, opts?: { system?: string; maxTokens?: number }) {
       calls++;
       try {
-        return await inner.complete(prompt, opts);
+        const out = await inner.complete(prompt, opts);
+        if (!parseAdjustment(out, 15) && unparsed.length < 2) unparsed.push(JSON.stringify(out.slice(0, 160)));
+        return out;
       } catch (err) {
         errors.push((err as Error).message.slice(0, 160));
         throw err;
@@ -79,6 +82,7 @@ async function main(): Promise<number> {
     `model ${model.model}, split ${values.split}, ${rows.length} cases, ${calls} model calls, ${failures} failed or unparsable${errors[0] ? ` (first error: ${errors[0]})` : ""}`,
     `rules only:   fit precision ${before.fit_precision}, fit recall ${before.fit_recall}, label accuracy ${before.label_accuracy}`,
     `rules+model:  fit precision ${after.fit_precision}, fit recall ${after.fit_recall}, label accuracy ${after.label_accuracy}`,
+    ...(unparsed.length ? [`examples of unparsable output: ${unparsed.join(" | ")}`] : []),
     `labels changed by the model: ${rows.filter((r) => r.rules !== r.model).map((r) => `${r.case} ${r.rules}->${r.model} (gold ${r.gold})`).join("; ") || "none"}`,
   ];
   const annotate = process.env.GITHUB_ACTIONS === "true";
