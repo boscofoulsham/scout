@@ -15,8 +15,10 @@ Draft an answer to an application question from the story bank named by the pipe
 story_bank key (a markdown file with one "## heading" per story). The draft is 1 to 3
 consecutive sentences copied word for word from the one story that best matches the
 question, as many as fit the pipeline's word limit, always including one that matches.
-If that sentence alone is over the limit it is still drafted, and the word-limit check
-says FAIL. A sentence is never cut at "e.g.", "Dr." or "Ltd.", so one may run on.
+If the matching sentence, with any sentence before it that it leans on ("It cut..."), is
+over the limit, it is still drafted and the word-limit check says FAIL. A sentence is
+never cut at "e.g.", "Dr." or "Ltd.", so one may run on. STAR labels such as
+"**Situation:**" are dropped, like list markers.
 
 Matching is on shared words, plus short lists of related words (cost and saving, data and
 model, teams and handoffs). It is not a reading of meaning. A question that shares nothing
@@ -24,12 +26,12 @@ with any story gets no draft. So does a question that asks for a view, habit or 
 rather than something you did ("your leadership style", "How do you...", "Why do you
 want...", "What would you...", "your biggest failure", "a time you disagreed"), unless
 a story contains two of its words. A word like "failure" or "culture" counts as a
-story's topic, not a trick, when one of your stories uses it. A
-general question such as "your biggest achievement" uses the story that best fits
---lead, or else the first story in the file, so put your strongest one first.
+story's topic, not a trick, when one of your stories uses it. A general question such
+as "your biggest achievement" uses the story that best fits --lead, or else the first
+story in the file, so put your strongest one first.
 
-It is a suggestion. The output names the words that matched, says when only one did, and
-lists up to two other stories that also matched; --story "<title>" drafts from the one you
+It is a suggestion. The output names the words that matched, says when only one did (or
+only the story's title), and lists up to two other stories that also matched; --story "<title>" drafts from the one you
 choose. Exit code 0 means a draft was printed, 1 means no draft (or a lead was not found).
 
 Nothing is invented: every sentence is your own, and the usual copy checks run on the

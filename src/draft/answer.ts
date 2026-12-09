@@ -43,6 +43,12 @@ export function parseStoryBank(markdown: string): Story[] {
     .filter((s) => s.sentences.length > 0);
 }
 
+/**
+ * A STAR-style label in emphasis at the start of a sentence: "**Situation:**", "__Task:__", "_Result:_",
+ * "*Action*:". It is structure, like a list marker, so it is dropped from the copied sentence.
+ */
+const STAR_LABEL = /^(\*\*|__|\*|_)[^*_\n]{1,40}?(?::\1|\1:)\s+/;
+
 /** A bullet or numbered list item: "- ", "* ", "+ ", "1. " or "1) ". */
 const LIST_ITEM = /^(?:[-*+]|\d{1,3}[.)])\s+/;
 
@@ -63,6 +69,10 @@ function splitSentences(lines: string[]): string[] {
     if (LIST_ITEM.test(line)) {
       flush();
       block = line.replace(LIST_ITEM, "");
+    } else if (STAR_LABEL.test(line)) {
+      // "**Situation:** ..." on its own line starts a new block, like a list item.
+      flush();
+      block = line;
     } else if (line === "") flush();
     else block += `${block ? " " : ""}${line}`;
   }
@@ -80,14 +90,16 @@ const ABBREVIATIONS = new Set(
 );
 
 /**
- * Sentence ends: ".", "!" or "?" followed by a space and then a capital, a digit, a currency sign or a quote.
+ * Sentence ends: ".", "!" or "?" followed by a space and then a capital, a digit, a currency sign or a quote,
+ * with any markdown marks in front of it.
  * Not after an abbreviation ("e.g.", "Dr.", "Ltd.") or a single initial ("J."), and never before a lower-case
  * word, so "e.g. pricing" and "Dr. Example" stay inside their sentence.
  */
 export function splitProse(text: string): string[] {
   const out: string[] = [];
   let start = 0;
-  const re = /[.!?]+["')\]]?\s+(?=[\p{Lu}\p{N}£$€"'(])/gu;
+  // Markdown marks may come first: "...stopped. **Action:** I..." and "...late. `ERP` records..." still split.
+  const re = /[.!?]+["')\]]?\s+(?=[*_`]*[\p{Lu}\p{N}£$€"'(])/gu;
   for (let m = re.exec(text); m; m = re.exec(text)) {
     const before = text.slice(start, m.index + 1);
     const lastWord = (/(\S+)[.!?]+["')\]]?$/.exec(before.trimEnd())?.[1] ?? "").toLowerCase().replace(/[.]+$/, "");
@@ -100,9 +112,9 @@ export function splitProse(text: string): string[] {
 }
 
 function addSentence(out: string[], raw: string): void {
-  // Light trim only: whitespace, markdown emphasis in matched pairs (**bold**, *em*, _em_, `code`) and a missing
-  // full stop. Marks inside a word stay, so "user_id" and "customer_ref" are copied as written.
-  const s = stripEmphasis(raw).replace(/\s+/g, " ").trim();
+  // Light trim only: a leading STAR label, whitespace, markdown emphasis in matched pairs (**bold**, *em*, _em_,
+  // `code`) and a missing full stop. Marks inside a word stay, so "user_id" and "customer_ref" are copied as written.
+  const s = stripEmphasis(raw.trim().replace(STAR_LABEL, "")).replace(/\s+/g, " ").trim();
   if (s) out.push(/[.!?]$/.test(s) ? s : `${s}.`);
 }
 
@@ -422,14 +434,16 @@ export function selectStories(
     }
     return run;
   };
-  let best: { run: string[]; score: number } = { run: [], score: -1 };
+  const fits = (run: string[]) => opts.maxWords === undefined || countWords(run.join(" ")) <= opts.maxWords;
+  let best: { run: string[]; score: number; fits: boolean } = { run: [], score: -1, fits: false };
   for (let start = 0; start < s.length; start++) {
     if (start > 0 && !standsAlone(s[start] ?? "")) continue;
     const run = fit(start);
     if (anyMatch && !run.some((_, i) => matches[start + i])) continue;
     // A small pull toward the story's last sentence, which is usually its result.
     const total = run.reduce((sum, text) => sum + sentenceScore(text), 0) + (start + run.length === s.length ? 2 : 0);
-    if (total > best.score) best = { run, score: total };
+    // A run within the word limit always beats one over it; then the higher score wins.
+    if ((fits(run) && !best.fits) || (fits(run) === best.fits && total > best.score)) best = { run, score: total, fits: fits(run) };
   }
   if (best.score < 0) {
     // Every matching sentence is more than three sentences after a place a run can start: take the run from the
@@ -437,7 +451,7 @@ export function selectStories(
     const hit = Math.max(0, matches.indexOf(true));
     let start = hit;
     while (start > 0 && !standsAlone(s[start] ?? "")) start--;
-    best = { run: s.slice(start, hit + 1), score: 0 };
+    best = { run: s.slice(start, hit + 1), score: 0, fits: false };
   }
   const sentences = best.run;
   // What the user will read: matches in the drafted sentences, then question words found only in the title

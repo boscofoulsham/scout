@@ -1,12 +1,13 @@
 {
-  "_note": "Labelled before the first run. expect is the story title a careful person would answer from, or null when no story fits. context is a lead's title and description that should not change the pick. Cases after the first 34 come from the round-2 reviewer's reports, so they count as seen. Round 4 added the charity and nursing banks and the round-3 reviewer's failing questions, so they count as seen. Round 5 added a product bank like the round-4 reviewer's and their failing questions, so they count as seen. Round 6 added a data bank like the round-5 reviewer's (long sentences, Ltd., an identifier with underscores) and their failing questions. Round 7 added the round-6 reviewer's one-word-match questions.",
+  "_note": "Labelled before the first run. expect is the story title a careful person would answer from, or null when no story fits. context is a lead's title and description that should not change the pick. Cases after the first 34 come from the round-2 reviewer's reports, so they count as seen. Round 4 added the charity and nursing banks and the round-3 reviewer's failing questions, so they count as seen. Round 5 added a product bank like the round-4 reviewer's and their failing questions, so they count as seen. Round 6 added a data bank like the round-5 reviewer's (long sentences, Ltd., an identifier with underscores) and their failing questions. Round 7 added the round-6 reviewer's one-word-match questions. Round 8 added a small STAR-format bank like the round-7 reviewer's.",
   "banks": {
     "jobs": "../../examples/jobs/story-bank.md",
     "sales": "bank-sales.md",
     "charity": "bank-charity.md",
     "nursing": "bank-nursing.md",
     "product": "bank-product.md",
-    "data": "bank-data.md"
+    "data": "bank-data.md",
+    "star": "bank-star-dev.md"
   },
   "cases": [
     {
@@ -394,6 +395,21 @@
       "bank": "data",
       "q": "Give an example of a time you failed.",
       "expect": "Failure prediction"
+    },
+    {
+      "bank": "star",
+      "q": "How have you reduced a ticket backlog?",
+      "expect": "Help desk backlog"
+    },
+    {
+      "bank": "star",
+      "q": "Tell us about a hardware refresh you ran.",
+      "expect": "Laptop refresh"
+    },
+    {
+      "bank": "star",
+      "q": "Tell us about a time you showed leadership.",
+      "expect": null
     }
   ]
 }

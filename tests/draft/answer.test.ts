@@ -274,6 +274,35 @@ I wrote a diff harness that compared every nightly export with the previous one,
   });
 });
 
+describe("STAR-format banks", () => {
+  it("splits sentences that start with markdown and drops the labels like list markers", () => {
+    const [story] = parseStoryBank(`## Returns
+
+**Situation:** Returns took 21 days.
+**Task:** I was asked to halve that.
+**Action:** I split returns into three lanes.
+**Result:** Processing fell to 8 days.
+`);
+    expect(story?.sentences).toEqual(["Returns took 21 days.", "I was asked to halve that.", "I split returns into three lanes.", "Processing fell to 8 days."]);
+  });
+
+  it("handles labels inside one paragraph, italic labels and a sentence that starts with code", () => {
+    const [a] = parseStoryBank("## A\n\n**Situation:** Suppliers waited. **Action:** `ERP` records came from one form. **Result:** Set-up fell to 9 days.\n");
+    expect(a?.sentences).toEqual(["Suppliers waited.", "ERP records came from one form.", "Set-up fell to 9 days."]);
+    const [b] = parseStoryBank("## B\n\n_Situation:_ No training.\n_Result:_ Turnover fell.\n");
+    expect(b?.sentences).toEqual(["No training.", "Turnover fell."]);
+  });
+
+  it("keeps a STAR draft within the word limit", () => {
+    const bank = `## Returns\n\n**Situation:** Returns were taking 21 days to process at our main warehouse.\n**Task:** I was asked to halve that before peak season.\n**Action:** I split returns into three lanes by condition and added a daily count.\n**Result:** Processing time fell to 8 days.\n`;
+    for (const maxWords of [40, 20]) {
+      const a = draftAnswer(bank, "How have you sped up returns processing?", { maxWords, bannedWords: [] });
+      expect(a?.checks.find((c) => c.id === "word-limit")?.passed).toBe(true);
+      expect(a?.text).not.toContain("Situation:");
+    }
+  });
+});
+
 describe("splitProse", () => {
   it("does not end a sentence at an abbreviation, an initial or before a lower-case word", () => {
     expect(splitProse("I worked with Dr. Example on it. It took 3 weeks.")).toEqual(["I worked with Dr. Example on it.", "It took 3 weeks."]);

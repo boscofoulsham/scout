@@ -18,16 +18,17 @@ node evals/answers/run.ts --split dev  # the dev split, the only one looked at w
 | `lead_keeps_question` | 1 | With a distracting lead attached, the question's own words still pick the story |
 | `candidates_include` | 0.95 | Answerable questions where the right story is the suggestion or one of the alternatives scout lists |
 | `draft_has_match` | 1 | Drafts whose own text contains a word the question matched, at the 90-word limit and at a tight 40-word limit, so a word limit never leaves an answer that does not answer. General-question fallbacks and stories picked on their title alone are left out (see below) |
-| `verbatim` | 1 | Drafts whose every sentence is in the bank word for word, allowing only list markers, markdown marks at the edge of a word ("**bold**", "`code`") and a full stop added where an item ends. Marks inside a word ("user_id") must survive. The check is written separately from the drafter, and it fails if the drafter's old "strip every underscore" behaviour is put back |
+| `within_limit` | 1 | Drafts that fit the 90-word limit |
+| `verbatim` | 1 | Drafts whose every sentence is in the bank word for word, allowing only list markers, STAR labels in emphasis ("**Situation:**"), markdown marks at the edge of a word ("**bold**", "`code`") and a full stop added where an item ends. Marks inside a word ("user_id") must survive. The check is written separately from the drafter, and it fails if the drafter's old "strip every underscore" behaviour is put back |
 
-The gates in [`thresholds.json`](thresholds.json) were written before the first run and have not changed. `verbatim` was added in round 4, `candidates_include` in round 5 and `draft_has_match` in round 7, each before that round's first run. One definition changed after a first run: `draft_has_match` first counted stories picked on their title alone, and its first dev run found two ("launching" for "Partner channel launch", "cleaned" for "Ledger clean-up"). Those stories have no sentence with the question's words, so there is nothing to include; they are now left out of the metric, and scout flags them as weak instead. The minimum did not change. CI runs each one as a markscheme case ([`../markscheme.yml`](../markscheme.yml)).
+The gates in [`thresholds.json`](thresholds.json) were written before the first run and have not changed. `verbatim` was added in round 4, `candidates_include` in round 5 and `draft_has_match` in round 7 and `within_limit` in round 8, each before that round's first run. One definition changed after a first run: `draft_has_match` first counted stories picked on their title alone, and its first dev run found two ("launching" for "Partner channel launch", "cleaned" for "Ledger clean-up"). Those stories have no sentence with the question's words, so there is nothing to include; they are now left out of the metric, and scout flags them as weak instead. The minimum did not change. CI runs each one as a markscheme case ([`../markscheme.yml`](../markscheme.yml)).
 
 ## Data
 
-Twelve fictional story banks. Dev: the jobs example ([`examples/jobs/story-bank.md`](../../examples/jobs/story-bank.md)), sales ([`bank-sales.md`](bank-sales.md)), charity ([`bank-charity.md`](bank-charity.md)), nursing ([`bank-nursing.md`](bank-nursing.md)), product ([`bank-product.md`](bank-product.md)) and data ([`bank-data.md`](bank-data.md)). Test only: operations ([`bank-ops.md`](bank-ops.md)), teaching ([`bank-teaching.md`](bank-teaching.md)), research ([`bank-research.md`](bank-research.md)), hospitality ([`bank-hospitality.md`](bank-hospitality.md)), engineering ([`bank-engineering.md`](bank-engineering.md)) and finance ([`bank-finance.md`](bank-finance.md)). The test split also uses the jobs and sales banks. Between them they use prose, bullets, numbered lists, wrapped list lines, abbreviations ("e.g.", "Dr.", "i.e.", "Ltd." mid-sentence), short plurals, long sentences that the word limit trims, and identifiers such as `customer_ref`. Every case was labelled by hand before its first run.
+Fourteen fictional story banks. Dev: the jobs example ([`examples/jobs/story-bank.md`](../../examples/jobs/story-bank.md)), sales ([`bank-sales.md`](bank-sales.md)), charity ([`bank-charity.md`](bank-charity.md)), nursing ([`bank-nursing.md`](bank-nursing.md)), product ([`bank-product.md`](bank-product.md)), data ([`bank-data.md`](bank-data.md)) and a small STAR one ([`bank-star-dev.md`](bank-star-dev.md)). Test only: operations ([`bank-ops.md`](bank-ops.md)), teaching ([`bank-teaching.md`](bank-teaching.md)), research ([`bank-research.md`](bank-research.md)), hospitality ([`bank-hospitality.md`](bank-hospitality.md)), engineering ([`bank-engineering.md`](bank-engineering.md)), finance ([`bank-finance.md`](bank-finance.md)) and STAR format ([`bank-star.md`](bank-star.md)). The test split also uses the jobs and sales banks. Between them they use prose, bullets, numbered lists, wrapped list lines, abbreviations ("e.g.", "Dr.", "i.e.", "Ltd." mid-sentence), short plurals, long sentences that the word limit trims, identifiers such as `customer_ref`, and STAR labels in bold or italics. Every case was labelled by hand before its first run.
 
-- [`dev.json`](dev.json): 76 cases. The matching rules were tuned against these. Cases from 35 on came from independent reviewers' reports (and their banks), so they count as seen.
-- [`test.json`](test.json): 114 cases, held out. Each batch was written before the round of changes it tests was first run: 35 before any tuning, 24 in round 3 (teaching bank, view and plan questions), 24 in round 4 (research and hospitality banks, views asked in new ways), 17 in round 5 (engineering bank, "biggest weakness" and other trick questions), 14 in round 6 (finance bank, a story about a failure, disagreement and conflict questions), 12 in round 7 (behavioural questions no story fits, worded unlike the reviewers' ones). The gates apply to this split.
+- [`dev.json`](dev.json): 79 cases. The matching rules were tuned against these. Cases from 35 on came from independent reviewers' reports (and their banks), so they count as seen.
+- [`test.json`](test.json): 135 cases, held out. Each batch was written before the round of changes it tests was first run: 35 before any tuning, 24 in round 3 (teaching bank, view and plan questions), 24 in round 4 (research and hospitality banks, views asked in new ways), 17 in round 5 (engineering bank, "biggest weakness" and other trick questions), 14 in round 6 (finance bank, a story about a failure, disagreement and conflict questions), 12 in round 7 (behavioural questions no story fits, worded unlike the reviewers' ones), 9 in round 8 (STAR bank). The gates apply to this split.
 
 ## Results
 
@@ -46,8 +47,10 @@ Twelve fictional story banks. Dev: the jobs example ([`examples/jobs/story-bank.
 | 6 | test, 114 cases | 0.928 | 0.976 | 1 | 1 | 1 |
 | 7 | dev, 76 cases | 0.976 | 0.906 | 1 | 1 | 1 |
 | 7 | test, 126 cases | 0.932 | 0.94 | 1 | 1 | 1 |
+| 8 | dev, 79 cases | 0.977 | 0.909 | 1 | 1 | 1 |
+| 8 | test, 135 cases | 0.938 | 0.942 | 1 | 1 | 1 |
 
-`candidates_include` (the right story suggested or listed) was 0.95 on test in round 5, exactly at its gate, 0.957 in round 6 and 0.959 in round 7 (1 on dev each time). `verbatim` scored 1 on every test run since round 4, and `draft_has_match` 1 on test in round 7. On dev, before the round-4 parser fix, it caught two drafts that cut a wrapped list item in half (0.925).
+`candidates_include` (the right story suggested or listed) was 0.95 on test in round 5, exactly at its gate, 0.957 in round 6, 0.959 in round 7 and 0.963 in round 8 (1 on dev each time). `verbatim` scored 1 on every test run since round 4, `draft_has_match` 1 on test in rounds 7 and 8, and `within_limit` 1 on test in round 8 (on dev, its first run caught one over-limit draft before the round-8 fix). On dev, before the round-4 parser fix, it caught two drafts that cut a wrapped list item in half (0.925).
 
 What changed between rounds:
 
@@ -84,10 +87,14 @@ What changed between rounds:
   - "Matched on" lists matches in the drafted sentences, then title-only matches marked "(title)"; a pick on the title alone is flagged.
   - More ordinary words are ignored ("went", "without", "above", "people"), "should" marks a pitch, "failed" meets "failure", and "missed" joined the words for hard moments.
   - A rule that needed two matching words for longer questions was tried and dropped: dev story accuracy fell to 0.71.
+- **Round 8**, after a review found STAR-format banks breaking the word limit:
+  - A sentence that starts with markdown ("**Action:** I...", "`ERP` records...") now splits from the one before.
+  - STAR labels in emphasis are dropped like list markers, and a label line starts a new block.
+  - Among runs that contain a match, one within the word limit always beats one over it.
 
 ## What it still gets wrong
 
-The test misses from round 7 show the limit of word matching:
+The test misses from round 8 (the same as round 7; every STAR case passed) show the limit of word matching:
 
 - "Tell us about a complex project you delivered on time" gets no draft. The warehouse story never says "project", "deliver" or "on time".
 - "Have you supported a fundraise?" picks the support-queue story because of "support" (it lists the fundraising story as an alternative). The fundraising story says "round" and "investor", not "fundraise".
@@ -99,4 +106,4 @@ The test misses from round 7 show the limit of word matching:
 
 On dev, "using data to drive a decision" picks the reporting story over the pricing model (both are data work), and "improved data quality" drafts from the reporting story when no story is really about data quality.
 
-Independent reviewers' own questions scored lower than the eval: about 70 to 75% right before round 3, about 60% (16 of 27) before round 4, 69% (25 of 36) before round 5, 81% right first time (21 of 26; 92% suggested or listed, 17 of 18 trick questions refused) before round 6, and 89% right first time (25 of 28; 93% suggested or listed) but only 21 of 27 trick questions refused before round 7, on banks written in other styles. Their failures are now dev cases. Expect real questions to do somewhat worse than the test split, and use the "Matched on" line to check each pick. If your stories use the words your applications ask about, matching works well.
+Independent reviewers' own questions scored lower than the eval: about 70 to 75% right before round 3, about 60% (16 of 27) before round 4, 69% (25 of 36) before round 5, 81% right first time (21 of 26; 92% suggested or listed, 17 of 18 trick questions refused) before round 6, 89% right first time (25 of 28; 93% suggested or listed) but only 21 of 27 trick questions refused before round 7, and 76% right first time (19 of 25; 84% suggested or listed, 12 of 15 trick questions refused) before round 8, on banks written in other styles, including a STAR bank that the round-8 fix addresses. Their failures are now dev cases. Expect real questions to do somewhat worse than the test split, and use the "Matched on" line to check each pick. If your stories use the words your applications ask about, matching works well.

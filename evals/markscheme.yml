@@ -209,6 +209,14 @@ cases:
         value: '"pass":true'
       - type: exit-code
         value: 0
+  - id: answers-within-limit
+    input: answers:within_limit
+    assert:
+      - type: is-json
+      - type: contains
+        value: '"pass":true'
+      - type: exit-code
+        value: 0
   - id: demo-jobs
     input: demo:jobs
     assert:

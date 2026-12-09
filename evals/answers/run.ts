@@ -40,6 +40,8 @@ interface Row {
   candidates: string[];
   /** Null when there is no draft or it is a general-question fallback; else whether the draft's own text has a matched word, at 90 and at 40 words. */
   hasMatch: boolean | null;
+  /** Null when there is no draft; else whether the draft passed its word-limit check at 90 words. */
+  withinLimit: boolean | null;
 }
 
 /** The story's side of each "Matched on" label: "costs (related: saved)" -> "saved", "team (teams)" -> "teams", "carrier" -> "carrier". */
@@ -66,11 +68,13 @@ function edgeClean(token: string): string {
 /**
  * The bank as one line of tokens, list markers dropped. A wrapped line joins the one above it; every list
  * item, paragraph and heading ends with " ¶", so a fragment cut from the middle of an item cannot pass.
+ * A STAR-style label in emphasis ("**Situation:**", "_Result:_") is structure, like a list marker: it is
+ * dropped and marks a boundary, so a draft may start after it but may not leave its text half-copied.
  */
 function flatten(bank: string): string {
   let out = "";
   for (const raw of bank.split(/\r?\n/)) {
-    const line = raw.trim();
+    const line = raw.trim().replace(/(\*\*|__|\*|_)[^*_\n]{1,40}?(?::\1|\1:)\s*/g, " ¶ ").trim();
     if (!line || /^#{1,6}\s/.test(line)) out += " ¶";
     else if (/^(?:[-*+]|\d{1,3}[.)])\s+/.test(line)) out += ` ¶ ${line.replace(/^(?:[-*+]|\d{1,3}[.)])\s+/, "")}`;
     else out += ` ${line}`;
@@ -109,7 +113,8 @@ const rows: Row[] = spec.cases.map((c) => {
   const flat = flatten(bank);
   const verbatim = (selection?.picks ?? []).every((p) => p.sentences.every((t) => inBank(t, flat)));
   const candidates = selection ? [selection.picks[0]?.story.title ?? "", ...selection.alternatives.map((a) => a.title)] : [];
-  return { c, got: answer?.stories[0] ?? null, coherent, traceable, verbatim, candidates, hasMatch };
+  const withinLimit = answer ? answer.checks.find((k) => k.id === "word-limit")?.passed === true : null;
+  return { c, got: answer?.stories[0] ?? null, coherent, traceable, verbatim, candidates, hasMatch, withinLimit };
 });
 
 const ratio = (xs: Row[], ok: (r: Row) => boolean) => (xs.length ? Math.round((xs.filter(ok).length / xs.length) * 1000) / 1000 : 1);
@@ -123,6 +128,7 @@ const metrics: Record<string, number> = {
   verbatim: ratio(drafted, (r) => r.verbatim),
   candidates_include: ratio(answerable, (r) => r.c.expect !== null && r.candidates.includes(r.c.expect)),
   draft_has_match: ratio(rows.filter((r) => r.hasMatch !== null), (r) => r.hasMatch === true),
+  within_limit: ratio(rows.filter((r) => r.withinLimit !== null), (r) => r.withinLimit === true),
   lead_keeps_question: ratio(rows.filter((r) => r.c.lead), (r) => r.got === r.c.expect),
 };
 
@@ -140,8 +146,8 @@ if (values.metric) {
 } else {
   console.log(`scout answer eval, ${values.split} split: ${rows.length} cases (${answerable.length} answerable, ${rows.filter((r) => r.c.lead).length} with a lead, ${rows.filter((r) => r.c.expect === null).length} unrelated)\n`);
   for (const r of rows) {
-    const ok = r.got === r.c.expect && r.coherent && r.traceable && r.verbatim && r.hasMatch !== false;
-    console.log(`${ok ? "ok  " : "MISS"}  [${r.c.bank}${r.c.lead ? "+lead" : ""}] ${r.c.q}  ->  ${r.got ?? "(no draft)"}${ok ? "" : `  (expected ${r.c.expect ?? "no draft"}${r.c.expect && r.candidates.includes(r.c.expect) ? ", listed as an alternative" : ""}${r.coherent ? "" : ", incoherent"}${r.hasMatch === false ? ", draft has no matched word" : ""}${r.verbatim ? "" : ", not verbatim"})`}`);
+    const ok = r.got === r.c.expect && r.coherent && r.traceable && r.verbatim && r.hasMatch !== false && r.withinLimit !== false;
+    console.log(`${ok ? "ok  " : "MISS"}  [${r.c.bank}${r.c.lead ? "+lead" : ""}] ${r.c.q}  ->  ${r.got ?? "(no draft)"}${ok ? "" : `  (expected ${r.c.expect ?? "no draft"}${r.c.expect && r.candidates.includes(r.c.expect) ? ", listed as an alternative" : ""}${r.coherent ? "" : ", incoherent"}${r.hasMatch === false ? ", draft has no matched word" : ""}${r.withinLimit === false ? ", over the word limit" : ""}${r.verbatim ? "" : ", not verbatim"})`}`);
   }
   console.log("");
   let failed = false;
