@@ -60,6 +60,10 @@ How `scout answer` and its eval changed over seventeen rounds of independent rev
 | 22 | test, 197 cases, before the reader changes | 0.914 | 0.924 | 0.955 | 0.962 | 1 |
 | 22 | test, 197 cases | 0.922 | 0.939 | 1 | 1 | 1 |
 | 22 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
+| 23 | dev, 172 cases | 0.944 | 0.911 | 1 | 1 | 1 |
+| 23 | test, 207 cases, before the changes | 0.875 | 0.941 | 1 | 1 | 1 |
+| 23 | test, 207 cases | 0.912 | 0.941 | 1 | 1 | 1 |
+| 23 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
 
 `candidates_include` (the right story suggested or listed) was 0.95 on test in round 5, exactly at its gate, 0.957 in round 6, 0.959 in round 7 and 0.963 in round 8 (1 on dev each time). `verbatim` scored 1 on every test run since round 4, `draft_has_match` 1 on test in rounds 7 and 8, and `within_limit` 1 on test in rounds 8 and 9 (on dev, its first run caught one over-limit draft before the round-8 fix). In round 9, `candidates_include` was 0.978, `tight_limit` 1 (its first dev run caught one draft longer than needed, which the round-9 fix removed) and `result_included` 1.
 
@@ -216,6 +220,18 @@ What changed between rounds:
   - The eval's own reader learned the same quote and bold rules, written separately.
   - `mutants.ts` holds 322 mutants. The first run of the new ones left five survivors; four now have tests that tell the versions apart, and one was a branch that CommonMark's simpler rule makes unnecessary, so it was removed.
 
+- **Round 23**, after a review found private comments copied into drafts after a lone ```` ``` ```` or `~~~` used as a divider, `[Result]: ...` lines silently dropped as link definitions, a bold result paragraph dropped, a 7-second paragraph of 97,000 short lines, plain `Context:` / `Result:` labels copied into every draft, and everyday failure questions ("how you fixed it", "what happened") refused:
+  - Corrections: round 22's README still said all four departures from CommonMark were "meant to keep a slip from hiding your text", though the bold-line rule hid text; and the CHANGELOG, `--help` and the `result_when_fits` gate description said a draft ends on the result "whenever a run with a match that ends there fits", though since round 17 the question's own words come first. Both now say what the code does.
+  - 10 held-out test cases on a new bank (`bank-labels.md`: plain labels, setext titles, hard wrapping) were written and labelled before any change. Before: 1 of 8 answerable questions right; after: 6 of 8, and both trick questions refused throughout. The two still missed ("started something new for your community", "made sure a team had enough people") need meaning, not words, and the labels stand.
+  - The comment pass and the reader now share one rule for where code ends (a fence at any indent; one that never closes ends at the next story heading). Inside a fence, a comment that closes there is removed too, since code is never drafted.
+  - `[Label]: text` is prose unless it holds a link address; `[^1]: ...` is still a footnote.
+  - A line that is only bold text now stands as its own sentence instead of being dropped as a sub-heading.
+  - Line breaks are read in one pass before the inline scan (the 97,000-line paragraph now reads in milliseconds); the command reads the bank once, not three times; the figures check now looks only at the stories as read.
+  - Plain labels at the start of a line (`Context:`, `What I did:`, `Result:` and others on a fixed list) are dropped like STAR labels, and the first letter after any removed label is made a capital; the eval's verbatim check allows exactly that change.
+  - A failure story no longer has to mention words about the aftermath ("fixed", "put it right", "what happened", "did next", "changed afterwards"); "-ship" joins the word endings ("membership", "members").
+  - `mutants.ts` holds 346 mutants. The first run of the new ones left nine survivors: five now have tests (an unclosed comment after an unclosed fence, a fence a shorter one does not close, an unclosed comment in an indented fence, a comment ended by a fence, the "Situation" label). Four could never change a result: reading the bank once (speed only), the figures check reading the stories rather than the file (drafts are copied from the stories, so it cannot fail either way; it stays as a backstop), "put" and "did" among the failure framing words (both are already ignored as common words, so they were removed), and the fence-length check in the comment pass (comment state resets at every fence line).
+  - `# of ...` wrapped inside a paragraph is text, not a top-level heading; a full stop is no longer added after a closing bracket or quote that follows one.
+
 ## Independent reviewers' own questions
 
 Independent reviewers' own questions, on banks written in other styles, scored lower than the eval. Their failures became dev cases.
@@ -242,5 +258,6 @@ Independent reviewers' own questions, on banks written in other styles, scored l
 | 20 | 73% (11 of 15) | 87% (13 of 15) | 11 of 12 |
 | 21 | 100% (17 of 17) | 100% (17 of 17) | 9 of 12 |
 | 22 | 88% (14 of 16) | 88% (14 of 16) | 9 of 12 |
+| 23 | 88% (14 of 16) | 88% (14 of 16) | 11 of 12 |
 
 Before round 12 the count was of all outcomes, not only answerable questions right first time.

@@ -1,7 +1,7 @@
 // Mutation testing for `scout answer`: break one rule of src/draft/answer.ts at a time and check that a unit test
 // or an eval gate notices. A mutant that nothing notices means a rule the README relies on is unguarded.
 //
-//   node evals/answers/mutants.ts            every mutant (about thirty minutes)
+//   node evals/answers/mutants.ts            every mutant (about forty minutes)
 //   node evals/answers/mutants.ts --list     list the mutants without running them
 //   node evals/answers/mutants.ts --only rb  run the mutants whose name starts with "rb"
 //
@@ -194,14 +194,12 @@ const MUTANTS: Mutant[] = [
   { name: "md-setext", file: "markdown", find: "    if (para.length === 0 && setext &&", replace: "    if (false && setext &&" },
   { name: "md-rule", file: "markdown", find: "    if (RULE.test(line)) {\n      flush();\n      blocks.push({ kind: \"break\" });", replace: "    if (false) {\n      flush();\n      blocks.push({ kind: \"break\" });" },
   { name: "md-definition", file: "markdown", find: " || DEFINITION.test(line) || (line.includes", replace: " || (line.includes" },
-  { name: "md-table-delimiter", file: "markdown", find: " || (line.includes(\"|\") && TABLE_DELIMITER.test(next) && next.includes(\"-\"))) {", replace: ") {" },
   { name: "md-table-pipe", file: "markdown", find: "    if (/^ {0,3}\\|/.test(line)) {", replace: "    if (false) {" },
   { name: "md-lazy-continuation", file: "markdown", find: "    if (skipping) continue;", replace: "    if (false) continue;" },
   { name: "md-clean-ansi", file: "markdown", find: "    .replace(/\\u001b\\[[0-9;?]*[ -/]*[@-~]/g, \"\")\n", replace: "\n" },
   { name: "md-clean-invisible", file: "markdown", find: "    .replace(/[\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFEFF]/g, \"\")\n", replace: "\n" },
   { name: "md-clean-controls", file: "markdown", find: "    .replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, \"\");", replace: ";" },
   { name: "md-escape", file: "markdown", find: "    if (c === \"\\\\\" && i + 1 < text.length && PUNCT.test(text[i + 1] ?? \"\")) {", replace: "    if (false) {" },
-  { name: "md-line-break", file: "markdown", find: "      while (out.endsWith(\" \") || out.endsWith(\"\\t\") || out.endsWith(\"\\\\\")) out = out.slice(0, -1);\n", replace: "" },
   { name: "md-code-span", file: "markdown", find: "    if (c === \"`\") {", replace: "    if (false) {" },
   { name: "md-strike", file: "markdown", find: "    if (c === \"~\" && (text[i + 1] === \"~\" || ALPHA.test(text[i + 1] ?? \"\"))) {", replace: "    if (false) {" },
   { name: "md-strike-single-needs-letter", file: "markdown", find: " || ALPHA.test(text[i + 1] ?? \"\"))) {", replace: " || true)) {" },
@@ -217,8 +215,6 @@ const MUTANTS: Mutant[] = [
   { name: "md-missing-closer-fails-fast", file: "markdown", find: "  if (closer(memo, text, \"]\", open, open) < 0) return -1;\n", replace: "" },
   { name: "bank-h2-is-story", file: "bank", find: "      if (block.level === 2 && title) {", replace: "      if (block.level <= 6 && title) {" },
   { name: "bank-h1-ends-story", file: "bank", find: "      } else if (block.level <= 2) current = null;", replace: "      }" },
-  { name: "bank-star-label-after-sentence", file: "bank", find: ".replace(STAR_LABEL_AFTER_SENTENCE, \"$1\")", replace: "" },
-  { name: "bank-star-line-new-block", file: "bank", find: "    if (parts.length === 0 || STAR_LABEL.test(line)) parts.push(line);", replace: "    if (parts.length === 0) parts.push(line);" },
   { name: "bank-title-inline", file: "bank", find: "      const title = inlineText(block.text);", replace: "      const title = block.text;" },
   { name: "bank-exact-title-first", file: "bank", find: "  return stories.find((st) => foldForMatch(st.title) === wanted) ?? ", replace: "  return " },
   { name: "opens-alone-required", file: "draft", find: "  return OPENS_ALONE.test(text) && !REFERS_BACK", replace: "  return true && !REFERS_BACK" },
@@ -254,9 +250,6 @@ const MUTANTS: Mutant[] = [
   { name: "cmd-disagreement-message", file: "command", find: "  if (kind === \"hard-moment\" && !failure && stories.some(", replace: "  if (false && !failure && stories.some(" },
   { name: "cmd-failure-missing-words", file: "command", find: "      return `that asks about a failure involving ${quote(failure.named)}, and your story titled as a failure (\"${only.title}\") does not mention ${quote(missing)}.`;", replace: "      return `that asks about a failure involving ${quote(failure.named)}, and your story titled as a failure (\"${only.title}\") does not mention ${quote(failure.named)}.`;" },
   // Round 22: list items read as documents of their own, comments removed first, deep nesting capped.
-  { name: "md-bold-line", file: "markdown", find: "    if (para.length === 0 && BOLD_LINE.test(line) && !/[.!?:][*_]*[ \\t]*$/.test(line)) {", replace: "    if (false) {" },
-  { name: "md-bold-line-only-at-start", file: "markdown", find: "    if (para.length === 0 && BOLD_LINE.test(line) &&", replace: "    if (BOLD_LINE.test(line) &&" },
-  { name: "md-bold-line-with-stop-is-prose", file: "markdown", find: " && !/[.!?:][*_]*[ \\t]*$/.test(line)) {", replace: ") {" },
   { name: "md-task-box", file: "markdown", find: "      const own = [line.slice(width).replace(TASK_BOX, \"\")];", replace: "      const own = [line.slice(width)];" },
   { name: "md-list-item", file: "markdown", find: "    if (startsItem) {", replace: "    if (false) {" },
   { name: "md-ordered-interrupt", file: "markdown", find: " && !(para.length > 0 && item[1] !== undefined && item[1] !== \"1\");", replace: ";" },
@@ -273,10 +266,30 @@ const MUTANTS: Mutant[] = [
   { name: "md-starts-block-atx", file: "markdown", find: "  return BLANK.test(line) || ATX.test(line) || FENCE", replace: "  return BLANK.test(line) || FENCE" },
   { name: "md-comments-pass", file: "markdown", find: "  return readLines(withoutComments(lines), 0);", replace: "  return readLines(lines, 0);" },
   { name: "md-comment-ends-at-story", file: "markdown", find: "    if (inComment && STORY_HEADING.test(line)) inComment = false;\n", replace: "" },
-  { name: "md-comment-not-in-fence", file: "markdown", find: "      if (fence || mark) {", replace: "      if (false) {" },
   { name: "md-comment-code-span", file: "markdown", find: "      if (tick >= 0 && tick < open) {", replace: "      if (false) {" },
   { name: "md-comment-closes", file: "markdown", find: "        inComment = false;\n        i = end + 3;\n        continue;", replace: "        i = end + 3;\n        continue;" },
-  { name: "bank-colon-no-stop", file: "bank", find: "  if (s) out.push(/[.!?:]$/.test(s) ? s : `${s}.`);", replace: "  if (s) out.push(/[.!?]$/.test(s) ? s : `${s}.`);" },
+  // Round 23: one rule for where code ends, labels, definitions, bold lines, failure framing.
+  { name: "md-table-delimiter", file: "markdown", find: " || (line.includes(\"|\") && TABLE_DELIMITER.test(next))) {", replace: ") {" },
+  { name: "md-line-break", file: "markdown", find: "  const text = source.replace(/[ \\t]*\\\\?\\n/g, \" \");", replace: "  const text = source.replace(/\\n/g, \" \");" },
+  { name: "md-bold-line", file: "markdown", find: "    if (para.length === 0 && BOLD_LINE.test(line)) {", replace: "    if (false) {" },
+  { name: "md-bold-line-only-at-start", file: "markdown", find: "    if (para.length === 0 && BOLD_LINE.test(line)) {", replace: "    if (BOLD_LINE.test(line)) {" },
+  { name: "md-fenced-lines", file: "markdown", find: "  const fenced = fencedLines(lines);", replace: "  const fenced = lines.map(() => false);" },
+  { name: "md-fenced-unclosed-ends-at-story", file: "markdown", find: "      if (!closed && STORY_HEADING.test(next)) break;\n", replace: "" },
+  { name: "md-fenced-comments-kept-as-code", file: "markdown", find: ".replace(/<!--[\\s\\S]*?-->/g, (c) => \"\\n\".repeat((c.match(/\\n/g) ?? []).length));", replace: ";" },
+  { name: "md-fenced-any-indent", file: "markdown", find: "const ANY_FENCE = /^\\s*(`{3,}|~{3,})/;", replace: "const ANY_FENCE = /^ {0,3}(`{3,}|~{3,})/;" },
+  { name: "md-comment-ends-in-fence", file: "markdown", find: "    if (fenced[n]) {\n      inComment = false;", replace: "    if (fenced[n]) {" },
+  { name: "md-definition-needs-address", file: "markdown", find: "|\\[[^\\]]+\\]:[ \\t]*(?:<[^>]*>|(?:[a-zA-Z][a-zA-Z0-9+.-]*:|\\/|\\.{1,2}\\/|#)\\S*)", replace: "|\\[[^\\]]+\\]:[ \\t]*\\S*" },
+  { name: "md-h1-lowercase-is-prose", file: "markdown", find: " && !(atx[1] === \"#\" && para.length > 0 && /^\\p{Ll}/u.test(atx[2] ?? \"\"))) {", replace: ") {" },
+  { name: "bank-plain-label", file: "bank", find: "    if (parts.length === 0 || STAR_LABEL.test(line) || PLAIN_LABEL.test(line)) parts.push(line);", replace: "    if (parts.length === 0 || STAR_LABEL.test(line)) parts.push(line);" },
+  { name: "bank-plain-label-removed", file: "bank", find: "  const start = text.replace(STAR_LABEL, \"\").replace(PLAIN_LABEL, \"\");", replace: "  const start = text.replace(STAR_LABEL, \"\");" },
+  { name: "bank-capital-after-label", file: "bank", find: "  const opened = start !== text ? capital(start) : start;", replace: "  const opened = start;" },
+  { name: "bank-capital-after-sentence-label", file: "bank", find: "(_m, end: string, _mark: string, c?: string) => end + (c?.toUpperCase() ?? \"\"));", replace: "(_m, end: string, _mark: string, c?: string) => end + (c ?? \"\"));" },
+  { name: "bank-star-label-after-sentence", file: "bank", find: "  return opened.replace(LABEL_THEN_LETTER,", replace: "  return opened.replace(/$^/," },
+  { name: "bank-stop-inside-bracket", file: "bank", find: "/[.!?:][\"')\\]”’]*$/", replace: "/[.!?:]$/" },
+  { name: "bank-colon-no-stop", file: "bank", find: "/[.!?:][\"')\\]”’]*$/", replace: "/[.!?][\"')\\]”’]*$/" },
+  ...dropAlts("failure-frame-more", "const FAILURE_FRAME", ["fix(?:ed)?", "right", "correct(?:ed)?", "happened", "next", "afterwards?", "chang(?:e|ed)", "resolv(?:e|ed)"]),
+  ...dropAlts("plain-label", "const PLAIN_LABEL", ["Context", "Results?", "What I did", "Situation"]),
+  { name: "ending-ship", find: '"ure", "ures", "ship", "ships"]);', replace: '"ure", "ures"]);' },
   // The command's own guards.
   { name: "cmd-question-cap", file: "command", find: "  if (question.length > MAX_QUESTION_CHARS)", replace: "  if (false)" },
   { name: "cmd-bank-cap", file: "command", find: "    if (statSync(bankPath).size > MAX_BANK_BYTES)", replace: "    if (false)" },

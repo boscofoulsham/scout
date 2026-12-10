@@ -25,7 +25,8 @@ export function emptyStories(markdown: string): string[] {
     .map((s) => s.title);
 }
 
-function readStories(markdown: string): Story[] {
+/** Every story, including any left with nothing to draft from, read once (see parseStoryBank and emptyStories). */
+export function readStories(markdown: string): Story[] {
   const stories: Story[] = [];
   let current: Story | null = null;
   for (const block of readBlocks(markdown)) {
@@ -49,18 +50,33 @@ function readStories(markdown: string): Story[] {
 const STAR_LABEL = /^(\*\*|__|\*|_)[^*_\n]{1,40}?(?::\1|\1:)\s+/;
 const STAR_LABEL_AFTER_SENTENCE = /([.!?]["')\]]?\s+)(\*\*|__|\*|_)[^*_\n]{1,40}?(?::\2|\2:)\s+/g;
 
-/** A paragraph split before each line that opens with a STAR label, so "**Task:** ..." on its own line is its own block. */
+/**
+ * A plain label at the start of a line: "Context:", "What I did:", "Result:" and the like. Only these words, so
+ * "Note: ..." or "Budget: £2k" stay as written.
+ */
+const PLAIN_LABEL = /^(?:Situation|Tasks?|Actions?|Results?|Context|Background|Problem|Challenge|Approach|Outcomes?|Impact|What I did|What happened|Lessons?(?: learned)?|Learnings?)[ \t]*:[ \t]+/i;
+
+/** A paragraph split before each line that opens with a STAR or plain label, so "Task: ..." on its own line is its own block. */
 function starBlocks(text: string): string[] {
   const parts: string[] = [];
   for (const line of text.split("\n")) {
-    if (parts.length === 0 || STAR_LABEL.test(line)) parts.push(line);
+    if (parts.length === 0 || STAR_LABEL.test(line) || PLAIN_LABEL.test(line)) parts.push(line);
     else parts[parts.length - 1] += `\n${line}`;
   }
   return parts;
 }
 
+const LABEL_THEN_LETTER = new RegExp(`${STAR_LABEL_AFTER_SENTENCE.source}(\\p{Ll})?`, "gu");
+
+/**
+ * The text with its labels removed. Where a removed label leaves a sentence starting in lower case ("Context: the
+ * shop..."), its first letter is made a capital: the one change scout makes to a word.
+ */
 function withoutStarLabels(text: string): string {
-  return text.replace(STAR_LABEL, "").replace(STAR_LABEL_AFTER_SENTENCE, "$1");
+  const capital = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+  const start = text.replace(STAR_LABEL, "").replace(PLAIN_LABEL, "");
+  const opened = start !== text ? capital(start) : start;
+  return opened.replace(LABEL_THEN_LETTER, (_m, end: string, _mark: string, c?: string) => end + (c?.toUpperCase() ?? ""));
 }
 
 /**
@@ -98,7 +114,7 @@ function addSentence(out: string[], raw: string): void {
   // Light trim only: whitespace and a missing full stop (none after a colon, which already ends the line). The
   // text has already been read as markdown (inlineText).
   const s = raw.replace(/\s+/g, " ").trim();
-  if (s) out.push(/[.!?:]$/.test(s) ? s : `${s}.`);
+  if (s) out.push(/[.!?:]["')\]”’]*$/.test(s) ? s : `${s}.`);
 }
 
 /** The text of inline markdown: emphasis, code spans and links keep their words (see inlineText). */

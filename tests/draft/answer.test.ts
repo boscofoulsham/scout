@@ -785,7 +785,7 @@ describe("reading markdown (round 20)", () => {
     ["closing #s on a heading", "## Costs ##\n\nI cut costs.\n", [["Costs", ["I cut costs."]]]],
     ["a setext heading", "Costs\n-----\n\nI cut costs.\n", [["Costs", ["I cut costs."]]]],
     ["a # heading between stories", "## A\n\nI cut costs.\n\n# Part two\n\nIntro text.\n\n## B\n\nI hired.\n", [["A", ["I cut costs."]], ["B", ["I hired."]]]],
-    ["a bold-only line", "## A\n\n**Notes for myself**\nI cut costs.\n", [["A", ["I cut costs."]]]],
+    ["a bold-only line, kept as its own sentence", "## A\n\n**Notes for myself**\nI cut costs.\n", [["A", ["Notes for myself.", "I cut costs."]]]],
     ["a tab-indented list", "## A\n\n\t- I cut costs.\n\t- Costs fell.\n", [["A", ["I cut costs.", "Costs fell."]]]],
     ["an unclosed code fence, which ends at the next story", "## A\n\nI cut costs.\n```\ncode\n## B\n\nI hired.\n", [["A", ["I cut costs."]], ["B", ["I hired."]]]],
     ["a comment opened inside a code fence", "## A\n\n```\n<!-- x\n```\n\nI cut costs.\n", [["A", ["I cut costs."]]]],
@@ -937,6 +937,66 @@ describe("deep nesting (round 22)", () => {
     expect(parseStoryBank(`## A\n\n${"- ".repeat(8)}I cut costs.\n`)[0]?.sentences).toEqual(["I cut costs."]);
     expect(parseStoryBank(`## A\n\n${"- ".repeat(9)}I cut costs.\n`)[0]?.sentences).toEqual(["- I cut costs."]);
   });
+});
+
+describe("round-22 review fixes", () => {
+  const read = (md: string) => parseStoryBank(md).map((st) => [st.title, st.sentences]);
+  it.each([
+    ["a comment after an unclosed ``` divider", "## A\n\nI did a thing.\n```\n## B\n\nI led a team of 5. <!-- private: I nearly quit --> Sales rose 20%.\n", [["A", ["I did a thing."]], ["B", ["I led a team of 5.", "Sales rose 20%."]]]],
+    ["a comment after an unclosed ~~~ divider", "## A\n\nI did.\n~~~\n## B\n\nI cut costs by 10%. <!-- salary £31k -->\n", [["A", ["I did."]], ["B", ["I cut costs by 10%."]]]],
+    ["a comment after an indented fence line", "## A\n\n    ```\nI cut costs. <!-- private -->\n", [["A", ["I cut costs."]]]],
+    ["a comment inside a fence under a list item", "## A\n\n- I wrote:\n\n    ```\n    <!-- in code -->\n    ```\n- I cut costs. <!-- private\nnote -->\n", [["A", ["I wrote:", "I cut costs."]]]],
+    ["a fenced comment that closes, then prose", "## A\n\n```\n<!-- a\nb -->\n```\nI cut costs.\n", [["A", ["I cut costs."]]]],
+    ["a label in brackets with a colon, as prose", "## A\n\n[Update]: I launched the app in May.\nIt reached 5,000 users.\n", [["A", ["[Update]: I launched the app in May.", "It reached 5,000 users."]]]],
+    ["a one-word label in brackets", "## A\n\n[Result]: Done.\n", [["A", ["[Result]: Done."]]]],
+    ["link definitions with addresses", "## A\n\nI cut costs.\n\n[site]: https://x.example \"Site\"\n[b]: /path\n[c]: <x y>\n[d]: #top\n", [["A", ["I cut costs."]]]],
+    ["a bold-only result paragraph", "## A\n\nI rebuilt checkout.\n\n**Conversion rose 22% in a month**\n", [["A", ["I rebuilt checkout.", "Conversion rose 22% in a month."]]]],
+    ["plain labels, with a capital after each", "## A\n\nContext: the shop ran out of stock.\nWhat I did: I set reorder levels.\nResult: we never ran out again.\n", [["A", ["The shop ran out of stock.", "I set reorder levels.", "We never ran out again."]]]],
+    ["plain labels that are not on the list", "## A\n\nNote: I cut costs.\nBudget: £2k.\n", [["A", ["Note: I cut costs.", "Budget: £2k."]]]],
+    ["bold labels after a sentence, with a capital", "## A\n\nThe shop ran short. **Action:** we set reorder levels.\n", [["A", ["The shop ran short.", "We set reorder levels."]]]],
+    ["a wrapped '# of' line inside a paragraph", "## A\n\nI tracked the\n# of orders each week.\n", [["A", ["I tracked the # of orders each week."]]]],
+    ["an unclosed comment after an unclosed fence", "## A\n\nI did.\n```\n## B\n\nI cut costs. <!-- private note\n", [["A", ["I did."]], ["B", ["I cut costs."]]]],
+    ["a fence that a shorter fence does not close", "## A\n\n````\n```\n<!-- code, not a comment\n````\nI cut costs. <!-- private -->\n", [["A", ["I cut costs."]]]],
+    ["an unclosed comment inside an indented fence", "## A\n\n- I wrote:\n\n    ```\n    <!-- code\n    ```\n- I cut costs.\n", [["A", ["I wrote:", "I cut costs."]]]],
+    ["an unclosed comment ended by a fence", "## A\n\nI cut. <!-- x\n```\ncode\n```\nI hired.\n", [["A", ["I cut.", "I hired."]]]],
+    ["a Situation label", "## A\n\nSituation: the shop ran short.\n", [["A", ["The shop ran short."]]]],
+    ["a sentence that opens with a bracket", "## A\n\nI cut costs. (We saved £5k.)\n", [["A", ["I cut costs.", "(We saved £5k.)"]]]],
+    ["a sentence ending in a closing quote", "## A\n\nThe team said “I cut costs.”\n", [["A", ["The team said “I cut costs.”"]]]],
+    ["a blank line then text indented less than the item", "## A\n\n1.  I wrote a script.\n\n  It ran nightly.\n", [["A", ["I wrote a script.", "It ran nightly."]]]],
+  ])("reads %s", (_label, md, expected) => expect(read(md)).toEqual(expected));
+
+  it("reads one paragraph of 97,000 short lines in under 1 s", () => {
+    const bank = `## A\n\nI a\n${"b\n".repeat(97_000)}`;
+    const t = Date.now();
+    parseStoryBank(bank);
+    expect(Date.now() - t).toBeLessThan(1000);
+  });
+
+  it.each([
+    ["12", "I cut costs by 120%.", false],
+    ["12", "I cut costs by 1.12 times.", false],
+    ["12", "I cut costs by 3,12 units.", false],
+    ["12", "I cut costs by 12%.", true],
+    ["1.5", "I cut costs by £1.5m.", true],
+  ])("finds %s in '%s': %s, only where it stands alone", (figure, bank, passed) => {
+    expect(numbersTraceable(`I cut ${figure}.`, bank).passed).toBe(passed);
+  });
+
+  it.each([
+    "Tell us about a mistake you made and how you fixed it.", "Describe a mistake you made. What happened?", "Tell us about a mistake and how you put it right.",
+    "Describe a mistake you made and what you did next.", "Tell us about a mistake and what you changed afterwards.", "Tell us about a mistake and how you corrected it.",
+    "Tell us about a mistake and how it was resolved.",
+  ])("needs no other word from a failure story for: %s", (question) => {
+    expect(failureFit(question, [])?.named).toEqual([]);
+  });
+
+  it("still needs a failure story to mention a real topic: 'under pressure'", () => {
+    expect(failureFit("Tell us about a mistake you made under pressure.", [])?.named).toEqual(["pressure"]);
+  });
+
+  it.each([
+    ["membership", "members"], ["leadership", "leader"], ["partnerships", "partner"], ["internship", "interns"],
+  ])("matches %s and %s", (a, b) => expect(wordsMatch(a, b)).toBe(true));
 });
 
 describe("question kinds (round 20)", () => {

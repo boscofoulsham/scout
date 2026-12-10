@@ -18,7 +18,11 @@ const QUOTE = /^ {0,3}>/;
 const HTML_BLOCK_TAG = /^ {0,3}<\/?(?:address|article|aside|blockquote|body|center|details|dialog|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|head|header|hr|html|iframe|legend|li|main|menu|nav|ol|p|pre|script|section|style|summary|table|tbody|td|textarea|tfoot|th|thead|title|tr|ul)(?:[\s/>]|$)/i;
 /** Any other tag counts as an HTML block only alone on its line ("<b>Result:</b> I raised..." is prose). */
 const HTML_TAG_LINE = /^ {0,3}<\/?[a-zA-Z][\w-]*(?:\s[^<>]*)?\/?>[ \t]*$/;
-const DEFINITION = /^ {0,3}\[[^\]]+\]:/;
+/**
+ * A footnote ("[^1]: ...") or a link definition whose address looks like one ("[site]: https://...", "[a]: /path",
+ * "[b]: <x>"). "[Result]: We won the bid." is prose, not a definition, so it is kept.
+ */
+const DEFINITION = /^ {0,3}(?:\[\^[^\]]+\]:|\[[^\]]+\]:[ \t]*(?:<[^>]*>|(?:[a-zA-Z][a-zA-Z0-9+.-]*:|\/|\.{1,2}\/|#)\S*)(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*$)/;
 // Any indent, tabs included: an indented list is still a list, never code.
 const LIST_ITEM = /^[ \t]*(?:[-*+]|(\d{1,9})[.)])(?:[ \t]+|$)/;
 /** A line that is only bold text, such as "**Notes for myself**": a heading in all but name. */
@@ -32,10 +36,10 @@ const STORY_HEADING = /^ {0,3}#{1,2}[ \t]/;
  * For each line, whether a code fence of each kind and at least each length closes somewhere after it: computed
  * once from the end, so checking whether a fence ever closes costs nothing per fence.
  */
-function fenceClosers(lines: string[]): (mark: string, after: number) => boolean {
+function fenceClosers(lines: string[], fence: RegExp = FENCE): (mark: string, after: number) => boolean {
   const longest: Record<string, number[]> = { "`": new Array(lines.length + 1).fill(0), "~": new Array(lines.length + 1).fill(0) };
   for (let n = lines.length - 1; n >= 0; n--) {
-    const mark = FENCE.exec(lines[n] ?? "")?.[1] ?? "";
+    const mark = fence.exec(lines[n] ?? "")?.[1] ?? "";
     for (const c of ["`", "~"]) {
       const after = longest[c]?.[n + 1] ?? 0;
       (longest[c] as number[])[n] = mark[0] === c ? Math.max(after, mark.length) : after;
@@ -114,8 +118,10 @@ function readLines(lines: string[], depth: number): MarkdownBlock[] {
       else while (n + 1 < lines.length && !STORY_HEADING.test(lines[n + 1] ?? "")) n++;
       continue;
     }
-    if (para.length === 0 && BOLD_LINE.test(line) && !/[.!?:][*_]*[ \t]*$/.test(line)) {
-      blocks.push({ kind: "heading", level: 6, text: line.trim() });
+    // A line that is only bold text, opening a paragraph, stands as its own sentence ("**Notes for myself**"
+    // is not run into the line below it). Inside a paragraph it is part of the paragraph.
+    if (para.length === 0 && BOLD_LINE.test(line)) {
+      blocks.push({ kind: "prose", text: line.trim() });
       continue;
     }
     const item = LIST_ITEM.exec(line);
@@ -157,7 +163,8 @@ function readLines(lines: string[], depth: number): MarkdownBlock[] {
       continue;
     }
     const atx = ATX.exec(line);
-    if (atx) {
+    // "# of orders fell..." wrapped onto its own line inside a paragraph is prose, not a top-level heading.
+    if (atx && !(atx[1] === "#" && para.length > 0 && /^\p{Ll}/u.test(atx[2] ?? ""))) {
       flush();
       blocks.push({ kind: "heading", level: atx[1]?.length ?? 1, text: (atx[2] ?? "").trim() });
       continue;
@@ -176,7 +183,7 @@ function readLines(lines: string[], depth: number): MarkdownBlock[] {
       continue;
     }
     const htmlBlock = HTML_BLOCK_TAG.test(line) || (para.length === 0 && HTML_TAG_LINE.test(line));
-    if (QUOTE.test(line) || htmlBlock || DEFINITION.test(line) || (line.includes("|") && TABLE_DELIMITER.test(next) && next.includes("-"))) {
+    if (QUOTE.test(line) || htmlBlock || DEFINITION.test(line) || (line.includes("|") && TABLE_DELIMITER.test(next))) {
       flush();
       skipping = QUOTE.test(line) ? "quote" : htmlBlock ? "html" : DEFINITION.test(line) ? "definition" : "table";
       continue;
@@ -193,25 +200,54 @@ function readLines(lines: string[], depth: number): MarkdownBlock[] {
 }
 
 /**
+ * Which lines are code fences or inside one, for the comment pass. A fence at any indent counts (it may sit under a
+ * list item), and one that never closes ends before the next "#" or "##" heading, as the reader treats it.
+ */
+function fencedLines(lines: string[]): boolean[] {
+  const fenced = new Array<boolean>(lines.length).fill(false);
+  const closes = fenceClosers(lines, ANY_FENCE);
+  for (let n = 0; n < lines.length; n++) {
+    const mark = ANY_FENCE.exec(lines[n] ?? "")?.[1];
+    if (!mark) continue;
+    const closed = closes(mark, n);
+    fenced[n] = true;
+    while (n + 1 < lines.length) {
+      const next = lines[n + 1] ?? "";
+      if (!closed && STORY_HEADING.test(next)) break;
+      n++;
+      fenced[n] = true;
+      const end = ANY_FENCE.exec(next)?.[1];
+      if (closed && end && end[0] === mark[0] && end.length >= mark.length) break;
+    }
+  }
+  return fenced;
+}
+
+const ANY_FENCE = /^\s*(`{3,}|~{3,})/;
+
+/**
  * Removes HTML comments before anything else is read, so a private note never reaches a draft whatever it spans
- * (lines, list items, paragraphs). A "<!--" inside a code span or a code fence is code, not a comment. A comment
- * that never closes ends before the next "#" or "##" heading, so it cannot hide the stories after it.
+ * (lines, list items, paragraphs). A "<!--" inside a code span is text. Inside a code fence, a comment that closes
+ * within the fence is removed too (code is never drafted, so nothing is lost), and one that does not is left as
+ * code. A comment that never closes ends before the next "#" or "##" heading, so it cannot hide later stories.
  */
 function withoutComments(lines: string[]): string[] {
+  const fenced = fencedLines(lines);
   const out: string[] = [];
-  let fence: string | null = null;
   let inComment = false;
-  for (const line of lines) {
-    if (inComment && STORY_HEADING.test(line)) inComment = false;
-    if (!inComment) {
-      const mark = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
-      if (fence || mark) {
-        if (!fence) fence = mark ?? null;
-        else if (mark && mark[0] === fence[0] && mark.length >= fence.length) fence = null;
-        out.push(line);
-        continue;
-      }
+  for (let n = 0; n < lines.length; n++) {
+    const line = lines[n] ?? "";
+    if (fenced[n]) {
+      inComment = false;
+      // Gather the fence and drop only the comments that close inside it, keeping its line count.
+      let k = n;
+      while (k + 1 < lines.length && fenced[k + 1] && !(k > n && ANY_FENCE.test(lines[k] ?? ""))) k++;
+      const block = lines.slice(n, k + 1).join("\n").replace(/<!--[\s\S]*?-->/g, (c) => "\n".repeat((c.match(/\n/g) ?? []).length));
+      out.push(...block.split("\n"));
+      n = k;
+      continue;
     }
+    if (inComment && STORY_HEADING.test(line)) inComment = false;
     let kept = "";
     let i = 0;
     while (i < line.length) {
@@ -323,7 +359,9 @@ const ALPHA = /\p{L}/u;
  * escapes and entities become their characters; line breaks become spaces. Characters that are not markup stay,
  * including "_" inside a word ("user_id"). One pass, plus one pass to pair emphasis marks.
  */
-export function inlineText(text: string): string {
+export function inlineText(source: string): string {
+  // A line break, hard ("  " or "\\" before it) or not, is a space like any other.
+  const text = source.replace(/[ \t]*\\?\n/g, " ");
   const memo: Memo = new Map();
   let out = "";
   /** Positions in `out` of runs of "*" or "_" that may open or close emphasis. */
@@ -334,13 +372,6 @@ export function inlineText(text: string): string {
     if (c === "\\" && i + 1 < text.length && PUNCT.test(text[i + 1] ?? "")) {
       out += text[i + 1];
       i += 2;
-      continue;
-    }
-    if (c === "\n") {
-      // A hard line break ("  " or "\\" before the newline) is a space like any other.
-      while (out.endsWith(" ") || out.endsWith("\t") || out.endsWith("\\")) out = out.slice(0, -1);
-      out += " ";
-      i++;
       continue;
     }
     if (c === "`") {

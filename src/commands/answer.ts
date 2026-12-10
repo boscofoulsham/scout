@@ -3,7 +3,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { ConfigError } from "../config/load.ts";
-import { draftAnswer, emptyStories, failureFit, findStory, parseStoryBank, type Story, viewKind } from "../draft/answer.ts";
+import { draftAnswer, failureFit, findStory, readStories, type Story, viewKind } from "../draft/answer.ts";
 import { findLead } from "../pipeline/index.ts";
 import type { Lead } from "../types.ts";
 import { singleLine } from "../util/text.ts";
@@ -40,9 +40,10 @@ export const ANSWER_HELP = `Usage: scout answer --pipeline <file> --question "..
 Draft an answer to an application question from the story bank named by the pipeline's
 story_bank key (a markdown file with one "## heading" per story). The draft is
 consecutive sentences copied word for word from the one story that best matches the
-question: as many as fit the pipeline's word limit, always including one that matches,
-and ending on the story's last sentence (usually its result) whenever a run with a
-match that ends there fits.
+question: as many as fit the pipeline's word limit, always including one that matches.
+Among the runs that fit, it prefers one holding the question's own words (not only
+related words), then one ending on the story's last sentence (usually its result), so
+at a tight limit the result can be left out to keep the question's own words.
 If the matching sentence, with any sentence before it that it leans on ("It cut..."), is
 over the limit, it is still drafted and the word-limit check says FAIL. A sentence is
 never cut at "e.g.", "Dr." or "Ltd.", so one may run on. When nothing fits, the
@@ -116,9 +117,11 @@ export const answerCommand: Command = async (args, ctx) => {
     throw new ConfigError(`cannot read story bank ${pipeline.story_bank}`);
   }
 
-  const stories = parseStoryBank(bank);
-  const empty = emptyStories(bank);
-  if (empty.length) err(io, `scout answer: note: ${empty.map((t) => `"${t}"`).join(", ")} ${empty.length === 1 ? "has" : "have"} no text scout can draft from (only code, quotes, tables, HTML or comments).`);
+  // The bank is read once: stories with nothing to draft from are named, the rest are drafted from.
+  const all = readStories(bank);
+  const stories = all.filter((s) => s.sentences.length > 0);
+  const empty = all.filter((s) => s.sentences.length === 0).map((s) => s.title);
+  if (empty.length) err(io, `scout answer: note: ${empty.map((t) => `"${t}"`).join(", ")} ${empty.length === 1 ? "has" : "have"} no text scout can draft from: everything under it is markup scout leaves out (code, quotes, tables, HTML, comments or definitions), or it is empty.`);
   if (stories.length === 0) {
     throw new ConfigError(`story bank ${pipeline.story_bank} has no stories. Start each story with a "## heading" line and put its sentences under it.`);
   }
@@ -139,7 +142,7 @@ export const answerCommand: Command = async (args, ctx) => {
     const said = values.story.trim() ? `no story titled "${singleLine(values.story)}"` : "--story needs a title";
     throw new UsageError(`${said}. Stories: ${stories.map((s) => `"${s.title}"`).join(", ")}`);
   }
-  const answer = draftAnswer(bank, question, { maxWords: pipeline.drafts.max_words, bannedWords: pipeline.drafts.banned_words, story: values.story?.trim() }, context);
+  const answer = draftAnswer(stories, question, { maxWords: pipeline.drafts.max_words, bannedWords: pipeline.drafts.banned_words, story: values.story?.trim() }, context);
   if (!answer) {
     err(io, `scout answer: ${noDraftReason(question, stories)} ${YOURS_TO_WRITE}`);
     return EXIT_FAIL;

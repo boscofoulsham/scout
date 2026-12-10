@@ -33,7 +33,7 @@ const RELATED: readonly (readonly string[])[] = [
 
 /** Endings that change a word's form but not its topic. Anything else ("flow" in "workflow") is a different word. */
 // "er" and "ers" are left out on purpose: "manager" is a person, "managed" an action.
-const ENDINGS = new Set(["", "s", "es", "d", "ed", "ing", "ment", "ments", "ly", "ion", "ions", "ation", "ations", "e", "ure", "ures"]);
+const ENDINGS = new Set(["", "s", "es", "d", "ed", "ing", "ment", "ments", "ly", "ion", "ions", "ation", "ations", "e", "ure", "ures", "ship", "ships"]);
 
 /**
  * Two words match when equal, or when they share a stem and each differs from it only by a known ending:

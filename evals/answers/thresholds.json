@@ -50,7 +50,7 @@
   },
   "result_when_fits": {
     "min": 1,
-    "about": "at 90, 40, 30 and 20 words, drafts that end on the result whenever a run with a match ending there fits"
+    "about": "at 90, 40, 30 and 20 words, drafts that keep the question's own words when a fitting run has them, and then end on the result when such a run can"
   },
   "no_markdown": {
     "min": 1,

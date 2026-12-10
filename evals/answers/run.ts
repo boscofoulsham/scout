@@ -287,7 +287,13 @@ function flatten(bank: string): string {
       .replace(/&(amp|lt|gt|quot|apos|nbsp|mdash|ndash|hellip|lsquo|rsquo|ldquo|rdquo|pound|euro|copy|times);/g, (_m, e: string) =>
         ({ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", mdash: "—", ndash: "–", hellip: "…", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", pound: "£", euro: "€", copy: "©", times: "×" })[e] ?? "")
       .replace(/&#(\d+);/g, (_m, d: string) => String.fromCodePoint(Number(d)));
-    const line = inline.trim().replace(/(\*\*|__|\*|_)[^*_\n]{1,40}?(?::\1|\1:)\s*/g, " ¶ ").trim();
+    // STAR labels in emphasis anywhere, and a few plain labels ("Context:", "What I did:") at the start of a line, are
+    // structure: each marks where a new sentence begins.
+    const line = inline
+      .trim()
+      .replace(/^(?:situation|tasks?|actions?|results?|context|background|problem|challenge|approach|outcomes?|impact|what i did|what happened|lessons?(?: learned)?|learnings?)\s*:\s+/i, " ¶ ")
+      .replace(/(\*\*|__|\*|_)[^*_\n]{1,40}?(?::\1|\1:)\s*/g, " ¶ ")
+      .trim();
     if (!line || /^#{1,6}\s/.test(line)) out += " ¶";
     else if (listItem) out += ` ¶ ${line.replace(/^(?:[-*+]|\d{1,9}[.)])\s+/, "")}`;
     else out += ` ${line}`;
@@ -297,10 +303,15 @@ function flatten(bank: string): string {
   return `${out} ¶`.split(/\s+/).filter(Boolean).map(edgeClean).join(" ");
 }
 
-/** True when the sentence is in the bank word for word, allowing only a full stop added where an item or paragraph ends. */
+/**
+ * True when the sentence is in the bank word for word, allowing only a full stop added where an item or paragraph
+ * ends, and a capital first letter where a removed label left the sentence starting in lower case.
+ */
 function inBank(sentence: string, flat: string): boolean {
   const s = sentence.split(/\s+/).map(edgeClean).join(" ");
-  return flat.includes(` ${s} `) || (s.endsWith(".") && flat.includes(` ${s.slice(0, -1)} ¶`));
+  const found = (t: string, before = " ") => flat.includes(`${before}${t} `) || (t.endsWith(".") && flat.includes(`${before}${t.slice(0, -1)} ¶`));
+  const lowered = s.charAt(0).toLowerCase() + s.slice(1);
+  return found(s) || (lowered !== s && found(lowered, " ¶ "));
 }
 
 const rows: Row[] = spec.cases.map((c) => {

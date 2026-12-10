@@ -5,10 +5,10 @@ import { escapeRegExp } from "../util/text.ts";
 import { copyChecks, countWords } from "./checks.ts";
 import { asksForView, failureFit, failureStories, GENERIC_QUESTION, viewKind, YOUR_HARD_PART } from "./question.ts";
 import { inlineText } from "./markdown.ts";
-import { emptyStories, findStory, parseStoryBank, splitProse, stripEmphasis, type Story } from "./story-bank.ts";
+import { emptyStories, findStory, parseStoryBank, readStories, splitProse, stripEmphasis, type Story } from "./story-bank.ts";
 import { contentWords, groupsOf, isPlural, wordsMatch } from "./words.ts";
 
-export { asksForView, contentWords, emptyStories, failureFit, failureStories, findStory, inlineText, parseStoryBank, splitProse, stripEmphasis, viewKind, wordsMatch };
+export { asksForView, contentWords, emptyStories, readStories, failureFit, failureStories, findStory, inlineText, parseStoryBank, splitProse, stripEmphasis, viewKind, wordsMatch };
 export type { FailureFit } from "./question.ts";
 export type { Story } from "./story-bank.ts";
 
@@ -421,12 +421,13 @@ export function numbersTraceable(draft: string, storyBank: string): CopyCheckRes
 
 /** Drafts an answer, or returns null when no story relates to the question. `context` only re-ranks. */
 export function draftAnswer(
-  storyBankMarkdown: string,
+  /** The bank's markdown, or its stories already read (so a caller reads the bank once). */
+  storyBank: string | Story[],
   question: string,
   opts: { maxWords: number; bannedWords: string[]; story?: string },
   context = "",
 ): StoryAnswer | null {
-  const stories = parseStoryBank(storyBankMarkdown);
+  const stories = typeof storyBank === "string" ? parseStoryBank(storyBank) : storyBank;
   const selection = selectStories(stories, question, context, { story: opts.story, maxWords: opts.maxWords });
   if (!selection) return null;
   const text = selection.pick.sentences.join(" ");
@@ -439,6 +440,7 @@ export function draftAnswer(
     fallback: selection.fallback,
     chosen: selection.chosen,
     alternatives: selection.alternatives,
-    checks: [...copyChecks(text, opts), numbersTraceable(text, storyBankMarkdown)],
+    // Every figure must come from the stories as read, so not from a comment, quote or code block either.
+    checks: [...copyChecks(text, opts), numbersTraceable(text, stories.map((st) => st.sentences.join(" ")).join("\n"))],
   };
 }
