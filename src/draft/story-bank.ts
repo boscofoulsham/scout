@@ -15,6 +15,17 @@ export interface Story {
  * ends a paragraph. Only the user's own prose is read: see readBlocks.
  */
 export function parseStoryBank(markdown: string): Story[] {
+  return readStories(markdown).filter((s) => s.sentences.length > 0);
+}
+
+/** Titles of stories with nothing to draft from (all code, quotes, tables, HTML or comments), so none vanish unseen. */
+export function emptyStories(markdown: string): string[] {
+  return readStories(markdown)
+    .filter((s) => s.sentences.length === 0)
+    .map((s) => s.title);
+}
+
+function readStories(markdown: string): Story[] {
   const stories: Story[] = [];
   let current: Story | null = null;
   for (const block of readBlocks(markdown)) {
@@ -28,7 +39,7 @@ export function parseStoryBank(markdown: string): Story[] {
       for (const part of starBlocks(block.text)) for (const s of splitProse(inlineText(withoutStarLabels(part)))) addSentence(current.sentences, s);
     }
   }
-  return stories.filter((s) => s.sentences.length > 0);
+  return stories;
 }
 
 /**

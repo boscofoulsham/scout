@@ -1,5 +1,5 @@
 {
-  "_note": "Labelled before the first run. expect is the story title a careful person would answer from, or null when no story fits. context is a lead's title and description that should not change the pick. Cases after the first 34 come from the round-2 reviewer's reports, so they count as seen. Round 4 added the charity and nursing banks and the round-3 reviewer's failing questions, so they count as seen. Round 5 added a product bank like the round-4 reviewer's and their failing questions, so they count as seen. Round 6 added a data bank like the round-5 reviewer's (long sentences, Ltd., an identifier with underscores) and their failing questions. Round 7 added the round-6 reviewer's one-word-match questions. Round 8 added a small STAR-format bank like the round-7 reviewer's. Round 10 relabelled one case (see its note) and added the round-9 reviewer's examples. Round 12 added the round-11 reviewer's examples. Round 15 added the round-14 reviewer's 'showed' questions. Round 19 added the round-18 reviewer's bank (bank-notes.md, with links, a quote and summaries) and all 30 of their questions, with their labels. Round 20 added the round-19 reviewer's case-file bank (bank-casefile.md, with ### sub-headings) and all 27 of their questions, with their labels.",
+  "_note": "Labelled before the first run. expect is the story title a careful person would answer from, or null when no story fits. context is a lead's title and description that should not change the pick. Cases after the first 34 come from the round-2 reviewer's reports, so they count as seen. Round 4 added the charity and nursing banks and the round-3 reviewer's failing questions, so they count as seen. Round 5 added a product bank like the round-4 reviewer's and their failing questions, so they count as seen. Round 6 added a data bank like the round-5 reviewer's (long sentences, Ltd., an identifier with underscores) and their failing questions. Round 7 added the round-6 reviewer's one-word-match questions. Round 8 added a small STAR-format bank like the round-7 reviewer's. Round 10 relabelled one case (see its note) and added the round-9 reviewer's examples. Round 12 added the round-11 reviewer's examples. Round 15 added the round-14 reviewer's 'showed' questions. Round 19 added the round-18 reviewer's bank (bank-notes.md, with links, a quote and summaries) and all 30 of their questions, with their labels. Round 20 added the round-19 reviewer's case-file bank (bank-casefile.md, with ### sub-headings) and all 27 of their questions, with their labels. Round 21 added the round-20 reviewer's Obsidian-style bank (bank-obsidian.md: front matter, wikilinks, setext titles, a callout, a table) and all 29 of their questions, with their labels; their label for the missed-deadline-on-a-grant question (no draft) is kept, though scout now drafts it from the failure story and names what it does not mention.",
   "banks": {
     "jobs": "../../examples/jobs/story-bank.md",
     "sales": "bank-sales.md",
@@ -9,7 +9,8 @@
     "data": "bank-data.md",
     "star": "bank-star-dev.md",
     "notes": "bank-notes.md",
-    "casefile": "bank-casefile.md"
+    "casefile": "bank-casefile.md",
+    "obsidian": "bank-obsidian.md"
   },
   "cases": [
     {
@@ -732,6 +733,151 @@
     {
       "bank": "casefile",
       "q": "What motivates you?",
+      "expect": null
+    },
+    {
+      "bank": "obsidian",
+      "q": "Tell us about a time you reduced waiting times for visitors.",
+      "expect": "Timed tickets at the Harbour Example Museum"
+    },
+    {
+      "bank": "obsidian",
+      "q": "Describe a time you trained or coached volunteers.",
+      "expect": "Volunteer guides programme"
+    },
+    {
+      "bank": "obsidian",
+      "q": "Give an example of negotiating with a supplier to save money.",
+      "expect": "Insurance renewal"
+    },
+    {
+      "bank": "obsidian",
+      "q": "Tell us about a time you made something accessible to people who don't speak English.",
+      "expect": "Multilingual exhibition labels"
+    },
+    {
+      "bank": "obsidian",
+      "q": "Describe a project where you migrated or cleaned up data.",
+      "expect": "Collections database clean-up"
+    },
+    {
+      "bank": "obsidian",
+      "q": "Tell us about a time you grew bookings from schools.",
+      "expect": "School visits booking"
+    },
+    {
+      "bank": "obsidian",
+      "q": "Tell us about a mistake you made and what you learned.",
+      "expect": "What went wrong: the delayed painting loan"
+    },
+    {
+      "bank": "obsidian",
+      "q": "Tell us about a time you built a form for teachers.",
+      "expect": "School visits booking"
+    },
+    {
+      "bank": "obsidian",
+      "q": "Give an example of when you used a checklist to prevent errors.",
+      "expect": "What went wrong: the delayed painting loan"
+    },
+    {
+      "bank": "obsidian",
+      "q": "Describe a time you worked with an insurer or broker.",
+      "expect": "Insurance renewal"
+    },
+    {
+      "bank": "obsidian",
+      "q": "Tell us about a project that increased visitor numbers from abroad.",
+      "expect": "Multilingual exhibition labels"
+    },
+    {
+      "bank": "obsidian",
+      "q": "Describe a time you wrote a handbook or guide for others.",
+      "expect": "Volunteer guides programme"
+    },
+    {
+      "bank": "obsidian",
+      "q": "Tell us about a time you recruited people.",
+      "expect": "Volunteer guides programme"
+    },
+    {
+      "bank": "obsidian",
+      "q": "Describe a time you cut costs.",
+      "expect": "Insurance renewal"
+    },
+    {
+      "bank": "obsidian",
+      "q": "Tell us about a time you reduced complaints.",
+      "expect": "Timed tickets at the Harbour Example Museum"
+    },
+    {
+      "bank": "obsidian",
+      "q": "What is your biggest achievement?",
+      "expect": "Timed tickets at the Harbour Example Museum"
+    },
+    {
+      "bank": "obsidian",
+      "q": "Tell us about your biggest setback.",
+      "expect": "What went wrong: the delayed painting loan"
+    },
+    {
+      "bank": "obsidian",
+      "q": "What is your management style?",
+      "expect": null
+    },
+    {
+      "bank": "obsidian",
+      "q": "How would you handle an angry visitor?",
+      "expect": null
+    },
+    {
+      "bank": "obsidian",
+      "q": "Tell us about a time you disagreed with your director.",
+      "expect": null
+    },
+    {
+      "bank": "obsidian",
+      "q": "Describe a time you failed to stay within a budget.",
+      "expect": null
+    },
+    {
+      "bank": "obsidian",
+      "q": "Tell us about a mistake you made with social media marketing.",
+      "expect": null
+    },
+    {
+      "bank": "obsidian",
+      "q": "Describe a time you wrote software in Java.",
+      "expect": null
+    },
+    {
+      "bank": "obsidian",
+      "q": "Why do you want to work at our gallery?",
+      "expect": null
+    },
+    {
+      "bank": "obsidian",
+      "q": "Tell us about a time you dealt with a difficult colleague.",
+      "expect": null
+    },
+    {
+      "bank": "obsidian",
+      "q": "Tell us about a time you managed paid staff through a restructure.",
+      "expect": null
+    },
+    {
+      "bank": "obsidian",
+      "q": "What does good customer service mean to you?",
+      "expect": null
+    },
+    {
+      "bank": "obsidian",
+      "q": "Describe a time you raised money from donors.",
+      "expect": null
+    },
+    {
+      "bank": "obsidian",
+      "q": "Tell us about a time you missed a deadline on a grant application.",
       "expect": null
     }
   ]

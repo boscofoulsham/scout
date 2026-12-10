@@ -180,7 +180,7 @@ describe("scout answer", () => {
     expect(h.stdout()).toContain("so this is the story you titled as one");
     const named = harness();
     expect(await named.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "Tell us about a mistake with a customer."])).toBe(1);
-    expect(named.stderr()).toContain(`does not mention it`);
+    expect(named.stderr()).toContain(`does not mention "customer".`);
     expect(named.stderr()).toContain(`"customer"`);
     const conflict = harness();
     expect(await conflict.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "Describe a time you disagreed with your manager."])).toBe(1);
@@ -220,6 +220,32 @@ describe("scout answer", () => {
     expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "Describe a time you improved team culture."])).toBe(1);
     expect(h.stderr()).toContain("asks about culture or values");
     expect(h.stderr()).not.toContain("hard moment");
+  });
+
+  it("shows what a failure story matched, and refuses when it does not mention everything the question names", async () => {
+    const dir = tempDir();
+    const { writeFileSync, readFileSync } = await import("node:fs");
+    writeFileSync(`${dir}/bank.md`, "## Failed loan\n\nI missed the deadline for a form. The loan was delayed.\n\n## Stall\n\nI ran a stall.\n\n## Notes\n\n```\ncode only\n```\n");
+    writeFileSync(`${dir}/p.yml`, readFileSync(WITH_BANK, "utf8").replace("story-bank.md", "bank.md"));
+    const h = harness();
+    expect(await h.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "Tell us about a time you missed a deadline on a loan."])).toBe(0);
+    expect(h.stdout()).toContain("Matched on: missed, deadline, loan");
+    expect(h.stdout()).not.toContain("Only one word");
+    expect(h.stderr()).toContain('"Notes" has no text scout can draft from');
+    const g = harness();
+    expect(await g.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "Tell us about a time you missed a deadline on a grant."])).toBe(1);
+    expect(g.stderr()).toContain('a failure involving "deadline", "grant"');
+    expect(g.stderr()).toContain('("Failed loan") does not mention "grant".');
+    const d = harness();
+    expect(await d.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "Tell us about a time you disagreed with your director."])).toBe(1);
+    expect(d.stderr()).toContain("scout never drafts those: only a failure, mistake or setback");
+  });
+
+  it("never warns about one matched word on a general question answered from the first story", async () => {
+    const h = harness();
+    expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "What is your biggest achievement?"])).toBe(0);
+    expect(h.stdout()).toContain("first story in your bank");
+    expect(h.stdout()).not.toContain("Only one word");
   });
 
   it("is listed in the help", async () => {

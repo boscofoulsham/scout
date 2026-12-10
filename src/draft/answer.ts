@@ -5,10 +5,10 @@ import { escapeRegExp } from "../util/text.ts";
 import { copyChecks, countWords } from "./checks.ts";
 import { asksForView, failureFit, failureStories, GENERIC_QUESTION, viewKind, YOUR_HARD_PART } from "./question.ts";
 import { inlineText } from "./markdown.ts";
-import { findStory, parseStoryBank, splitProse, stripEmphasis, type Story } from "./story-bank.ts";
+import { emptyStories, findStory, parseStoryBank, splitProse, stripEmphasis, type Story } from "./story-bank.ts";
 import { contentWords, groupsOf, isPlural, wordsMatch } from "./words.ts";
 
-export { asksForView, contentWords, failureFit, failureStories, findStory, inlineText, parseStoryBank, splitProse, stripEmphasis, viewKind, wordsMatch };
+export { asksForView, contentWords, emptyStories, failureFit, failureStories, findStory, inlineText, parseStoryBank, splitProse, stripEmphasis, viewKind, wordsMatch };
 export type { FailureFit } from "./question.ts";
 export type { Story } from "./story-bank.ts";
 
@@ -22,6 +22,7 @@ export interface StoryAnswer {
   storyMatched: string[];
   fallback: false | "lead" | "first-story" | "hard-moment";
   chosen: boolean;
+
   alternatives: { title: string; matched: string[] }[];
   checks: CopyCheckResult[];
 }
@@ -319,6 +320,9 @@ export function selectStories(
   const sentenceHits = s.map((text) => hits(q, text));
   const matches = sentenceHits.map((h) => h.length > 0);
   // Even with --story, the question picks the sentences: a run must hold a match whenever the story has one.
+  // A failure story is chosen by its title, but what it shares with the question is still shown (and the run
+  // order below already prefers sentences with the question's own words).
+  const matchedOn = fallback === false || fallback === "hard-moment";
   const anyMatch = !fallback ? matches.some(Boolean) : false;
   const ownWords = sentenceHits.map((h) => h.some((x) => x.exact));
   const weights = s.map((text, i) => sentenceWeight(score(sentenceHits[i] ?? []), context ? score(hits(c, text)) : 0, HAS_NUMBER.test(text)));
@@ -363,9 +367,9 @@ export function selectStories(
   const sentences = best.run;
   // What the user will read: matches in the drafted sentences, then question words found only in the title
   // (printed with the draft), marked as such. Nothing from sentences left out of the draft.
-  const inDraft = fallback ? [] : hits(q, sentences.join(" "));
+  const inDraft = matchedOn ? hits(q, sentences.join(" ")) : [];
   // Every kind of hit the title adds (its own word, another form, a related word) is listed, marked "(title)".
-  const inTitleOnly = fallback
+  const inTitleOnly = !matchedOn
     ? []
     : hits(q, first.story.title)
         .filter((h) => !inDraft.some((d) => d.key === h.key || d.asked === h.asked))
@@ -378,7 +382,7 @@ export function selectStories(
     // Weak when the story itself matched on one word or less, or the draft holds none of what matched.
     weak: !chosen && (fallback !== false || first.hs.length <= 1 || inDraft.length === 0),
     // What the story matched on, including sentences left out to fit the limit.
-    storyMatched: fallback ? [] : first.hs.map((h) => h.label),
+    storyMatched: matchedOn ? first.hs.map((h) => h.label) : [],
     fallback,
     chosen,
     // Other stories that passed the bar, so a wrong pick is one --story away from right.

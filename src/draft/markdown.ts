@@ -1,8 +1,10 @@
 // A small markdown reader for story banks: enough of CommonMark and GitHub's extensions to tell the user's own prose
-// apart from everything else, in one pass over the lines and one pass over each block's characters (so no input can
-// make it slow). It keeps paragraphs and list items; it drops code, quotes, tables, HTML, comments, definitions and
-// rules; inside prose it keeps a link's text, a code span's text and emphasised text, and drops images, footnote
-// marks, struck-through text and HTML tags.
+// apart from everything else. It reads the lines once and each block's characters once, and looks ahead for a
+// closing mark only a bounded distance, so its time grows in step with the file (a 200 KB bank of the worst
+// patterns tried reads in about a second; see the speed tests). It keeps paragraphs and list items; it drops code,
+// quotes, tables, HTML, comments, definitions and rules; inside prose it keeps a link's text, a code span's text
+// and emphasised text, and drops images, footnote marks, struck-through text, comments and HTML tags. Where it
+// departs from CommonMark, it is so that a slip in a notes file never hides a story: see readBlocks.
 
 /** A run of the document: a heading, or a block of the user's own prose (a paragraph or one list item). */
 export type MarkdownBlock = { kind: "heading"; level: number; text: string } | { kind: "prose"; text: string } | { kind: "break" };
@@ -12,72 +14,70 @@ const ATX = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
 const SETEXT = /^ {0,3}(=+|-+)[ \t]*$/;
 const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const QUOTE = /^ {0,3}>/;
-const HTML_BLOCK = /^ {0,3}<\/?[a-zA-Z][\w-]*(?:[\s/>]|$)/;
+/** CommonMark's block-level HTML tags: a line opening with one of these starts an HTML block. */
+const HTML_BLOCK_TAG = /^ {0,3}<\/?(?:address|article|aside|blockquote|body|center|details|dialog|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|head|header|hr|html|iframe|legend|li|main|menu|nav|ol|p|pre|script|section|style|summary|table|tbody|td|textarea|tfoot|th|thead|title|tr|ul)(?:[\s/>]|$)/i;
+/** Any other tag counts as an HTML block only alone on its line ("<b>Result:</b> I raised..." is prose). */
+const HTML_TAG_LINE = /^ {0,3}<\/?[a-zA-Z][\w-]*(?:\s[^<>]*)?\/?>[ \t]*$/;
 const DEFINITION = /^ {0,3}\[[^\]]+\]:/;
 // Any indent, tabs included: an indented list is still a list, never code.
-const LIST_ITEM = /^[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]+|$)/;
+const LIST_ITEM = /^[ \t]*(?:[-*+]|(\d{1,9})[.)])(?:[ \t]+|$)/;
 /** A line that is only bold text, such as "**Notes for myself**": a heading in all but name. */
 const BOLD_LINE = /^ {0,3}(\*\*|__)(?=\S)[^*_\n]+?(?<=\S)\1[ \t]*$/;
 const TASK_BOX = /^\[[ xX]\][ \t]+/;
 const TABLE_DELIMITER = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
 const BLANK = /^[ \t]*$/;
+const STORY_HEADING = /^ {0,3}#{1,2}[ \t]/;
 
-/** Removes HTML comments, even across lines, but never inside a fenced code block (where "<!--" is just code). */
-function withoutComments(lines: string[]): string[] {
-  const out: string[] = [];
-  let fence: string | null = null;
-  let inComment = false;
-  for (const line of lines) {
-    if (!inComment) {
-      const mark = FENCE.exec(line)?.[1];
-      if (fence) {
-        if (mark && mark[0] === fence[0] && mark.length >= fence.length && BLANK.test(line.slice(line.indexOf(mark) + mark.length))) fence = null;
-        out.push(line);
-        continue;
-      }
-      if (mark) {
-        fence = mark;
-        out.push(line);
-        continue;
-      }
+/**
+ * For each line, whether a code fence of each kind and at least each length closes somewhere after it: computed
+ * once from the end, so checking whether a fence ever closes costs nothing per fence.
+ */
+function fenceClosers(lines: string[]): (mark: string, after: number) => boolean {
+  const longest: Record<string, number[]> = { "`": new Array(lines.length + 1).fill(0), "~": new Array(lines.length + 1).fill(0) };
+  for (let n = lines.length - 1; n >= 0; n--) {
+    const mark = FENCE.exec(lines[n] ?? "")?.[1] ?? "";
+    for (const c of ["`", "~"]) {
+      const after = longest[c]?.[n + 1] ?? 0;
+      (longest[c] as number[])[n] = mark[0] === c ? Math.max(after, mark.length) : after;
     }
-    let kept = "";
-    let i = 0;
-    while (i < line.length) {
-      if (inComment) {
-        const end = line.indexOf("-->", i);
-        if (end < 0) break;
-        inComment = false;
-        i = end + 3;
-      } else {
-        const start = line.indexOf("<!--", i);
-        if (start < 0) {
-          kept += line.slice(i);
-          break;
-        }
-        kept += line.slice(i, start);
-        inComment = true;
-        i = start + 4;
-      }
-    }
-    out.push(kept);
   }
-  return out;
+  return (mark, after) => (longest[mark[0] ?? "`"]?.[after + 1] ?? 0) >= mark.length;
 }
 
-/** The blocks of a markdown document, in order. */
+/**
+ * The blocks of a markdown document, in order. It follows CommonMark with GitHub's tables and strikethrough,
+ * except where a slip in a notes file would otherwise hide the user's stories or prose:
+ *   - a code fence or HTML comment that never closes ends at the next "#" or "##" heading;
+ *   - a table ends at the first line without a "|";
+ *   - "---" under a line that ends a sentence (".", "!" or "?") is a rule, not a heading;
+ *   - a line that is only bold text is a sub-heading.
+ */
 export function readBlocks(markdown: string): MarkdownBlock[] {
-  const lines = withoutComments(clean(markdown).split(/\r?\n/));
+  const lines = clean(markdown).split(/\r?\n/);
+  const closes = fenceClosers(lines);
   const blocks: MarkdownBlock[] = [];
   let para: string[] = [];
   /** What the current non-prose block is, so its lazy continuation lines are skipped too. */
   let skipping: "quote" | "table" | "html" | "definition" | null = null;
   let fence: string | null = null;
   let inList = false;
+  /** Whether the open paragraph is a list item (where the next item may have any number). */
+  let paraIsItem = false;
+  let itemIndent = 0;
   let afterBlank = true;
   const flush = () => {
     if (para.length) blocks.push({ kind: "prose", text: para.join("\n") });
     para = [];
+    paraIsItem = false;
+  };
+  /** Skips from line n to the line holding `end` (or to just before the next story heading if none does). */
+  const skipTo = (n: number, end: string): number => {
+    let k = n;
+    while (k < lines.length && !(lines[k] ?? "").includes(end)) {
+      if (k > n && STORY_HEADING.test(lines[k] ?? "")) return k - 1;
+      k++;
+    }
+    return Math.min(k, lines.length - 1);
   };
   for (let n = 0; n < lines.length; n++) {
     const line = lines[n] ?? "";
@@ -88,21 +88,30 @@ export function readBlocks(markdown: string): MarkdownBlock[] {
       continue;
     }
     if (BLANK.test(line)) {
+      // A comment opened in this paragraph and still open runs on past the blank line, to its "-->".
+      const open = para.length > 0 && opensComment(para.join("\n"));
       flush();
       skipping = null;
       afterBlank = true;
+      if (open) {
+        n = skipTo(n, "-->");
+        const rest = (lines[n] ?? "").slice((lines[n] ?? "").indexOf("-->") + 3);
+        if ((lines[n] ?? "").includes("-->") && !BLANK.test(rest)) {
+          para.push(rest.trim());
+          afterBlank = false;
+        }
+      }
       continue;
     }
     const wasBlank = afterBlank;
     afterBlank = false;
+    if (skipping === "table" && !line.includes("|")) skipping = null;
     if (skipping) continue;
     const fenceMark = FENCE.exec(line)?.[1];
     if (fenceMark) {
       flush();
-      // A fence that never closes would hide every story after it, so it ends at the next story heading instead.
-      const closes = lines.slice(n + 1).some((l) => (FENCE.exec(l)?.[1] ?? "").startsWith(fenceMark));
-      if (closes) fence = fenceMark;
-      else while (n + 1 < lines.length && !/^ {0,3}#{1,2}[ \t]/.test(lines[n + 1] ?? "")) n++;
+      if (closes(fenceMark, n)) fence = fenceMark;
+      else while (n + 1 < lines.length && !STORY_HEADING.test(lines[n + 1] ?? "")) n++;
       continue;
     }
     if (BOLD_LINE.test(line)) {
@@ -110,8 +119,16 @@ export function readBlocks(markdown: string): MarkdownBlock[] {
       blocks.push({ kind: "heading", level: 6, text: line.trim() });
       continue;
     }
+    const item = LIST_ITEM.exec(line);
+    // In CommonMark, an ordered item can break into a paragraph only when it is numbered 1, so a wrapped line
+    // that starts "2024." continues the sentence above it.
+    // Inside a list, the next item may have any number, unless it is indented under the open item (where it
+    // would interrupt that item's text, as "- In\n  2023. I hired..." would).
+    const indent = /^[ \t]*/.exec(line)?.[0].length ?? 0;
+    const interrupts = para.length > 0 && (!paraIsItem || indent > itemIndent);
+    const startsItem = item && !RULE.test(line) && !(interrupts && item[1] !== undefined && item[1] !== "1");
     // Indented code: four spaces or a tab after a blank line, outside a list (where indenting continues an item).
-    if (wasBlank && !inList && /^(?: {4}|\t)/.test(line) && !LIST_ITEM.test(line)) {
+    if (wasBlank && !inList && /^(?: {4}|\t)/.test(line) && !startsItem) {
       flush();
       while (n + 1 < lines.length && (/^(?: {4}|\t)/.test(lines[n + 1] ?? "") || BLANK.test(lines[n + 1] ?? ""))) n++;
       afterBlank = true;
@@ -124,9 +141,10 @@ export function readBlocks(markdown: string): MarkdownBlock[] {
       blocks.push({ kind: "heading", level: atx[1]?.length ?? 1, text: (atx[2] ?? "").trim() });
       continue;
     }
-    // A setext heading: one line of text underlined with "===" (level 1) or "---" (level 2).
+    // A setext heading: one line of text underlined with "===" (level 1) or "---" (level 2). A line that ends a
+    // sentence is prose followed by a rule.
     const setext = SETEXT.exec(next);
-    if (para.length === 0 && setext && !LIST_ITEM.test(line) && !QUOTE.test(line) && !RULE.test(line)) {
+    if (para.length === 0 && setext && !startsItem && !QUOTE.test(line) && !RULE.test(line) && !/[.!?]["')\]]?[ \t]*$/.test(line)) {
       inList = false;
       blocks.push({ kind: "heading", level: setext[1]?.startsWith("=") ? 1 : 2, text: line.trim() });
       n++;
@@ -137,9 +155,10 @@ export function readBlocks(markdown: string): MarkdownBlock[] {
       blocks.push({ kind: "break" });
       continue;
     }
-    if (QUOTE.test(line) || HTML_BLOCK.test(line) || DEFINITION.test(line) || (line.includes("|") && TABLE_DELIMITER.test(next) && next.includes("-"))) {
+    const htmlBlock = HTML_BLOCK_TAG.test(line) || (para.length === 0 && HTML_TAG_LINE.test(line));
+    if (QUOTE.test(line) || htmlBlock || DEFINITION.test(line) || (line.includes("|") && TABLE_DELIMITER.test(next) && next.includes("-"))) {
       flush();
-      skipping = QUOTE.test(line) ? "quote" : HTML_BLOCK.test(line) ? "html" : DEFINITION.test(line) ? "definition" : "table";
+      skipping = QUOTE.test(line) ? "quote" : htmlBlock ? "html" : DEFINITION.test(line) ? "definition" : "table";
       continue;
     }
     if (/^ {0,3}\|/.test(line)) {
@@ -147,10 +166,11 @@ export function readBlocks(markdown: string): MarkdownBlock[] {
       skipping = "table";
       continue;
     }
-    const item = LIST_ITEM.exec(line);
-    if (item && !RULE.test(line)) {
+    if (startsItem && item) {
       flush();
       inList = true;
+      paraIsItem = true;
+      itemIndent = indent;
       para.push(line.slice(item[0].length).replace(TASK_BOX, ""));
       continue;
     }
@@ -160,6 +180,13 @@ export function readBlocks(markdown: string): MarkdownBlock[] {
   }
   flush();
   return blocks;
+}
+
+/** Whether text leaves an HTML comment open: its last "<!--" (outside code spans) has no "-->" after it. */
+function opensComment(text: string): boolean {
+  const prose = text.replace(/(`+)[^`]*?\1/g, "");
+  const start = prose.lastIndexOf("<!--");
+  return start >= 0 && !prose.includes("-->", start + 4);
 }
 
 /** A byte-order mark, zero-width characters, terminal escapes and other control characters are never text. */
@@ -184,38 +211,39 @@ const ENTITIES: Record<string, string> = {
 const REACH = 1000;
 
 /** The next `mark` at or after `from` and within REACH of `start`, or -1. */
-function closer(text: string, mark: string, from: number, start: number, reach = REACH): number {
-  const at = nextIndex(text, mark, from);
+function closer(memo: Memo, text: string, mark: string, from: number, start: number, reach = REACH): number {
+  const at = nextIndex(memo, text, mark, from);
   return at >= 0 && at <= start + reach ? at : -1;
 }
 
-/** text.indexOf(mark, from), remembering the last answer per mark so repeated searches never rescan the same text. */
-const lastFound = new Map<string, { text: string; from: number; at: number }>();
-function nextIndex(text: string, mark: string, from: number): number {
-  const memo = lastFound.get(mark);
-  if (memo && memo.text === text && from >= memo.from && (memo.at < 0 || from <= memo.at)) return memo.at;
+/** The last search per mark within one block of text, so repeated searches never rescan the same characters. */
+type Memo = Map<string, { from: number; at: number }>;
+
+/** text.indexOf(mark, from), answered from the memo when an earlier search already covers it. */
+function nextIndex(memo: Memo, text: string, mark: string, from: number): number {
+  const last = memo.get(mark);
+  if (last && from >= last.from && (last.at < 0 || from <= last.at)) return last.at;
   const at = text.indexOf(mark, from);
-  lastFound.set(mark, { text, from, at });
+  memo.set(mark, { from, at });
   return at;
 }
 
 /** Finds the ")" that closes the "(" at `open`, allowing nested pairs: "(https://x.example/a_(b))". */
-function closingParen(text: string, open: number): number {
-  if (closer(text, ")", open, open) < 0) return -1;
+function closingParen(memo: Memo, text: string, open: number): number {
+  if (closer(memo, text, ")", open, open) < 0) return -1;
   let depth = 0;
   for (let i = open; i < Math.min(text.length, open + REACH); i++) {
     const c = text[i];
     if (c === "\\") i++;
     else if (c === "(") depth++;
     else if (c === ")" && --depth === 0) return i;
-    else if (c === "\n" && text[i + 1] === "\n") return -1;
   }
   return -1;
 }
 
 /** Finds the "]" that closes the "[" at `open`, allowing nested pairs. */
-function closingBracket(text: string, open: number): number {
-  if (closer(text, "]", open, open) < 0) return -1;
+function closingBracket(memo: Memo, text: string, open: number): number {
+  if (closer(memo, text, "]", open, open) < 0) return -1;
   let depth = 0;
   for (let i = open; i < Math.min(text.length, open + REACH); i++) {
     const c = text[i];
@@ -238,6 +266,7 @@ const ALPHA = /\p{L}/u;
  * including "_" inside a word ("user_id"). One pass, plus one pass to pair emphasis marks.
  */
 export function inlineText(text: string): string {
+  const memo: Memo = new Map();
   let out = "";
   /** Positions in `out` of runs of "*" or "_" that may open or close emphasis. */
   const runs: { at: number; char: string; length: number; open: boolean; close: boolean }[] = [];
@@ -260,8 +289,8 @@ export function inlineText(text: string): string {
       let ticks = 0;
       while (text[i + ticks] === "`") ticks++;
       const fence = "`".repeat(ticks);
-      let end = closer(text, fence, i + ticks, i);
-      while (end >= 0 && text[end + ticks] === "`") end = closer(text, fence, end + ticks + 1, i);
+      let end = closer(memo, text, fence, i + ticks, i);
+      while (end >= 0 && text[end + ticks] === "`") end = closer(memo, text, fence, end + ticks + 1, i);
       if (end >= 0) {
         out += text.slice(i + ticks, end).replace(/\n/g, " ").replace(/^ (.+) $/, "$1");
         i = end + ticks;
@@ -276,24 +305,24 @@ export function inlineText(text: string): string {
       const mark = text[i + 1] === "~" ? "~~" : "~";
       // A single-tilde phrase is short: it must close within a sentence's length.
       const reach = mark === "~" ? 200 : REACH;
-      let end = closer(text, mark, i + mark.length, i, reach);
-      while (end >= 0 && mark === "~" && (text[end + 1] === "~" || SPACE.test(text[end - 1] ?? " "))) end = closer(text, mark, end + 1, i, reach);
+      let end = closer(memo, text, mark, i + mark.length, i, reach);
+      while (end >= 0 && mark === "~" && (text[end + 1] === "~" || SPACE.test(text[end - 1] ?? " "))) end = closer(memo, text, mark, end + 1, i, reach);
       if (end > i + mark.length) {
         i = end + mark.length;
         continue;
       }
     }
     if (c === "!" && text[i + 1] === "[") {
-      const close = closingBracket(text, i + 1);
+      const close = closingBracket(memo, text, i + 1);
       if (close > 0 && text[close + 1] === "(") {
-        const end = closingParen(text, close + 1);
+        const end = closingParen(memo, text, close + 1);
         if (end > 0) {
           i = end + 1;
           continue;
         }
       }
       if (close > 0 && text[close + 1] === "[") {
-        const end = closingBracket(text, close + 1);
+        const end = closingBracket(memo, text, close + 1);
         if (end > 0) {
           i = end + 1;
           continue;
@@ -301,13 +330,13 @@ export function inlineText(text: string): string {
       }
     }
     if (c === "[") {
-      const close = closingBracket(text, i);
+      const close = closingBracket(memo, text, i);
       if (close > 0 && text[i + 1] === "^") {
         i = close + 1;
         continue;
       }
       if (close > 0 && text[close + 1] === "(") {
-        const end = closingParen(text, close + 1);
+        const end = closingParen(memo, text, close + 1);
         if (end > 0) {
           out += inlineText(text.slice(i + 1, close));
           i = end + 1;
@@ -315,7 +344,7 @@ export function inlineText(text: string): string {
         }
       }
       if (close > 0 && text[close + 1] === "[") {
-        const end = closingBracket(text, close + 1);
+        const end = closingBracket(memo, text, close + 1);
         if (end > 0) {
           out += inlineText(text.slice(i + 1, close));
           i = end + 1;
@@ -323,7 +352,35 @@ export function inlineText(text: string): string {
         }
       }
     }
+    if (c === "<" && text.startsWith("<!--", i)) {
+      // A comment is a private note: dropped. One that never closes drops the rest of the paragraph, so a note
+      // is never copied by mistake.
+      const end = nextIndex(memo, text, "-->", i + 4);
+      i = end < 0 ? text.length : end + 3;
+      continue;
+    }
+    if (c === "<" && /^<br\s*\/?>/i.test(text.slice(i, i + 8))) {
+      out += " ";
+      i += /^<br\s*\/?>/i.exec(text.slice(i, i + 8))?.[0].length ?? 4;
+      continue;
+    }
+    if (c === "[" && text[i + 1] === "[") {
+      // A wikilink ("[[Page]]", "[[Page|shown text]]") shows its text.
+      const end = closer(memo, text, "]]", i + 2, i, 200);
+      if (end > 0) {
+        const inner = text.slice(i + 2, end);
+        out += inner.slice(inner.lastIndexOf("|") + 1);
+        i = end + 2;
+        continue;
+      }
+    }
     if (c === "<") {
+      const email = /^<([\w.+-]+@[\w-]+(?:\.[\w-]+)+)>/.exec(text.slice(i, i + 256));
+      if (email) {
+        out += email[1];
+        i += email[0].length;
+        continue;
+      }
       const auto = /^<((?:https?|mailto):[^<>\s]+)>/i.exec(text.slice(i, i + 512));
       if (auto) {
         out += auto[1];

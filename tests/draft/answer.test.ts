@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { asksForView, failureStories, betterRun, failureFit, inlineText, compareCandidates, draftAnswer, findStory, rankPoints, sentenceWeight, viewKind, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
+import { asksForView, emptyStories, failureStories, betterRun, failureFit, inlineText, compareCandidates, draftAnswer, findStory, rankPoints, sentenceWeight, viewKind, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
 
 const BANK = `# Intro that belongs to no story
 
@@ -840,6 +840,62 @@ describe("rules the round-20 mutation run found unguarded", () => {
     const t = Date.now();
     draftAnswer(bank, "Tell us about cutting costs.", OPTS);
     expect(Date.now() - t).toBeLessThan(1000);
+  });
+});
+
+describe("reading markdown without losing text (round 21)", () => {
+  const read = (md: string) => parseStoryBank(md).map((st) => [st.title, st.sentences]);
+  it.each([
+    ["a wrapped line that starts with a year", "## Shop\n\nI planned the launch for March\n2024. Sales doubled.\n", [["Shop", ["I planned the launch for March 2024.", "Sales doubled."]]]],
+    ["a wrapped year inside a list item", "## A\n\n- In\n  2023. I hired three staff.\n- I trained them.\n", [["A", ["In 2023.", "I hired three staff.", "I trained them."]]]],
+    ["a list starting at 1 after a paragraph", "## A\n\nI did three things:\n1. I cut costs.\n2. I hired.\n", [["A", ["I did three things:.", "I cut costs.", "I hired."]]]],
+    ["later items of a list with any number", "## A\n\n7. I cut costs.\n8. I hired.\n", [["A", ["I cut costs.", "I hired."]]]],
+    ["a comment marker inside a code span", "## A\n\nI removed every `<!--` note.\n\nI hired.\n\n## B\n\nI sold.\n", [["A", ["I removed every <!-- note.", "I hired."]], ["B", ["I sold."]]]],
+    ["an inline comment that never closes", "## A\n\nI cut costs by 10%. <!-- TODO check\n\n## B\n\nI hired.\n", [["A", ["I cut costs by 10%."]], ["B", ["I hired."]]]],
+    ["a closed inline comment", "## A\n\nI cut costs <!-- salary 50k --> by 10%.\n", [["A", ["I cut costs by 10%."]]]],
+    ["an inline comment over a blank line", "## A\n\nI cut costs. <!-- note\n\nstill private\n\nmore --> Costs fell.\n\nI hired.\n", [["A", ["I cut costs.", "Costs fell.", "I hired."]]]],
+    ["a comment block that never closes", "## A\n\nI cut costs.\n\n<!--\nprivate\n\n## B\n\nI hired.\n", [["A", ["I cut costs."]], ["B", ["I hired."]]]],
+    ["a paragraph that opens with an inline tag", "## Pricing\n\n<b>Result:</b> I raised prices by 5%.\n", [["Pricing", ["Result: I raised prices by 5%."]]]],
+    ["a block-level HTML tag", "## A\n\n<div>\nhidden\n</div>\n\nI cut costs.\n", [["A", ["I cut costs."]]]],
+    ["a tag alone on its line", "## A\n\n<span>\nhidden\n\nI cut costs.\n", [["A", ["I cut costs."]]]],
+    ["a line break tag between sentences", "## A\n\nI answered queries.<br>We answered faster.<br/>\n", [["A", ["I answered queries.", "We answered faster."]]]],
+    ["an email autolink", "## A\n\nI set up <help@example.com> for queries.\n", [["A", ["I set up help@example.com for queries."]]]],
+    ["wikilinks", "## A\n\nI worked with [[Collections team]] and [[Page|the shop]].\n", [["A", ["I worked with Collections team and the shop."]]]],
+    ["prose straight after a table", "## A\n\n| a | b |\n|---|---|\n| 1 | 2 |\nI migrated the data.\n", [["A", ["I migrated the data."]]]],
+    ["a rule straight after a result", "## A\n\nI cut costs. Costs fell by 10%.\n---\n## B\n\nI hired.\n", [["A", ["I cut costs.", "Costs fell by 10%."]], ["B", ["I hired."]]]],
+    ["a rule after a multi-line paragraph", "## A\n\nI cut costs\nby 10%\n---\nI hired.\n", [["A", ["I cut costs by 10%.", "I hired."]]]],
+    ["a fence closed only by a shorter fence", "## A\n\nI cut costs.\n````\ncode\n```\n\n## B\n\nI hired.\n", [["A", ["I cut costs."]], ["B", ["I hired."]]]],
+    ["a block-level tag straight after a sentence", "## A\n\nI cut costs.\n<details>\nhidden\n</details>\n", [["A", ["I cut costs."]]]],
+    ["a comment on its own lines, with text after it", "## A\n\n<!-- private\nnote --> I cut costs.\n", [["A", ["I cut costs."]]]],
+    ["a non-breaking space entity", "## A\n\nI cut costs by&nbsp;10%.\n", [["A", ["I cut costs by 10%."]]]],
+    ["a pound entity", "## A\n\nI saved &pound;5k.\n", [["A", ["I saved £5k."]]]],
+    ["a link whose text spans a parenthesis and a line", "## A\n\nI read [the guide (v2)\nin full](https://x.example/a) and cut costs.\n", [["A", ["I read the guide (v2) in full and cut costs."]]]],
+  ])("handles %s", (_label, md, expected) => expect(read(md)).toEqual(expected));
+
+  it("lists stories left with nothing to draft from", () => {
+    expect(emptyStories("## A\n\n```\ncode\n```\n\n## B\n\nI hired.\n\n## C\n\n> a quote\n")).toEqual(["A", "C"]);
+  });
+
+  it.each(["```\n", "~~~\n", "<!--\n\n", "<div>\n\n", "2024.\n", "- a\n  2023. b\n", "x\n---\n", "| a |\n|---|\n"])(
+    "reads 180 KB of lines like %j in under 2 s",
+    (unit) => {
+      const bank = `## Big\n\nI cut costs.\n\n${unit.repeat(Math.floor(180_000 / unit.length))}`;
+      const t = Date.now();
+      draftAnswer(bank, "Tell us about costs.", OPTS);
+      expect(Date.now() - t).toBeLessThan(2000);
+    },
+  );
+
+  it("drafts the sentence a failure story shares with the question, even at a tight limit", () => {
+    const bank = "## Failed office move\n\nI was moving our office across town. I booked the vans early. I missed the deadline for a parking permit. We moved a week late.\n";
+    expect(draftAnswer(bank, "Tell us about a time you missed a deadline.", { maxWords: 9, bannedWords: [] })?.text).toBe("I missed the deadline for a parking permit.");
+  });
+
+  it("needs a failure story to mention every other word the question names", () => {
+    const bank = parseStoryBank("## Failed loan\n\nI missed the deadline for a form. The loan was delayed.\n");
+    expect(failureFit("Tell us about a time you missed a deadline on a grant application.", bank)?.fitting).toEqual([]);
+    expect(failureFit("Tell us about a time you missed a deadline on a loan.", bank)?.fitting.map((st) => st.title)).toEqual(["Failed loan"]);
+    expect(selectStories(bank, "Tell us about a time you missed a deadline on a grant application.")).toBeNull();
   });
 });
 

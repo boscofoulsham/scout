@@ -3,7 +3,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { ConfigError } from "../config/load.ts";
-import { draftAnswer, failureFit, findStory, parseStoryBank, type Story, viewKind } from "../draft/answer.ts";
+import { draftAnswer, emptyStories, failureFit, findStory, parseStoryBank, type Story, viewKind } from "../draft/answer.ts";
 import { findLead } from "../pipeline/index.ts";
 import type { Lead } from "../types.ts";
 import { singleLine } from "../util/text.ts";
@@ -16,9 +16,16 @@ function noDraftReason(question: string, stories: Story[]): string {
   const kind = viewKind(question, stories);
   const failure = failureFit(question, stories);
   if (kind === "hard-moment" && failure?.titled.length && failure.fitting.length === 0) {
-    const words = failure.named.map((w) => `"${w}"`).join(", ");
-    const which = failure.titled.length === 1 ? `your story titled as a failure ("${failure.titled[0]?.title ?? ""}") does not` : "none of your stories titled as a failure";
-    return `that asks about a failure involving ${words}, and ${which} mention${failure.titled.length === 1 ? "" : "s"} ${failure.named.length === 1 ? "it" : "any of them"}.`;
+    const quote = (ws: string[]) => ws.map((w) => `"${w}"`).join(", ");
+    const only = failure.titled.length === 1 ? failure.titled[0] : undefined;
+    if (only) {
+      const missing = failure.named.filter((w) => !failureFit(`a mistake ${w}`, [only])?.fitting.length);
+      return `that asks about a failure involving ${quote(failure.named)}, and your story titled as a failure ("${only.title}") does not mention ${quote(missing)}.`;
+    }
+    return `that asks about a failure involving ${quote(failure.named)}, and none of your stories titled as a failure mentions all of them.`;
+  }
+  if (kind === "hard-moment" && !failure && stories.some((st) => failureFit("a mistake", [st])?.titled.length)) {
+    return "that asks about a disagreement, a conflict or a difficult person, and scout never drafts those: only a failure, mistake or setback, from a story titled as one.";
   }
   if (kind === "hard-moment") {
     return 'that asks about a hard moment (a mistake, a failure, a disagreement or a difficult person), and no story in your bank is about one. For a failure, mistake or setback, a story whose title says so (for example "Failed product launch") is used.';
@@ -110,6 +117,8 @@ export const answerCommand: Command = async (args, ctx) => {
   }
 
   const stories = parseStoryBank(bank);
+  const empty = emptyStories(bank);
+  if (empty.length) err(io, `scout answer: note: ${empty.map((t) => `"${t}"`).join(", ")} ${empty.length === 1 ? "has" : "have"} no text scout can draft from (only code, quotes, tables, HTML or comments).`);
   if (stories.length === 0) {
     throw new ConfigError(`story bank ${pipeline.story_bank} has no stories. Start each story with a "## heading" line and put its sentences under it.`);
   }

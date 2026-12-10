@@ -53,6 +53,9 @@ How `scout answer` and its eval changed over seventeen rounds of independent rev
 | 20 | dev, 143 cases | 0.932 | 0.925 | 1 | 1 | 1 |
 | 20 | test, 188 cases | 0.926 | 0.953 | 1 | 1 | 1 |
 | 20 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
+| 21 | dev, 172 cases | 0.944 | 0.911 | 1 | 1 | 1 |
+| 21 | test, 188 cases | 0.926 | 0.953 | 1 | 1 | 1 |
+| 21 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
 
 `candidates_include` (the right story suggested or listed) was 0.95 on test in round 5, exactly at its gate, 0.957 in round 6, 0.959 in round 7 and 0.963 in round 8 (1 on dev each time). `verbatim` scored 1 on every test run since round 4, `draft_has_match` 1 on test in rounds 7 and 8, and `within_limit` 1 on test in rounds 8 and 9 (on dev, its first run caught one over-limit draft before the round-8 fix). In round 9, `candidates_include` was 0.978, `tight_limit` 1 (its first dev run caught one draft longer than needed, which the round-9 fix removed) and `result_included` 1.
 
@@ -187,6 +190,17 @@ What changed between rounds:
   - One measurement change after a first run, disclosed: `tight_limit` compared the question's words to the story on their first five letters, so "start" met "starter", which the drafter never matches, and it failed one new dev case. Question words are now compared whole; the draft's matched story words keep the five-letter comparison.
   - `mutants.ts` now holds 293 mutants: the ones for the old regex parser and the opener lists were replaced by ones for the reader, the parser and the new opener rule. It now checks first that the unmutated code passes, and stops if it does not: one run this round began on a failing test, so every mutant looked caught. That run was thrown away. Its rerun found 28 survivors. Tests were added for 17 of them, including speed tests that the slow versions fail by a wide margin. The other 11 could never change a result, so their code was removed instead: eight contractions in the opener rule ("I'm" already matches through "I"), emphasis marks before a sentence split (they are gone by then), the "missed" skip, and stripping control characters from the draft a second time. A second full run then caught 291 of 295; the 4 survivors were fixed the same way (two tests for "again" and "instead"; two titles no longer cleaned twice), and those parts were re-run on their own.
 
+- **Round 21**, after a review found the new reader still dropping or changing text where a slip in a notes file is likely, a failure story drafted for "a missed deadline on a grant" that never mentions a grant, and one quadratic pattern:
+  - A correction to round 20: "180 KB of any one pathological pattern reads in under a second" was wrong for repeated code fences, whose look-ahead rescanned the rest of the file each time (1.6 s at 180 KB). That look-ahead is now computed once from the end of the file, and eight more line patterns are speed-tested.
+  - Text the reader no longer loses: a wrapped line starting "2024." (an ordered item may break into a paragraph only when numbered 1, as in CommonMark); a paragraph starting with an inline tag ("<b>Result:</b> ..."; only CommonMark's block-level tags, or a tag alone on its line, start an HTML block); prose straight after a table; a result line straight above `---`; and every story after an unclosed `<!--` (comments are now read inline, so a `<!--` in a code span is just text, and one that never closes drops only the rest of its paragraph, or runs to the next story heading if a blank line comes first).
+  - `<br>` separates sentences, `<help@example.com>` shows the address, and `[[wikilinks]]` show their text.
+  - A story left with nothing to draft from is named in a note on the command's error output.
+  - A failure question now needs a failure-titled story that mentions every other word it names, not just one: "a missed deadline on a grant application" is refused, with a message naming the words the story does not mention. Measured before the change on all three splits: no right answer was lost, and dev's refusal rate rose from 0.899 to 0.911. A second change was tried and dropped: refusing stories that match only one of three or more question words cut dev's right-story rate from 0.944 to 0.656.
+  - A disagreement question in a bank that has a failure story now says that scout never drafts disagreements, instead of "no story in your bank is about one".
+  - The look-ahead cache is now local to each read, not a module-level variable.
+  - All 29 of the round-20 reviewer's questions and their Obsidian-style bank are now dev cases, with their labels.
+  - `mutants.ts` holds 314 mutants. Two survivors of the first run were tested (a fence closed only by a shorter fence, a block-level tag straight under a sentence). Three were code that could never change a result and was removed: a comment-block branch (inline handling covers it), an extra step for a rule under a sentence, and forcing a failure story's run to hold a match (the run order already prefers one).
+
 ## Independent reviewers' own questions
 
 Independent reviewers' own questions, on banks written in other styles, scored lower than the eval. Their failures became dev cases.
@@ -211,5 +225,6 @@ Independent reviewers' own questions, on banks written in other styles, scored l
 | 18 | not kept (the round-17 review's own counts were lost in an environment restart) | not kept | not kept |
 | 19 | 69% (11 of 16) | 88% (14 of 16) | 12 of 14 |
 | 20 | 73% (11 of 15) | 87% (13 of 15) | 11 of 12 |
+| 21 | 100% (17 of 17) | 100% (17 of 17) | 9 of 12 |
 
 Before round 12 the count was of all outcomes, not only answerable questions right first time.

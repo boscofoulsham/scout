@@ -91,7 +91,7 @@ export interface FailureFit {
   titled: Story[];
   /** The question's other words ("customer" in "a mistake with a customer"). */
   named: string[];
-  /** Titled stories that mention one of `named`, or every titled story when the question names nothing else. */
+  /** Titled stories that mention every one of `named`, or every titled story when the question names nothing else. */
   fitting: Story[];
 }
 
@@ -104,7 +104,7 @@ export function failureFit(question: string, stories: Story[]): FailureFit | nul
   if (named.length === 0) return { titled, named, fitting: titled };
   const fitting = titled.filter((s) => {
     const words = [...contentWords(`${s.title} ${s.sentences.join(" ")}`)];
-    return named.some((w) => words.some((t) => wordsMatch(w, t)));
+    return named.every((w) => words.some((t) => wordsMatch(w, t)));
   });
   return { titled, named, fitting };
 }

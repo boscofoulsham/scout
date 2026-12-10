@@ -35,23 +35,23 @@ The minimums are in [`thresholds.json`](thresholds.json); each was set before it
 
 ## Mutation testing
 
-[`mutants.ts`](mutants.ts) breaks one rule at a time, in the drafter and in the command, 293 mutants in all, and after each break runs the answer unit tests and then the eval on the test, fresh and dev splits. A mutant is caught if anything fails or runs past three minutes. It works on a temporary copy of the repository, so the real files are never changed, and CI runs it on every push. What it covers:
+[`mutants.ts`](mutants.ts) breaks one rule at a time, in the drafter and in the command, 314 mutants in all, and after each break runs the answer unit tests and then the eval on the test, fresh and dev splits. A mutant is caught if anything fails or runs past three minutes. It works on a temporary copy of the repository, so the real files are never changed, and CI runs it on every push. What it covers:
 
 - each first-person word and the year rule that let a sentence open a draft mid-story, each pronoun and word that stops one, and the "IT" exception;
 - each failure word, the rule that a failure story must mention what the question names, and the route to it;
 - each word ending, the verb and plural rules, and each related-word group;
-- each STAR-label, abbreviation and sentence-end rule, and each rule of the markdown reader: comments, fences (including an unclosed one), indented code, headings, rules, quotes, tables, HTML blocks, definitions, lazy continuation lines, lists and task boxes, bold-only lines, invisible and control characters, escapes, line breaks, code spans, struck text, images, footnote marks, links (with nested brackets), autolinks, entities, emphasis pairing, and the bounded look-ahead;
+- each STAR-label, abbreviation and sentence-end rule, and each rule of the markdown reader: comments (block, inline, over a blank line, unclosed, inside a code span), fences (including an unclosed one), indented code, headings (a sentence over `---` is not one), rules, quotes, tables (ending at a line without `|`), block-level and stand-alone HTML tags, definitions, lazy continuation lines, lists (when a number may start one) and task boxes, bold-only lines, `<br>`, email autolinks, wikilinks, stories left empty, invisible and control characters, escapes, line breaks, code spans, struck text, images, footnote marks, links (with nested brackets), autolinks, entities, emphasis pairing, and the bounded look-ahead;
 - each word that marks a question as a view, a hard moment, present or past tense, a hypothetical or a general question, and each failure-story title word;
 - every ranking tie-break and weight, the minimum score, the number of alternatives, and every rule for choosing the run of sentences, including the running totals and the early stop that keep a long story fast;
 - the command's limits on question and bank size, its extra-argument warning, its weak-match and failure messages, and how it prints titles and left-out matches.
 
-All 293 are caught. Rules not in that list (for example each single word inside a related-word group, or the stopword list) are not covered, and in each of rounds 16 to 18 an independent reviewer's own extra mutants found rules the list missed; those were added each time.
+All 314 are caught. Rules not in that list (for example each single word inside a related-word group, or the stopword list) are not covered, and in each of rounds 16 to 18 an independent reviewer's own extra mutants found rules the list missed; those were added each time.
 
 ## Data
 
-Twenty-eight fictional story banks (27 in this folder, plus the example bank) in prose, bullets, numbered lists, STAR format with bold or italic labels, and stories of five to seven sentences, with wrapped list lines, abbreviations ("e.g.", "Dr.", "Ltd."), identifiers such as `customer_ref`, emphasis in every markdown form, sentences that point back with "that" or open with "Since then", "Six months later" or "However", and wiki-style markup (links, quotes, tables, comments, code blocks, images, footnotes, task boxes). Each case was labelled by hand before its first run.
+Twenty-nine fictional story banks (28 in this folder, plus the example bank) in prose, bullets, numbered lists, STAR format with bold or italic labels, and stories of five to seven sentences, with wrapped list lines, abbreviations ("e.g.", "Dr.", "Ltd."), identifiers such as `customer_ref`, emphasis in every markdown form, sentences that point back with "that" or open with "Since then", "Six months later" or "However", and wiki-style markup (links, quotes, tables, comments, code blocks, images, footnotes, task boxes). Each case was labelled by hand before its first run.
 
-- [`dev.json`](dev.json): 143 cases. Tuned against, including independent reviewers' failing questions (all 30 of the round-18 reviewer's and all 27 of the round-19 reviewer's).
+- [`dev.json`](dev.json): 172 cases. Tuned against, including independent reviewers' failing questions (all of the round-18, round-19 and round-20 reviewers' questions, with their own labels).
 - [`test.json`](test.json): 188 cases on 18 banks, held out from tuning. It shares two banks with dev, and it has been read after every round since round 1, so it is a weaker check than its name suggests.
 - [`fresh.json`](fresh.json): 26 cases on 3 banks ([`fresh/`](fresh)), written in round 14 before that round's changes. It has been re-run every round since (totals only), so it too is now a weaker check than unseen questions.
 
@@ -59,11 +59,11 @@ Twenty-eight fictional story banks (27 in this folder, plus the example bank) in
 
 | Split | story | candidates | abstain | every other gate |
 | --- | --- | --- | --- | --- |
-| dev, 143 cases | 0.932 | 0.986 | 0.925 (62 of 67) | 1 |
+| dev, 172 cases | 0.944 | 0.989 | 0.911 (72 of 79) | 1 |
 | test, 188 cases | 0.926 | 0.967 | 0.953 (61 of 64) | 1 |
 | fresh, 26 cases | 1 | 1 | 1 | 1 |
 
-Questions written by independent reviewers, on banks of their own, did worse: between 59% and 93% right first time in the sixteen rounds with figures kept (73% in the latest, on a case-file bank), and 78% to 100% of their trick questions refused. Expect real questions to land there, and check the "Matched on" line and the alternatives.
+Questions written by independent reviewers, on banks of their own, ranged from 59% to 100% right first time in the seventeen rounds with figures kept (100%, 17 of 17, in the latest, on an Obsidian-style bank), with 75% to 100% of their trick questions refused (9 of 12 in the latest). Expect real questions to land in that range, and check the "Matched on" line and the alternatives.
 
 ## What it still gets wrong
 
@@ -75,7 +75,7 @@ Questions written by independent reviewers, on banks of their own, did worse: be
 - **Ties go to figures, not to how often a word appears.** "Tell us about a time you made sure shifts were covered" picks a warehouse story that mentions one shift over a rota story that mentions shifts twice, because the warehouse story has more figures; the rota story is listed.
 - **Over-cautious openers.** Mid-story, only a sentence about what you did ("I...", "We...", "My...", "Our...") or one opening on a year may start a draft, so "Bookings from screen-reader users went from none to 60 a month." never does, even though it reads fine alone. A draft then starts earlier than you would, or is short. Starting your sentences with "I" or "We" avoids this.
 - **Summaries are copied like any sentence.** A "_Summary: ..._" line under a heading is your own text, so it is usually the first sentence of a draft.
-- **Markdown it does not know is copied as text.** Definition lists and other extensions are not read as markup. A line straight after a quote, with no blank line between, is part of the quote (as in CommonMark), so it is left out.
+- **Markdown it does not know is copied as text.** Definition lists, `#tags` and other extensions are not read as markup. A line straight after a quote, with no blank line between, is part of the quote (as in CommonMark), so it is left out; a story left with nothing to draft from is named in a note.
 - **Not measured:** in a story longer than the word limit, the draft can stop before the result.
 
 If your stories use the words your applications ask about, are short, and name things instead of saying "that", matching works well. How each of these came to be found and fixed, round by round, is in [HISTORY.md](HISTORY.md).

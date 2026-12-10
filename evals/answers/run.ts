@@ -210,12 +210,15 @@ function flatten(bank: string): string {
   let out = "";
   let inFence = false;
   /** A quote, table, HTML block or definition runs on to the next blank line (lazy continuation). */
-  let inBlock = false;
+  let inBlock: false | "table" | "other" = false;
   let prevBlank = true;
   const lines = bank
     .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, "")
-    .replace(/<!--[\s\S]*?(?:-->|$)/g, "")
+    // A comment runs to its "-->", or to the next story heading if it never closes.
+    .replace(/<!--[\s\S]*?(?:-->|(?=\n {0,3}#{1,2}[ \t])|$)/g, "")
     .split(/\r?\n/);
+  let prevText = false;
+  let prevItem = false;
   for (let n = 0; n < lines.length; n++) {
     const raw = lines[n] ?? "";
     const next = lines[n + 1] ?? "";
@@ -230,15 +233,24 @@ function flatten(bank: string): string {
     if (inFence) continue;
     if (blank) {
       inBlock = false;
+      prevText = false;
+      prevItem = false;
       out += " ¶";
       continue;
     }
+    // A table stops at the first line with no "|"; a quote, HTML block or definition at the next blank line.
+    if (inBlock === "table" && !raw.includes("|")) inBlock = false;
     if (inBlock) continue;
     // Not the user's prose: quotes, tables (with or without a leading pipe), HTML blocks, definitions, indented
     // code after a blank line, rules, bold-only lines, and the text line of a setext heading.
-    const listItem = /^\s*(?:[-*+]|\d{1,9}[.)])\s+/.test(raw);
-    if (/^\s{0,3}(?:>|<\/?[a-zA-Z]|\[[^\]]+\]:|\|)/.test(raw) || (raw.includes("|") && /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/.test(next) && next.includes("-"))) {
-      inBlock = true;
+    // An ordered number other than 1 straight under a line of text continues that text ("March\n2024. ...").
+    const ordered = /^\s*(\d{1,9})[.)]\s+/.exec(raw);
+    const listItem: boolean = /^\s*[-*+]\s+/.test(raw) || (ordered !== null && (ordered[1] === "1" || !prevText || (prevItem && !/^\s{2,}/.test(raw))));
+    const tableStart = raw.includes("|") && /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/.test(next) && next.includes("-");
+    const htmlBlock = /^\s{0,3}<\/?(?:address|article|aside|blockquote|body|center|details|dialog|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|head|header|hr|html|iframe|legend|li|main|menu|nav|ol|p|pre|script|section|style|summary|table|tbody|td|textarea|tfoot|th|thead|title|tr|ul)\b/i.test(raw) || (!prevText && /^\s{0,3}<\/?[a-zA-Z][^<>]*>\s*$/.test(raw));
+    if (/^\s{0,3}(?:>|\[[^\]]+\]:|\|)/.test(raw) || htmlBlock || tableStart) {
+      inBlock = tableStart || /^\s{0,3}\|/.test(raw) ? "table" : "other";
+      prevText = false;
       out += " ¶";
       continue;
     }
@@ -246,7 +258,8 @@ function flatten(bank: string): string {
       out += " ¶";
       continue;
     }
-    if (/^\s{0,3}(?:=+|-+)\s*$/.test(next) && !listItem) {
+    // A setext heading, unless the line ends a sentence (then the "---" is a rule).
+    if (/^\s{0,3}(?:=+|-+)\s*$/.test(next) && !listItem && !prevText && !/[.!?]["')\]]?\s*$/.test(raw)) {
       out += " ¶";
       n++;
       continue;
@@ -261,6 +274,9 @@ function flatten(bank: string): string {
       .replace(/<((?:https?|mailto):[^>\s]+)>/g, "$1")
       .replace(/~~[^~]*~~/g, "")
       .replace(/~(?=\p{L})[^~\n]*?\S~(?!~)/gu, "")
+      .replace(/<br\s*\/?>/gi, " ")
+      .replace(/<([\w.+-]+@[\w-]+(?:\.[\w-]+)+)>/g, "$1")
+      .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1")
       .replace(/<\/?[a-zA-Z][^<>]*>/g, "")
       .replace(/^(\s*(?:[-*+]|\d{1,9}[.)])\s+)\[[ xX]\]\s+/, "$1")
       .replace(/\\([\p{P}\p{S}])/gu, "$1")
@@ -269,8 +285,10 @@ function flatten(bank: string): string {
       .replace(/&#(\d+);/g, (_m, d: string) => String.fromCodePoint(Number(d)));
     const line = inline.trim().replace(/(\*\*|__|\*|_)[^*_\n]{1,40}?(?::\1|\1:)\s*/g, " ¶ ").trim();
     if (!line || /^#{1,6}\s/.test(line)) out += " ¶";
-    else if (/^(?:[-*+]|\d{1,9}[.)])\s+/.test(line)) out += ` ¶ ${line.replace(/^(?:[-*+]|\d{1,9}[.)])\s+/, "")}`;
+    else if (listItem) out += ` ¶ ${line.replace(/^(?:[-*+]|\d{1,9}[.)])\s+/, "")}`;
     else out += ` ${line}`;
+    prevText = Boolean(line) && !/^#{1,6}\s/.test(line);
+    prevItem = listItem || (prevItem && /^\s/.test(raw));
   }
   return `${out} ¶`.split(/\s+/).filter(Boolean).map(edgeClean).join(" ");
 }
