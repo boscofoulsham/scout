@@ -151,7 +151,7 @@ criteria:
 
     - id: title-fits
       weight: 25
-      description: The title is one of the roles I am looking for.
+      description: The title is one of the roles on the target list.
       when:
         field: title
         any:

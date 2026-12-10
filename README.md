@@ -2,9 +2,9 @@
 
 [![scout eval](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/boscofoulsham/scout/badges/score.json)](https://github.com/boscofoulsham/scout/actions/workflows/eval.yml) [![CI](https://github.com/boscofoulsham/scout/actions/workflows/ci.yml/badge.svg)](https://github.com/boscofoulsham/scout/actions/workflows/ci.yml) [![licence: MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
 
-I built this to run my own job search. scout watches the companies you care about, catches roles and signals the day they appear, merges duplicates and remembers what you have already seen, drafts the outreach, tracks every follow-up, and tells you which channels actually work. It never sends anything without you.
+scout is a pipeline agent. It watches the companies you care about, catches new openings and signals the day they appear, merges duplicates and remembers what you have already seen, drafts the outreach, tracks every follow-up, and tells you which channels actually work. It never sends anything without you.
 
-It works for sales prospecting, fundraising and partnerships too, because pipelines are YAML, not code.
+Pipelines are YAML, not code, so the same agent runs sales prospecting, fundraising, partnerships or a job search.
 
 ## What you get each morning
 
