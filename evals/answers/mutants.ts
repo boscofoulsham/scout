@@ -5,22 +5,40 @@
 //   node evals/answers/mutants.ts --list     list the mutants without running them
 //   node evals/answers/mutants.ts --only rb  run the mutants whose name starts with "rb"
 //
-// The source file is always restored, even if a run fails part-way.
+// It works on a temporary copy of the repository, so the real source files are never changed, even if the run is
+// stopped part-way.
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-const FILE = new URL("../../src/draft/answer.ts", import.meta.url);
-const ROOT = new URL("../../", import.meta.url);
+const REPO = fileURLToPath(new URL("../../", import.meta.url));
+const PATHS = { draft: "src/draft/answer.ts", command: "src/commands/answer.ts" } as const;
+type FileKey = keyof typeof PATHS;
 
 interface Mutant {
   name: string;
   /** Exact text in the source, which must occur exactly once. */
   find: string;
   replace: string;
+  /** Which file to break; the drafter unless named. */
+  file?: FileKey;
 }
 
-const source = readFileSync(FILE, "utf8");
+const sources: Record<FileKey, string> = { draft: readFileSync(join(REPO, PATHS.draft), "utf8"), command: readFileSync(join(REPO, PATHS.command), "utf8") };
+const source = sources.draft;
+
+/** One mutant per listed alternative of a regex: the same line with that alternative taken out. */
+function dropAlts(prefix: string, lineStart: string, alts: string[]): Mutant[] {
+  const l = line(lineStart);
+  return alts.map((alt) => {
+    const cut = [[`|${alt}|`, "|"], [`(?:${alt}|`, "(?:"], [`|${alt})`, ")"], [`(${alt}|`, "("]].find(([f]) => l.includes(f ?? ""));
+    if (!cut) throw new Error(`alternative ${alt} not found in ${lineStart}`);
+    return { name: `${prefix}:${alt}`, find: l, replace: l.replace(cut[0] ?? "", cut[1] ?? "") };
+  });
+}
 
 /** One mutant per word of a regex alternation: the same line with that one word taken out. */
 function dropEach(prefix: string, line: string): Mutant[] {
@@ -44,11 +62,11 @@ function dropEachEntry(prefix: string, line: string, keep: (entry: string) => bo
   }));
 }
 
-const line = (start: string): string => {
+function line(start: string): string {
   const found = source.split("\n").find((l) => l.startsWith(start));
   if (!found) throw new Error(`no line starting with ${start}`);
   return found;
-};
+}
 
 const relatedLines = source.split("\n").filter((l) => /^ {2}\["[a-z]+", /.test(l));
 
@@ -66,7 +84,7 @@ const MUTANTS: Mutant[] = [
   { name: "parse-numbered-items", find: "const LIST_ITEM = /^(?:[-*+]|\\d{1,3}[.)])\\s+/;", replace: "const LIST_ITEM = /^(?:[-*+])\\s+/;" },
   { name: "parse-single-initial", find: " || /^\\p{L}$/u.test(lastWord)", replace: "" },
   { name: "parse-split-before-markdown", find: "(?=[*_`]*[\\p{Lu}", replace: "(?=[\\p{Lu}" },
-  ...["e.g", "i.e", "dr", "ltd", "etc", "u.k"].map((a) => ({
+  ...line('  "e.g i.e vs').trim().replace(/^"|"\.split.*$/g, "").split(" ").map((a) => ({
     name: `parse-abbrev:${a}`,
     find: line('  "e.g i.e vs'),
     replace: line('  "e.g i.e vs').replace(new RegExp(`(^|\\s|")${a.replace(".", "\\.")}(?=\\s|")`), "$1"),
@@ -107,25 +125,59 @@ const MUTANTS: Mutant[] = [
   { name: "run-longer-on-tie", find: " || (a.score === b.score && a.run.length > b.run.length)", replace: "" },
   { name: "run-score-before-length", find: "  if (a.fits) return a.score > b.score ||", replace: "  if (a.fits) return a.run.length > b.run.length ||" },
   { name: "run-overrun-shorter", find: "  return aWords < bWords ||", replace: "  return aWords > bWords ||" },
-  { name: "run-must-match", find: "      if (anyMatch && !matches.slice(start, end).some(Boolean)) continue;\n", replace: "" },
-  { name: "run-opens-alone", find: "    if (start > 0 && !standsAlone(s[start] ?? \"\")) continue;\n", replace: "" },
+  { name: "run-must-match", find: "      if (anyMatch && !hasMatch) continue;\n", replace: "" },
+  { name: "run-stop-when-over", find: "      if (!candidate.fits) break;\n", replace: "" },
+  { name: "run-opens-alone", find: "  const canStart = s.map((text, i) => i === 0 || standsAlone(text));", replace: "  const canStart = s.map(() => true);" },
   { name: "run-match-weight", find: "return questionPoints * 10 +", replace: "return questionPoints * 1 +" },
   { name: "run-figure-bonus", find: " + (hasFigure ? 1 : 0);", replace: ";" },
   { name: "run-lead-context", find: "questionPoints * 10 + leadPoints +", replace: "questionPoints * 10 +" },
   { name: "run-max-sentences", find: "const MAX_SENTENCES = 4;", replace: "const MAX_SENTENCES = 3;" },
   // Warnings.
   { name: "weak-flag", find: "    weak: !chosen &&", replace: "    weak: false &&" },
+  { name: "run-own-word-first", find: "  if (a.fits && Boolean(a.ownWord) !== Boolean(b.ownWord)) return Boolean(a.ownWord);\n", replace: "" },
+  { name: "run-story-keeps-match", find: "  const anyMatch = !fallback ? matches.some(Boolean) : false;", replace: "  const anyMatch = !chosen && !fallback ? matches.some(Boolean) : false;" },
+  { name: "run-result-is-last", find: "endsOnResult: end === s.length,", replace: "endsOnResult: false," },
+  // More parsing.
+  { name: "parse-plus-bullets", find: "const LIST_ITEM = /^(?:[-*+]|", replace: "const LIST_ITEM = /^(?:[-*]|" },
+  { name: "parse-star-bullets", find: "const LIST_ITEM = /^(?:[-*+]|", replace: "const LIST_ITEM = /^(?:[-+]|" },
+  { name: "parse-split-at-question-mark", find: "  const re = /[.!?]+", replace: "  const re = /[.!]+" },
+  { name: "parse-split-at-exclamation", find: "  const re = /[.!?]+", replace: "  const re = /[.?]+" },
+  // Question kinds, word by word.
+  ...dropAlts("view", "  /\\b(?:style|philosophy", ["style", "philosophy", "approach to", "your approach", "weakness(?:es)?", "prioriti[sz]\\w*", "motivat\\w*", "to you", "describe you", "see yourself", "outside (?:of )?work"]),
+  ...dropAlts("hard-part", "const HARD_PARTS", ["mistakes?", "failures?", "failed", "fail", "setbacks?", "regrets?", "conflicts?", "disagree\\w*", "missed", "culture", "values"]),
+  ...dropAlts("you-did", "  /\\byour (?:", ["failed", "fail", "got (?:it|something) wrong", "messed up", "missed", "fell short", "disagreed"]),
+  ...dropAlts("present", "const PRESENT_FRAME", ["do you", "will you", "are you", "is your", "are your", "you think", "you feel", "can you"]),
+  ...dropAlts("hypothetical", "const HYPOTHETICAL", ["would", "could", "should"]),
+  ...dropAlts("past", "const PAST_FRAME", ["have you", "has your", "had you", "did you", "a time", "an example", "tell us about", "walk us through"]),
+  ...dropAlts("hard-title", "const HARD_MOMENT_TITLE", ["failed", "failure of", "mistakes?", "setbacks?", "went wrong", "lessons? learned", "what i learned"]),
+  ...dropAlts("generic", "const GENERIC_QUESTION", ["achievement", "achievements", "accomplish\\w*", "proud", "proudest", "biggest", "impact\\w*", "success\\w*", "best work", "strongest", "most significant", "highlight"]),
+  // The command's own guards.
+  { name: "cmd-question-cap", file: "command", find: "  if (question.length > MAX_QUESTION_CHARS)", replace: "  if (false)" },
+  { name: "cmd-bank-cap", file: "command", find: "    if (statSync(bankPath).size > MAX_BANK_BYTES)", replace: "    if (false)" },
+  { name: "cmd-title-single-line", file: "command", find: "`Story used: ${singleLine(answer.story)}", replace: "`Story used: ${answer.story}" },
+  { name: "cmd-alternative-single-line", file: "command", find: "  - ${singleLine(a.title)} (matched on", replace: "  - ${a.title} (matched on" },
+  { name: "cmd-left-out-line", file: "command", find: "  if (leftOut.length) out(io,", replace: "  if (false) out(io," },
 ];
 
+/** A copy of the repository without .git and node_modules, which is linked rather than copied. */
+function makeWorkspace(): string {
+  const dir = mkdtempSync(join(tmpdir(), "scout-mutants-"));
+  cpSync(REPO, dir, { recursive: true, filter: (src) => !/[\\/](?:\.git|node_modules)(?:[\\/]|$)/.test(src.slice(REPO.length - 1)) });
+  symlinkSync(join(REPO, "node_modules"), join(dir, "node_modules"), "dir");
+  return dir;
+}
+
+let WORK = "";
+/** True when the command passes. A command that runs past three minutes is stopped and counts as a failure. */
 function run(cmd: string, args: string[]): boolean {
-  return spawnSync(cmd, args, { cwd: ROOT, stdio: "ignore" }).status === 0;
+  return spawnSync(cmd, args, { cwd: WORK, stdio: "ignore", timeout: 180_000 }).status === 0;
 }
 
 const { values } = parseArgs({ options: { list: { type: "boolean" }, only: { type: "string" } } });
 const chosen = MUTANTS.filter((m) => !values.only || m.name.startsWith(values.only));
 
 for (const m of chosen) {
-  const count = source.split(m.find).length - 1;
+  const count = sources[m.file ?? "draft"].split(m.find).length - 1;
   if (count !== 1) throw new Error(`mutant ${m.name}: its text occurs ${count} times, not once`);
 }
 if (values.list) {
@@ -134,17 +186,20 @@ if (values.list) {
 }
 
 const survivors: string[] = [];
+WORK = makeWorkspace();
 try {
   for (const m of chosen) {
-    writeFileSync(FILE, source.replace(m.find, m.replace));
+    const key = m.file ?? "draft";
+    writeFileSync(join(WORK, PATHS[key]), sources[key].replace(m.find, m.replace));
     const caughtBy = !run("npx", ["vitest", "run", "tests/draft/answer.test.ts", "tests/cli/answer.test.ts"])
       ? "unit tests"
       : ["test", "fresh", "dev"].find((split) => !run("node", ["evals/answers/run.ts", "--split", split]));
     console.log(`${caughtBy ? "caught  " : "SURVIVED"}  ${m.name}${caughtBy ? `  (${caughtBy.includes(" ") ? caughtBy : `${caughtBy} split`})` : ""}`);
     if (!caughtBy) survivors.push(m.name);
+    writeFileSync(join(WORK, PATHS[key]), sources[key]);
   }
 } finally {
-  writeFileSync(FILE, source);
+  rmSync(WORK, { recursive: true, force: true });
 }
 console.log(`\n${chosen.length - survivors.length} of ${chosen.length} mutants caught.`);
 if (survivors.length) {

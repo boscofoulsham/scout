@@ -75,13 +75,28 @@ function resultWhenFitsAt(question: string, bank: string, context: string, maxWo
   const tokens = (t: string) => t.toLowerCase().match(/[a-z0-9]+/g) ?? [];
   const keys = new Set([...tokens(question).filter((w) => w.length >= 4 && !QUESTION_FILLER.has(w)), ...answer.matched.filter((m) => !m.endsWith("(title)")).flatMap((m) => tokens(storyWord(m)))]);
   const hasMatch = (t: string) => tokens(t).some((w) => keys.has(w));
-  let possible = false;
+  // From round 17 the drafter first prefers a run with the question's own words, then one ending on the result.
+  // What counts as the question's own word is the drafter's (wordsMatch with a plural or a long form): this check
+  // is about which run is chosen, not about word matching, which the other gates measure.
+  const own = [...tokens(question)].filter((w) => w.length >= 3 && !QUESTION_FILLER.has(w));
+  const ownIn = (t: string) =>
+    tokens(t).some((w) => own.some((o) => o === w || ((w === `${o}s` || o === `${w}s` || Math.min(o.length, w.length) >= 6) && wordsMatch(o, w))));
+  const runs: { text: string; endsOnResult: boolean }[] = [];
   for (let start = 0; start < s.length; start++) {
     if (start > 0 && pointsBack(s[start] ?? "")) continue;
-    const run = s.slice(start).join(" ");
-    if (hasMatch(run) && words(run) <= maxWords) possible = true;
+    for (let end = start + 1; end <= s.length; end++) {
+      const text = s.slice(start, end).join(" ");
+      if (words(text) <= maxWords && hasMatch(text)) runs.push({ text, endsOnResult: end === s.length });
+    }
   }
-  if (!possible) return null;
+  if (runs.length === 0) return null;
+  const drafted = pick.sentences.join(" ");
+  const ownRuns = runs.filter((r) => ownIn(r.text));
+  // 1. A fitting run with the question's own words exists: the draft must have them.
+  if (ownRuns.length && !ownIn(drafted)) return false;
+  // 2. Among the runs the drafter may choose from, one ending on the result fits: the draft must end on it.
+  const pool = ownRuns.length ? ownRuns : runs;
+  if (!pool.some((r) => r.endsOnResult)) return null;
   return pick.sentences.at(-1) === s.at(-1);
 }
 

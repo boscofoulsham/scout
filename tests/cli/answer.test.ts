@@ -135,6 +135,40 @@ describe("scout answer", () => {
     expect(help.stdout()).toContain("2 means a bad option");
   });
 
+  it("refuses an over-long question and an over-large story bank", async () => {
+    const long = harness();
+    expect(await long.run(["answer", "--pipeline", WITH_BANK, "--question", "x".repeat(2_001)])).toBe(2);
+    expect(long.stderr()).toContain("longer than");
+    const big = harness();
+    const dir = tempDir();
+    const { writeFileSync, readFileSync } = await import("node:fs");
+    writeFileSync(`${dir}/big.md`, `## Big\n\n${"I cut costs. ".repeat(20_000)}\n`);
+    writeFileSync(`${dir}/p.yml`, readFileSync(WITH_BANK, "utf8").replace("story-bank.md", "big.md"));
+    expect(await big.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "costs"])).toBe(2);
+    expect(big.stderr()).toContain("larger than");
+  });
+
+  it("prints story titles on one line, with control characters removed", async () => {
+    const h = harness();
+    const dir = tempDir();
+    const { writeFileSync, readFileSync } = await import("node:fs");
+    writeFileSync(`${dir}/bank.md`, "## Costs\u0007 review\n\nI cut costs by 10%.\n\n## Costs\u0007 again\n\nI cut costs by 5%.\n");
+    writeFileSync(`${dir}/p.yml`, readFileSync(WITH_BANK, "utf8").replace("story-bank.md", "bank.md"));
+    expect(await h.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "How have you cut costs?"])).toBe(0);
+    expect(h.stdout()).not.toContain("\u0007");
+    expect(h.stdout()).toContain("Other stories that matched:");
+  });
+
+  it("says when the story matched on words the draft leaves out", async () => {
+    const h = harness();
+    const dir = tempDir();
+    const { writeFileSync, readFileSync } = await import("node:fs");
+    writeFileSync(`${dir}/bank.md`, "## Bid\n\nI wrote a funding bid for the trust that won £64,000 over three years for the youth service. The trustees later asked me to train two other staff in bid writing.\n");
+    writeFileSync(`${dir}/p.yml`, `${readFileSync(WITH_BANK, "utf8").replace("story-bank.md", "bank.md")}drafts:\n  max_words: 15\n`);
+    expect(await h.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "Describe a successful funding bid you wrote."])).toBe(0);
+    expect(h.stdout()).toContain("The story also matched on");
+  });
+
   it("is listed in the help", async () => {
     const h = harness();
     expect(await h.run(["answer", "--help"])).toBe(0);

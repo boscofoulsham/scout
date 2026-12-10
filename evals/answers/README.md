@@ -35,7 +35,16 @@ The minimums are in [`thresholds.json`](thresholds.json); each was set before it
 
 ## Mutation testing
 
-[`mutants.ts`](mutants.ts) breaks one rule of the drafter at a time (124 mutants): each word and opener that stops a sentence opening a draft, each word ending, each related-word group, each emphasis and parsing rule, every ranking tie-break and weight, and every rule for choosing the run of sentences. After each break it runs the answer unit tests, then the eval on the test, fresh and dev splits. A mutant is caught if anything fails. All 124 are caught, and CI runs it on every push, so a rule the README relies on cannot quietly stop being tested.
+[`mutants.ts`](mutants.ts) breaks one rule at a time, in the drafter and in the command, 230 mutants in all, and after each break runs the answer unit tests and then the eval on the test, fresh and dev splits. A mutant is caught if anything fails or runs past three minutes. It works on a temporary copy of the repository, so the real files are never changed, and CI runs it on every push. What it covers:
+
+- each word, opener and time phrase that stops a sentence opening a draft mid-story, and the "IT" exception;
+- each word ending, the verb and plural rules, and each related-word group;
+- each STAR-label, list, abbreviation, sentence-end and emphasis rule;
+- each word that marks a question as a view, a hard moment, present or past tense, a hypothetical or a general question, and each failure-story title word;
+- every ranking tie-break and weight, the minimum score, the number of alternatives, and every rule for choosing the run of sentences, including the early stop that keeps a long story fast;
+- the command's limits on question and bank size, and how it prints titles and left-out matches.
+
+All 230 are caught. Rules not in that list (for example each single word inside a related-word group, or the stopword list) are not covered.
 
 ## Data
 
@@ -53,7 +62,7 @@ Twenty-four fictional story banks in prose, bullets, numbered lists, STAR format
 | test, 175 cases | 0.919 | 0.964 | 0.951 (58 of 61) | 1 |
 | fresh, 26 cases | 1 | 1 | 1 | 1 |
 
-Questions written by independent reviewers, on banks of their own, did worse: between 60% and 93% right first time across fifteen rounds (77% in the latest), and 78% to 100% of their trick questions refused. Expect real questions to land there, and check the "Matched on" line and the alternatives.
+Questions written by independent reviewers, on banks of their own, did worse: between 60% and 93% right first time across sixteen rounds (90% in the latest), and 78% to 100% of their trick questions refused. Expect real questions to land there, and check the "Matched on" line and the alternatives.
 
 ## What it still gets wrong
 

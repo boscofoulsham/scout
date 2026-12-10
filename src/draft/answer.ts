@@ -336,14 +336,14 @@ const MIN_SCORE = 3;
  *   you", "a time", "an example", "Tell us about") and not a general "your biggest achievement" question.
  */
 const VIEW_WORDS =
-  /\b(?:style|philosophy|approach to|your approach|weakness(?:es)?|prioriti[sz]\w*|motivat\w*|means? to you|to you|describe you|see yourself|outside (?:of )?work|difficult (?:colleague|stakeholder|person|people|customer|client|manager|guest|patient)s?|first (?:\d+|thirty|sixty|ninety) days|first (?:week|month|term|year|weeks|months) here)\b/i;
+  /\b(?:style|philosophy|approach to|your approach|weakness(?:es)?|prioriti[sz]\w*|motivat\w*|to you|describe you|see yourself|outside (?:of )?work|difficult (?:colleague|stakeholder|person|people|customer|client|manager|guest|patient)s?|first (?:\d+|thirty|sixty|ninety) days|first (?:week|month|term|year|weeks|months) here)\b/i;
 const HARD_PARTS = /\b(mistakes?|failures?|failed|fail|setbacks?|regrets?|conflicts?|disagree\w*|disagreements?|missed|culture|values)\b/gi;
 const YOUR_HARD_PART =
   /\byour (?:[\p{L}-]+ ){0,2}(?:mistakes?|failures?|setbacks?|regrets?|conflicts?|disagreements?|culture|values)\b|\byou (?:failed|fail|made (?:a|an) (?:\w+ )?(?:mistake|error)|got (?:it|something) wrong|messed up|missed|fell short|disagreed)\b/iu;
 const PRESENT_FRAME = /\b(?:do you|will you|are you|is your|are your|you think|you feel|can you)\b/i;
 /** Achievements never happen in the conditional, so "would", "could" and "should" always mark a plan, a hypothetical or a pitch. */
 const HYPOTHETICAL = /\b(?:would|could|should)\b/i;
-const PAST_FRAME = /\b(?:have you|has your|had you|did you|a time|an example|tell us about|describe (?:a|an|how you)|walk us through|what have you)\b/i;
+const PAST_FRAME = /\b(?:have you|has your|had you|did you|a time|an example|tell us about|describe (?:a|an|how you)|walk us through)\b/i;
 
 /**
  * Why a question counts as a view: "hard-moment" when it asks about a mistake, failure, conflict or difficult
@@ -458,19 +458,24 @@ export interface Run {
   fits: boolean;
   /** Ends on the story's last sentence, which is usually its result. */
   endsOnResult: boolean;
+  /** Holds a sentence with one of the question's own words, not only a related word. */
+  ownWord?: boolean;
 }
 
 /**
  * Which of two runs of sentences to draft, in order of priority:
  * 1. A run within the word limit beats one over it.
- * 2. Among runs that fit, one that ends on the story's result beats one that does not.
- * 3. Then the higher score (more matching sentences and figures), then the longer run, so a draft is as many
+ * 2. Among runs that fit, one holding a sentence with the question's own words beats one that matches only
+ *    through related words.
+ * 3. Then one that ends on the story's result beats one that does not.
+ * 4. Then the higher score (more matching sentences and figures), then the longer run, so a draft is as many
  *    sentences as fit.
  * Among runs that do not fit, the shorter wins (then the higher score), so a tight limit is missed by as little
  * as possible.
  */
 export function betterRun(a: Run, b: Run): boolean {
   if (a.fits !== b.fits) return a.fits;
+  if (a.fits && Boolean(a.ownWord) !== Boolean(b.ownWord)) return Boolean(a.ownWord);
   if (a.fits && a.endsOnResult !== b.endsOnResult) return a.endsOnResult;
   if (a.fits) return a.score > b.score || (a.score === b.score && a.run.length > b.run.length);
   const aWords = countWords(a.run.join(" "));
@@ -555,29 +560,43 @@ export function selectStories(
     first = byLead ?? { story: stories[0], index: 0, hs: [], score: 0, bar: 0, ctx: 0, breadth: 0 };
   }
 
-  const sentenceScore = (text: string) => sentenceWeight(score(hits(q, text)), context ? score(hits(c, text)) : 0, HAS_NUMBER.test(text));
   const s = first.story.sentences;
   // A run of sentences must contain one that matches the question, whenever the story has one, so a tight word
   // limit can never leave a draft that does not answer. Each candidate run is trimmed to the word limit from its
   // end, but never past its last matching sentence; if that sentence alone is over the limit it is still drafted,
   // and the word-limit check reports it.
-  const matches = s.map((text) => hits(q, text).length > 0);
-  const anyMatch = !chosen && !fallback ? matches.some(Boolean) : false;
-  const fits = (run: string[]) => opts.maxWords === undefined || countWords(run.join(" ")) <= opts.maxWords;
+  // Each sentence is scored once; runs are then built up with running totals, so a long story stays fast.
+  const sentenceHits = s.map((text) => hits(q, text));
+  const matches = sentenceHits.map((h) => h.length > 0);
+  // Even with --story, the question picks the sentences: a run must hold a match whenever the story has one.
+  const anyMatch = !fallback ? matches.some(Boolean) : false;
+  const ownWords = sentenceHits.map((h) => h.some((x) => x.exact));
+  const weights = s.map((text, i) => sentenceWeight(score(sentenceHits[i] ?? []), context ? score(hits(c, text)) : 0, HAS_NUMBER.test(text)));
+  const wordCounts = s.map((text) => countWords(text));
+  const canStart = s.map((text, i) => i === 0 || standsAlone(text));
+  const fits = (words: number) => opts.maxWords === undefined || words <= opts.maxWords;
   // Every run of consecutive sentences is a candidate if it starts at the story's first sentence or one that
   // stands alone and, when the story has a matching sentence, contains one. With a word limit a run can be any
-  // length; without one it is at most MAX_SENTENCES. betterRun picks between them: a run that fits, ending on the
-  // story's result when such a run exists, then scoring highest and longest; or, when none fits, the shortest.
-  let best: Run = { run: s.slice(0, 1), score: -1, fits: fits(s.slice(0, 1)), endsOnResult: s.length === 1 };
+  // length; without one it is at most MAX_SENTENCES. betterRun picks between them (see its order). Once a run that
+  // holds a match is over the limit, every longer run from the same start is longer and still over, so it can
+  // never win and the loop moves on.
+  let best: Run = { run: s.slice(0, 1), score: -1, fits: fits(wordCounts[0] ?? 0), endsOnResult: s.length === 1 };
   for (let start = 0; start < s.length; start++) {
-    if (start > 0 && !standsAlone(s[start] ?? "")) continue;
+    if (!canStart[start]) continue;
     const longest = opts.maxWords === undefined ? Math.min(s.length, start + MAX_SENTENCES) : s.length;
+    let total = 0;
+    let words = 0;
+    let hasMatch = false;
+    let own = false;
     for (let end = start + 1; end <= longest; end++) {
-      const run = s.slice(start, end);
-      if (anyMatch && !matches.slice(start, end).some(Boolean)) continue;
-      const total = run.reduce((sum, text) => sum + sentenceScore(text), 0);
-      const candidate: Run = { run, score: total, fits: fits(run), endsOnResult: end === s.length };
+      total += weights[end - 1] ?? 0;
+      words += wordCounts[end - 1] ?? 0;
+      hasMatch ||= matches[end - 1] ?? false;
+      own ||= ownWords[end - 1] ?? false;
+      if (anyMatch && !hasMatch) continue;
+      const candidate: Run = { run: s.slice(start, end), score: total, fits: fits(words), endsOnResult: end === s.length, ownWord: own };
       if (best.score < 0 || betterRun(candidate, best)) best = candidate;
+      if (!candidate.fits) break;
     }
   }
   const sentences = best.run;

@@ -1,6 +1,6 @@
 # scout answer eval: history
 
-How `scout answer` and its eval changed over sixteen rounds of independent review, with every number and every change made after a held-out run. The current state is in [README.md](README.md).
+How `scout answer` and its eval changed over seventeen rounds of independent review, with every number and every change made after a held-out run. The current state is in [README.md](README.md).
 
 ## Results by round
 
@@ -40,6 +40,9 @@ How `scout answer` and its eval changed over sixteen rounds of independent revie
 | 16 | dev, 86 cases | 0.976 | 0.927 | 1 | 1 | 1 |
 | 16 | test, 175 cases | 0.919 | 0.951 | 1 | 1 | 1 |
 | 16 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
+| 17 | dev, 86 cases | 0.976 | 0.927 | 1 | 1 | 1 |
+| 17 | test, 175 cases | 0.919 | 0.951 | 1 | 1 | 1 |
+| 17 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
 
 `candidates_include` (the right story suggested or listed) was 0.95 on test in round 5, exactly at its gate, 0.957 in round 6, 0.959 in round 7 and 0.963 in round 8 (1 on dev each time). `verbatim` scored 1 on every test run since round 4, `draft_has_match` 1 on test in rounds 7 and 8, and `within_limit` 1 on test in rounds 8 and 9 (on dev, its first run caught one over-limit draft before the round-8 fix). In round 9, `candidates_include` was 0.978, `tight_limit` 1 (its first dev run caught one draft longer than needed, which the round-9 fix removed) and `result_included` 1.
 
@@ -135,7 +138,14 @@ What changed between rounds:
   - Time phrases that count from earlier ("Six months later", "Within weeks", "In the first term", "By the summer") no longer open a draft mid-story.
   - The weak-match warning comes from what the story matched, and the output says when matched words sat in sentences left out to fit the limit.
   - 5 held-out test cases on a bank of time-phrase openers were written before the round's changes.
+- **Round 17**, after a review found a misleading "left out to fit the word limit" message, `--story` drafts with no matching sentence, and 15 rules its own extra mutants could delete:
+  - Among runs that fit, one holding the question's own words now beats one that matches only through a related word, before the pull toward the result. `result_when_fits` was rewritten to the full order (own words first, then the result) after its first run under the new rule, using the drafter's notion of a word form; this is a definition change after a run, disclosed here.
+  - `--story` keeps the rule that a draft holds a matching sentence whenever the story has one.
+  - The message about matches left out no longer blames only the word limit.
+  - `mutants.ts` grew from 124 to 228 mutants: abbreviations, bullets, sentence ends, every view, hard-moment, tense, hypothetical, general-question and failure-title word, and the command's own guards. Each has a unit test. Two alternatives that could never matter on their own ("means to you" inside "to you", "what have you" inside "have you") were removed rather than tested.
+  - The README notes that the test split has been read every round; the browser guide says to check the page's address before entering personal details.
+  - The mutation run found a performance bug. With the bank-size limit removed it hung, and timing showed why: choosing the run of sentences rescored every sentence of every candidate run, so a 200-sentence story took 26 seconds, well within the size limit. Sentences are now scored once and runs built with running totals, stopping once a run with a match is over the limit; 200 sentences take under 50 ms and a bank at the 200 KB limit about half a second. A speed test and a mutant guard it, and the mutation run now works on a temporary copy with a three-minute limit per command, after two runs were cut off mid-way by environment restarts (one left a mutated line in the command file, which was found and restored).
 
 ## Independent reviewers' own questions
 
-Independent reviewers' own questions scored lower than the eval: about 70 to 75% right before round 3, about 60% (16 of 27) before round 4, 69% (25 of 36) before round 5, 81% right first time (21 of 26; 92% suggested or listed, 17 of 18 trick questions refused) before round 6, 89% right first time (25 of 28; 93% suggested or listed) but only 21 of 27 trick questions refused before round 7, 76% right first time (19 of 25; 84% suggested or listed, 12 of 15 trick questions refused) before round 8, 93% (28 of 30; 11 of 14 trick questions refused) before round 9, 77% right first time (20 of 26; 85% suggested or listed, 12 of 14 trick questions refused) before round 10, 88% (22 of 25; every right story suggested or listed, 13 of 14 trick questions refused) before round 11, 89% of all outcomes right (33 of 37 answerable right first time, 17 of 19 trick questions refused) before round 12, 86% right first time (25 of 29; 90% suggested or listed, 16 of 18 with no fitting story refused) before round 13, 81% (22 of 27; 25 of 27 suggested or listed; 14 of 16 refused) before round 14, 73% (19 of 26; 20 of 26 suggested or listed; 14 of 14 refused) before round 15, and 77% (20 of 26; 22 of 26 suggested or listed; 14 of 16 refused) before round 16, on banks written in other styles. Their failures became dev cases.
+Independent reviewers' own questions scored lower than the eval: about 70 to 75% right before round 3, about 60% (16 of 27) before round 4, 69% (25 of 36) before round 5, 81% right first time (21 of 26; 92% suggested or listed, 17 of 18 trick questions refused) before round 6, 89% right first time (25 of 28; 93% suggested or listed) but only 21 of 27 trick questions refused before round 7, 76% right first time (19 of 25; 84% suggested or listed, 12 of 15 trick questions refused) before round 8, 93% (28 of 30; 11 of 14 trick questions refused) before round 9, 77% right first time (20 of 26; 85% suggested or listed, 12 of 14 trick questions refused) before round 10, 88% (22 of 25; every right story suggested or listed, 13 of 14 trick questions refused) before round 11, 89% of all outcomes right (33 of 37 answerable right first time, 17 of 19 trick questions refused) before round 12, 86% right first time (25 of 29; 90% suggested or listed, 16 of 18 with no fitting story refused) before round 13, 81% (22 of 27; 25 of 27 suggested or listed; 14 of 16 refused) before round 14, 73% (19 of 26; 20 of 26 suggested or listed; 14 of 14 refused) before round 15, 77% (20 of 26; 22 of 26 suggested or listed; 14 of 16 refused) before round 16, and 90% (27 of 30; 28 of 30 suggested or listed; 14 of 15 refused) before round 17, on banks written in other styles. Their failures became dev cases.

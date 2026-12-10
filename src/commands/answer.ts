@@ -123,10 +123,10 @@ export const answerCommand: Command = async (args, ctx) => {
   out(io, "Draft:");
   for (const line of stripControls(answer.text).split("\n")) out(io, `  | ${line}`);
   out(io);
-  out(io, `Story used: ${answer.story}${answer.chosen ? " (chosen with --story)" : ""}`);
+  out(io, `Story used: ${singleLine(answer.story)}${answer.chosen ? " (chosen with --story)" : ""}`);
   if (answer.matched.length) out(io, `Matched on: ${answer.matched.map((m) => singleLine(m)).join(", ")}`);
   const leftOut = answer.storyMatched.filter((m) => !answer.matched.some((d) => d.split(" ")[0] === m.split(" ")[0]));
-  if (leftOut.length) out(io, `The story also matched on ${leftOut.map((m) => singleLine(m)).join(", ")}, in sentences left out to fit the word limit.`);
+  if (leftOut.length) out(io, `The story also matched on ${leftOut.map((m) => singleLine(m)).join(", ")}, in sentences the draft leaves out (it keeps to the word limit and prefers to end on the story's result).`);
   const titleOnly = answer.matched.length > 0 && answer.matched.every((m) => m.endsWith("(title)"));
   if (answer.weak && !answer.fallback) {
     out(io, titleOnly

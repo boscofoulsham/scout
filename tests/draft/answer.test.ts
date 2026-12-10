@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { asksForView, betterRun, compareCandidates, draftAnswer, findStory, rankPoints, sentenceWeight, viewKind, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
+import { asksForView, betterRun, hasHardMomentStory, compareCandidates, draftAnswer, findStory, rankPoints, sentenceWeight, viewKind, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
 
 const BANK = `# Intro that belongs to no story
 
@@ -269,6 +269,129 @@ I wrote a diff harness that compared every nightly export with the previous one,
     const stories = parseStoryBank("## Launch\n\nWe went live without a delay and grew 3 times.\n");
     expect(selectStories(stories, "How have you influenced people without authority?")).toBeNull();
     expect(selectStories(stories, "Tell us about a time you went above and beyond.")).toBeNull();
+  });
+});
+
+describe("speed", () => {
+  // About 0.2 s today; without the early stop when a run is over the limit it takes about 9 s.
+  it("drafts from a 5,000-sentence story in under two seconds", () => {
+    const bank = `## Big\n\n${"I cut costs. ".repeat(5_000)}\n`;
+    const started = Date.now();
+    const a = draftAnswer(bank, "How have you cut costs?", { maxWords: 90, bannedWords: [] });
+    expect(a).not.toBeNull();
+    expect(Date.now() - started).toBeLessThan(2_000);
+  });
+});
+
+describe("question kinds, word by word (killing mutants)", () => {
+  it.each([
+    ["style", "Tell us about your style."],
+    ["philosophy", "Tell us about your philosophy."],
+    ["approach to", "Tell us about an approach to hiring."],
+    ["your approach", "Tell us about your approach."],
+    ["weakness", "Tell us about a weakness."],
+    ["prioritise", "Tell us about prioritising work."],
+    ["motivate", "Tell us about what motivates you."],
+    ["to you", "Tell us about what matters to you."],
+    ["describe you", "Tell us about how friends describe you."],
+    ["see yourself", "Tell us about where you see yourself."],
+    ["outside work", "Tell us about life outside work."],
+  ])("treats a question about %s as a view", (_word, question) => {
+    expect(asksForView(question)).toBe(true);
+  });
+
+  it.each([
+    ["mistake", "Tell us about a mistake."],
+    ["failure", "Tell us about a failure."],
+    ["failed", "Tell us about a project that failed."],
+    ["fail", "Tell us about when projects fail."],
+    ["setback", "Tell us about a setback."],
+    ["regret", "Tell us about a regret."],
+    ["conflict", "Tell us about a conflict."],
+    ["disagree", "Tell us about when colleagues disagree."],
+    ["missed", "Tell us about a deadline that was missed."],
+    ["culture", "Tell us about culture."],
+    ["values", "Tell us about values."],
+  ])("treats a question about a hard part (%s) as a view when no story uses the word", (_word, question) => {
+    expect(asksForView(question, [])).toBe(true);
+  });
+
+  it.each([
+    "Tell us about a time you failed.",
+    "Tell us about a time you fail at something.",
+    "Tell us about a time you got it wrong.",
+    "Tell us about a time you messed up.",
+    "Tell us about a time you missed a deadline.",
+    "Tell us about a time you fell short.",
+    "Tell us about a time you disagreed with your boss.",
+  ])("treats something the user did wrong as a hard moment even when a story uses the words: %s", (question) => {
+    const stories = parseStoryBank("## Ops\n\nWe failed over servers, fail fast, got the order wrong once, messed up nothing, missed no deadline, fell short of nothing and disagreed rarely.\n");
+    expect(asksForView(question, stories)).toBe(true);
+  });
+
+  it.each([
+    "How do you plan projects?", "How will you plan projects?", "Are you able to travel?", "What is your notice period?",
+    "What are your hours?", "Say what you think of remote work.", "Say how you feel about travel.", "Can you travel?",
+  ])("treats a present-tense question as a view: %s", (question) => {
+    expect(asksForView(question)).toBe(true);
+  });
+
+  it.each(["What would change?", "What could change?", "Why should we pick you?"])("treats a hypothetical as a view: %s", (question) => {
+    expect(asksForView(question)).toBe(true);
+  });
+
+  it.each([
+    "Can you tell us, have you led a team?",
+    "Is your team bigger, and has your work grown it?",
+    "Had you led a team before, and can you share it?",
+    "How do you know, and what did you do?",
+    "Can you share a time you cut costs?",
+    "Can you give an example of when you reduced costs?",
+    "Can you tell us about cutting costs?",
+    "Can you walk us through a project?",
+  ])("treats a present-tense question that asks for something done as not a view: %s", (question) => {
+    expect(asksForView(question)).toBe(false);
+  });
+
+  it.each(["Failed launch", "Failure of a launch", "Mistakes I made", "Setbacks", "What went wrong", "Lessons learned", "What I learned"])(
+    "counts a story titled %s as the user's own hard moment",
+    (title) => {
+      expect(hasHardMomentStory(parseStoryBank(`## ${title}\n\nI ran it.\n`))).toBe(true);
+    },
+  );
+
+  it.each([
+    "Tell us about an achievement.", "Tell us about your achievements.", "Tell us about an accomplishment.",
+    "Tell us about work you are proud of.", "Tell us about your proudest moment.", "Tell us about your biggest win.",
+    "Tell us about your impact.", "Tell us about a success.", "Tell us about your best work.",
+    "Tell us about your strongest moment.", "Tell us about the most significant moment.", "Tell us about a highlight.",
+  ])("answers a general question from the first story: %s", (question) => {
+    const stories = parseStoryBank("## Alpha\n\nI planted trees.\n\n## Beta\n\nI painted walls.\n");
+    expect(selectStories(stories, question)?.fallback).toBe("first-story");
+  });
+
+  it.each([
+    "e.g.", "i.e.", "vs.", "cf.", "al.", "approx.", "dept.", "incl.", "no.", "nos.", "fig.", "Mr.", "Mrs.", "Ms.", "Dr.",
+    "Prof.", "Rev.", "St.", "Sr.", "Jr.", "Mt.", "etc.", "Ltd.", "Inc.", "Co.", "Corp.", "plc.", "llc.", "est.", "U.S.", "U.K.", "E.U.",
+  ])("never ends a sentence at %s", (abbr) => {
+    expect(splitProse(`See ${abbr} Example here. Next one.`)).toEqual([`See ${abbr} Example here.`, "Next one."]);
+  });
+
+  it("reads + and * bullets, and ends sentences at ? and !", () => {
+    expect(parseStoryBank("## A\n\n+ One thing\n* Two thing\n")[0]?.sentences).toEqual(["One thing.", "Two thing."]);
+    expect(splitProse("Did it work? Yes it did. Wow! Great.")).toEqual(["Did it work?", "Yes it did.", "Wow!", "Great."]);
+  });
+
+  it("keeps a run with the question's own words over one that only matches a related word and ends on the result", () => {
+    const bank = "## Training\n\nTaught SQL to six analysts in weekly sessions.\nSix weekly sessions, one hour each. Ad hoc data requests to my team fell by half.\n";
+    const a = draftAnswer(bank, "Have you ever taught or mentored colleagues?", { maxWords: 20, bannedWords: [] });
+    expect(a?.text).toContain("Taught SQL");
+  });
+
+  it("keeps a matching sentence when the story is chosen with --story, even a related-word match", () => {
+    const bank = "## Carriers\n\nI ran the depot for two years. I renegotiated 3 carrier contracts. I now run the depot alone.\n";
+    const a = draftAnswer(bank, "Tell us about negotiating.", { maxWords: 10, bannedWords: [], story: "Carriers" });
+    expect(a?.text).toBe("I renegotiated 3 carrier contracts.");
   });
 });
 
