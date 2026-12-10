@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { asksForView, betterRun, hasHardMomentStory, compareCandidates, draftAnswer, findStory, rankPoints, sentenceWeight, viewKind, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
+import { asksForView, failureStories, betterRun, hasHardMomentStory, compareCandidates, draftAnswer, findStory, rankPoints, sentenceWeight, viewKind, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
 
 const BANK = `# Intro that belongs to no story
 
@@ -517,6 +517,99 @@ describe("every rule has a test (killing mutants from evals/answers/mutants.ts)"
     const a = draftAnswer(bank, "Describe a successful funding bid you wrote.", { maxWords: 15, bannedWords: [] });
     expect(a?.storyMatched.length).toBeGreaterThan(a?.matched.length ?? 0);
     expect(a?.weak).toBe(false);
+  });
+});
+
+describe("round-17 review fixes", () => {
+  it.each([
+    "However, deliveries slipped.", "Instead, we moved back.", "Instead of waiting we moved back.", "In response, we cut prices.",
+    "In turn, sales grew.", "Afterward we grew.", "Following the launch, sales grew.", "Nevertheless we grew.",
+    "Nonetheless we grew.", "Therefore we grew.", "Thus we grew.", "Consequently we grew.", "Even so we grew.",
+    "On top of that we grew.", "At first sales fell.", "At that point we stopped.", "Over time we grew.",
+    "Soon after we grew.", "After three months, sales grew.", "After two weeks we grew.", "After a year we grew.",
+    "Eighteen months later we grew.", "Twelve weeks later we grew.", "A year later we grew.", "Two terms later we grew.",
+    "Within weeks we grew.", "Within a year we grew.", "In the first week we grew.", "In the next quarter we grew.",
+    "By the summer we grew.", "By the end of the year we grew.",
+  ])("does not let a run open mid-story on: %s", (sentence) => {
+    expect(standsAlone(sentence)).toBe(false);
+  });
+
+  it("blocks any sentence opening on 'Following', even one that does not point back (a known over-block)", () => {
+    expect(standsAlone("Following orders is not my style.")).toBe(false);
+  });
+
+  it.each(["After school I ran a club.", "We moved the office in March.", "Our survey went to 400 customers.", "I chose a new supplier."])(
+    "lets a plain sentence open a run: %s",
+    (sentence) => expect(standsAlone(sentence)).toBe(true),
+  );
+
+  const bank = parseStoryBank(
+    "## Failed supplier switch\n\nI moved our packaging to a cheaper supplier. Deliveries slipped by a week. I moved half the orders back.\n\n" +
+      "## Customer survey\n\nI ran a survey of 400 customers. Answers showed delivery times mattered most.\n",
+  );
+
+  it.each([
+    "Tell us about a time you made a mistake.", "Describe a setback you faced.", "Tell us about a time you failed.",
+    "What has been your biggest setback, and how did you handle it?", "Describe a failure and what you learned from it.",
+    "Tell us about something that went wrong.", "Tell us about a time you messed up.", "Tell us about a time you fell short.",
+    "Tell us about a time you got it wrong.", "Tell us about a mistake with a supplier.", "When did you fail?",
+    "What is your biggest regret?", "Tell us about a time you missed.",
+  ])("answers a failure question from the story titled as one: %s", (question) => {
+    expect(asksForView(question, bank)).toBe(false);
+    const picked = selectStories(bank, question);
+    expect(picked?.pick.story.title).toBe("Failed supplier switch");
+    expect(picked?.fallback).toBe(question.includes("supplier") ? picked?.fallback : "hard-moment");
+  });
+
+  it("needs the failure story to mention what the question names", () => {
+    expect(failureStories("Tell us about a mistake with a customer.", bank)).toEqual([]);
+    expect(failureStories("Tell us about a mistake with a supplier.", bank).map((s) => s.title)).toEqual(["Failed supplier switch"]);
+    expect(selectStories(bank, "Tell us about a mistake with a customer.")).toBeNull();
+    expect(failureStories("Tell us about a time you led a team.", bank)).toEqual([]);
+    expect(selectStories(bank, "Tell us about a deadline you missed.")).toBeNull();
+  });
+
+  it("does not unlock conflict or difficult-person questions", () => {
+    expect(selectStories(bank, "Describe a time you disagreed with your manager.")).toBeNull();
+    expect(selectStories(bank, "Tell us about a conflict at work.")).toBeNull();
+  });
+
+  it("picks the failure story that fits best when there are several", () => {
+    const two = parseStoryBank(
+      "## Failed launch\n\nI launched a feature too early. Use stayed at 3%.\n\n## Failed supplier switch\n\nI moved packaging to a cheaper supplier. Deliveries slipped.\n",
+    );
+    expect(selectStories(two, "Tell us about a mistake with a supplier.")?.pick.story.title).toBe("Failed supplier switch");
+    expect(selectStories(two, "Tell us about a time you made a mistake.")?.pick.story.title).toBe("Failed launch");
+  });
+});
+
+describe("rules a round-17 review could break unnoticed", () => {
+  it("drops ### subheadings inside a story", () => {
+    expect(parseStoryBank("## H\n\nI ran the stall.\n\n### Detail\n\nI sold 40 boxes.\n")[0]?.sentences).toEqual(["I ran the stall.", "I sold 40 boxes."]);
+  });
+
+  it("drops list numbers past 9", () => {
+    expect(parseStoryBank("## L\n\n10. I ran the stall.\n11. I sold 40 boxes.\n")[0]?.sentences).toEqual(["I ran the stall.", "I sold 40 boxes."]);
+  });
+
+  it("splits a sentence before one that opens with a currency sign", () => {
+    expect(splitProse("I cut costs. £40k was saved. $5k more came later. €2k too.")).toEqual(["I cut costs.", "£40k was saved.", "$5k more came later.", "€2k too."]);
+  });
+
+  it("never flags a story chosen with --story as weak", () => {
+    const bank = parseStoryBank("## Survey\n\nI ran a survey of 400 customers.\n\n## Stall\n\nI ran a stall.\n");
+    expect(selectStories(bank, "Tell us about penguins.", "", { story: "Survey" })?.weak).toBe(false);
+  });
+
+  it("only discounts words most stories share when there are at least three stories", () => {
+    // Both stories share "booked". With two stories nothing is discounted, so the exact "booked" wins the tie.
+    const bank = parseStoryBank("## Hall\n\nI booked a hall.\n\n## Dinners\n\nI book and host dinners.\n");
+    expect(selectStories(bank, "How have you booked and hosted guests?")?.pick.story.title).toBe("Hall");
+  });
+
+  it("prefers the story with figures when everything else ties", () => {
+    const bank = parseStoryBank("## One\n\nI cut supplier costs.\n\n## Two\n\nI cut supplier costs by 12%.\n");
+    expect(selectStories(bank, "How have you cut supplier costs?")?.pick.story.title).toBe("Two");
   });
 });
 

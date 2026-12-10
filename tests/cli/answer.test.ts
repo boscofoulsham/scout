@@ -169,6 +169,38 @@ describe("scout answer", () => {
     expect(h.stdout()).toContain("The story also matched on");
   });
 
+  it("answers a failure question from the story titled as one, and says so", async () => {
+    const h = harness();
+    const dir = tempDir();
+    const { writeFileSync, readFileSync } = await import("node:fs");
+    writeFileSync(`${dir}/bank.md`, "## Failed supplier switch\n\nI moved our packaging to a cheaper supplier. Deliveries slipped by a week. I moved half the orders back and set weekly checks.\n\n## Reporting pack\n\nI built a weekly report.\n");
+    writeFileSync(`${dir}/p.yml`, readFileSync(WITH_BANK, "utf8").replace("story-bank.md", "bank.md"));
+    expect(await h.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "Tell us about a time you made a mistake."])).toBe(0);
+    expect(h.stdout()).toContain("Story used: Failed supplier switch");
+    expect(h.stdout()).toContain("so this is the story you titled as one");
+    const named = harness();
+    expect(await named.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "Tell us about a mistake with a customer."])).toBe(1);
+    expect(named.stderr()).toContain("hard moment");
+    const conflict = harness();
+    expect(await conflict.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "Describe a time you disagreed with your manager."])).toBe(1);
+  });
+
+  it("says when the story chosen with --story shares no word with the question", async () => {
+    const h = harness();
+    expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "Tell us about penguins.", "--story", "Pricing model"])).toBe(0);
+    expect(h.stdout()).toContain("No sentence of this story shares a word with the question");
+  });
+
+  it("removes control characters from the draft", async () => {
+    const h = harness();
+    const dir = tempDir();
+    const { writeFileSync, readFileSync } = await import("node:fs");
+    writeFileSync(`${dir}/bank.md`, "## Costs\n\nI cut costs\u001b[31m by 10%.\n");
+    writeFileSync(`${dir}/p.yml`, readFileSync(WITH_BANK, "utf8").replace("story-bank.md", "bank.md"));
+    expect(await h.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "How have you cut costs?"])).toBe(0);
+    expect(h.stdout()).not.toContain("\u001b");
+  });
+
   it("is listed in the help", async () => {
     const h = harness();
     expect(await h.run(["answer", "--help"])).toBe(0);

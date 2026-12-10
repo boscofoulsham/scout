@@ -131,7 +131,9 @@ const POINTS_BACK = [
   /\b(?:it|its|they|them|their|these|those|he|she|him|his|her|this|that)\b/i,
   /^(?:also|then|so|but|and|yet|still|again|later|meanwhile|next|finally|eventually|afterwards|after that|as a result|since then|from then on|by then|in the end|by the end|the (?:new|same|change|changes|result|results|rest|fix|move|outcome|outcomes|effect|effects|switch))\b/i,
   // Time phrases that count from something earlier, written as a looser rule than the drafter's.
-  /^(?:[\w-]+ ){1,2}(?:days?|weeks?|months?|years?|quarters?|terms?) later\b|^within\b|^in the (?:first|second|third|next|following|same)\b|^by the\b/i,
+  /^(?:[\w-]+ ){1,2}(?:days?|weeks?|months?|years?|quarters?|terms?) later\b|^within\b|^in the (?:first|second|third|next|following|same)\b|^by the\b|^after\b|^following\b/i,
+  // Connectives that turn on something earlier.
+  /^(?:however|instead|in response|in turn|afterward|nevertheless|nonetheless|therefore|thus|consequently|even so|at first|over time|soon after)\b/i,
   /\balso\b/i,
 ];
 // "IT" in capitals is the department, not the pronoun.

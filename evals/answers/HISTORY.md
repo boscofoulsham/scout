@@ -43,6 +43,10 @@ How `scout answer` and its eval changed over seventeen rounds of independent rev
 | 17 | dev, 86 cases | 0.976 | 0.927 | 1 | 1 | 1 |
 | 17 | test, 175 cases | 0.919 | 0.951 | 1 | 1 | 1 |
 | 17 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
+| 18 | dev, 86 cases | 0.976 | 0.927 | 1 | 1 | 1 |
+| 18 | test, 180 cases, first run | 0.922 | 0.935 | 1 | 1 | 1 |
+| 18 | test, 180 cases | 0.922 | 0.952 | 1 | 1 | 1 |
+| 18 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
 
 `candidates_include` (the right story suggested or listed) was 0.95 on test in round 5, exactly at its gate, 0.957 in round 6, 0.959 in round 7 and 0.963 in round 8 (1 on dev each time). `verbatim` scored 1 on every test run since round 4, `draft_has_match` 1 on test in rounds 7 and 8, and `within_limit` 1 on test in rounds 8 and 9 (on dev, its first run caught one over-limit draft before the round-8 fix). In round 9, `candidates_include` was 0.978, `tight_limit` 1 (its first dev run caught one draft longer than needed, which the round-9 fix removed) and `result_included` 1.
 
@@ -146,6 +150,35 @@ What changed between rounds:
   - The README notes that the test split has been read every round; the browser guide says to check the page's address before entering personal details.
   - The mutation run found a performance bug. With the bank-size limit removed it hung, and timing showed why: choosing the run of sentences rescored every sentence of every candidate run, so a 200-sentence story took 26 seconds, well within the size limit. Sentences are now scored once and runs built with running totals, stopping once a run with a match is over the limit; 200 sentences take under 50 ms and a bank at the 200 KB limit about half a second. A speed test and a mutant guard it, and the mutation run now works on a temporary copy with a three-minute limit per command, after two runs were cut off mid-way by environment restarts (one left a mutated line in the command file, which was found and restored).
 
+- **Round 18**, after a review found that a failure-titled story never answered "a time you made a mistake", that connectives ("However,", "After three months,", "Instead,") could open a draft mid-story, and that the docs overclaimed:
+  - A question about your own failure, mistake or setback is answered from a story whose title says it is one, the best-matching if several, as long as the story mentions anything else the question names ("a mistake with a customer" needs customers in it). The output says why that story was used. Disagreements and difficult people still get no draft.
+  - Connectives and time phrases that answer something earlier ("However", "Instead", "In response", "Following", "After three months", "Weeks later") no longer open a draft mid-story; the eval's coherence rule covers them too. "Following" and "After" block some sentences that do stand alone ("Following orders is not my style.").
+  - `--story` says when the chosen story shares no word with the question.
+  - The docs no longer say the fresh split was run once (it has been re-run every round since round 14), the "That spring" example was wrong (any "that" blocks a sentence), and two related words outranking one exact word is now listed as a known limit.
+  - `mutants.ts` grew from 230 to 281 mutants: the new failure rules and words, each connective and time phrase, and eight rules the round-17 review broke without any test noticing (### subheadings, control characters in the draft, `--story` never weak, the shared-word discount needing three stories, sentence splits before a currency sign, list numbers past 9, and the figures tie-break and its input).
+  - 5 held-out test cases on a new bank (`bank-connect.md`) were written before the round's changes; one label ("Describe a time you disagreed with your manager." expects no draft) was corrected before any run. After the first run, one older test case ("a mistake with a customer") drafted from a failure story that never mentions customers; the rule was narrowed (the story must mention what the question names) rather than the label changed.
+
 ## Independent reviewers' own questions
 
-Independent reviewers' own questions scored lower than the eval: about 70 to 75% right before round 3, about 60% (16 of 27) before round 4, 69% (25 of 36) before round 5, 81% right first time (21 of 26; 92% suggested or listed, 17 of 18 trick questions refused) before round 6, 89% right first time (25 of 28; 93% suggested or listed) but only 21 of 27 trick questions refused before round 7, 76% right first time (19 of 25; 84% suggested or listed, 12 of 15 trick questions refused) before round 8, 93% (28 of 30; 11 of 14 trick questions refused) before round 9, 77% right first time (20 of 26; 85% suggested or listed, 12 of 14 trick questions refused) before round 10, 88% (22 of 25; every right story suggested or listed, 13 of 14 trick questions refused) before round 11, 89% of all outcomes right (33 of 37 answerable right first time, 17 of 19 trick questions refused) before round 12, 86% right first time (25 of 29; 90% suggested or listed, 16 of 18 with no fitting story refused) before round 13, 81% (22 of 27; 25 of 27 suggested or listed; 14 of 16 refused) before round 14, 73% (19 of 26; 20 of 26 suggested or listed; 14 of 14 refused) before round 15, 77% (20 of 26; 22 of 26 suggested or listed; 14 of 16 refused) before round 16, and 90% (27 of 30; 28 of 30 suggested or listed; 14 of 15 refused) before round 17, on banks written in other styles. Their failures became dev cases.
+Independent reviewers' own questions, on banks written in other styles, scored lower than the eval. Their failures became dev cases.
+
+| Before round | Right first time | Suggested or listed | Trick questions refused |
+| --- | --- | --- | --- |
+| 3 | about 70 to 75% | not kept | not kept |
+| 4 | 59% (16 of 27) | not kept | not kept |
+| 5 | 69% (25 of 36) | not kept | not kept |
+| 6 | 81% (21 of 26) | 92% | 17 of 18 |
+| 7 | 89% (25 of 28) | 93% | 21 of 27 |
+| 8 | 76% (19 of 25) | 84% | 12 of 15 |
+| 9 | 93% (28 of 30) | not kept | 11 of 14 |
+| 10 | 77% (20 of 26) | 85% | 12 of 14 |
+| 11 | 88% (22 of 25) | 100% | 13 of 14 |
+| 12 | 89% (33 of 37) | not kept | 17 of 19 |
+| 13 | 86% (25 of 29) | 90% | 16 of 18 |
+| 14 | 81% (22 of 27) | 93% (25 of 27) | 14 of 16 |
+| 15 | 73% (19 of 26) | 77% (20 of 26) | 14 of 14 |
+| 16 | 77% (20 of 26) | 85% (22 of 26) | 14 of 16 |
+| 17 | 90% (27 of 30) | 93% (28 of 30) | 14 of 15 |
+| 18 | not kept (the round-17 review's own counts were lost in an environment restart) | not kept | not kept |
+
+Before round 12 the count was of all outcomes, not only answerable questions right first time.

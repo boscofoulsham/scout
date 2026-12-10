@@ -30,7 +30,8 @@ with any story gets no draft. So does a question that asks for a view, habit or 
 rather than something you did ("your leadership style", "How do you...", "Why do you
 want...", "What would you...", "your biggest weakness"), unless a story contains two
 of its words. So does a question about your own hard moments ("a time you failed", "a
-time you made a mistake"), unless a story's title says it is one ("Failed launch").
+time you disagreed"). A failure, mistake or setback question is answered from a story
+whose title says it is one ("Failed launch"), if you have one.
 A word like "failure" or "culture" counts as a story's topic, not a trick, when one of
 your stories uses it. A general question such as "your biggest achievement" uses the
 story that best fits --lead, or else the first story in the file, so put your
@@ -112,7 +113,7 @@ export const answerCommand: Command = async (args, ctx) => {
   if (!answer) {
     const kind = viewKind(question, stories);
     if (kind === "hard-moment") {
-      err(io, "scout answer: that asks about a hard moment (a mistake, a failure, a disagreement or a difficult person), and no story in your bank is titled as one (for example \"Failed product launch\"). scout only copies what you wrote, so this one is yours to write. If one of your stories does answer it, name it with --story \"<title>\".");
+      err(io, "scout answer: that asks about a hard moment (a mistake, a failure, a disagreement or a difficult person), and no story in your bank is about one. For a failure, mistake or setback, a story whose title says so (for example \"Failed product launch\") will be used. scout only copies what you wrote, so this one is yours to write. If one of your stories does answer it, name it with --story \"<title>\".");
     } else if (kind === "view") {
       err(io, "scout answer: that reads as a practical question, a view, a habit or a plan rather than something you did, and no story contains two of its words. scout only copies what you did, so this one is yours to write. If one of your stories does answer it, name it with --story \"<title>\".");
     } else {
@@ -142,6 +143,8 @@ export const answerCommand: Command = async (args, ctx) => {
   }
   if (answer.fallback === "lead") out(io, "The question is a general one with no words to match, so this is the story that best fits the lead.");
   if (answer.fallback === "first-story") out(io, "The question is a general one with no words to match, so this is the first story in your bank.");
+  if (answer.fallback === "hard-moment") out(io, "The question asks about a failure, mistake or setback, so this is the story you titled as one.");
+  if (answer.chosen && answer.storyMatched.length === 0) out(io, "No sentence of this story shares a word with the question, so the draft is the start of the story that fits.");
   out(io, "Checks:");
   for (const c of answer.checks) out(io, `  ${c.passed ? "pass" : "FAIL"}  ${c.id}: ${c.detail}`);
   out(io);

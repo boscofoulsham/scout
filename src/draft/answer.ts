@@ -18,7 +18,7 @@ export interface StoryAnswer {
   matched: string[];
   weak: boolean;
   storyMatched: string[];
-  fallback: false | "lead" | "first-story";
+  fallback: false | "lead" | "first-story" | "hard-moment";
   chosen: boolean;
   alternatives: { title: string; matched: string[] }[];
   checks: CopyCheckResult[];
@@ -301,10 +301,12 @@ const REFERS_BACK = [
   /\b(?:it|its|this|that|these|those|they|them|their|he|she|his|her|him)\b/i,
   /\balso\b/i,
   /^(?:then|afterwards|as a result|so|but|and|yet|still|again|later|meanwhile|next|finally|eventually|since then|from then on|by then|in the end|by the end)\b/i,
-  // Time phrases that count from something earlier: "Six months later", "Within weeks", "In the first term",
-  // "By the summer".
-  /^(?:(?:a|one|two|three|four|five|six|seven|eight|nine|ten|twelve|\d+|a few|several) (?:days?|weeks?|months?|years?|quarters?|terms?) later|within (?:a |the )?(?:days?|weeks?|months?|a year|the year)|in the (?:first|second|third|next|following|same) (?:days?|weeks?|months?|years?|quarters?|terms?)|by the (?:summer|spring|autumn|winter|end of))\b/i,
+  // Time phrases that count from something earlier: "Six months later", "After three months", "Within weeks",
+  // "In the first term", "By the summer".
+  /^(?:(?:[\w-]+ ){0,2}(?:days?|weeks?|months?|years?|quarters?|terms?) later|after (?:[\w-]+ ){0,2}(?:days?|weeks?|months?|years?|quarters?|terms?)|within (?:a |the )?(?:days?|weeks?|months?|a year|the year)|in the (?:first|second|third|next|following|same) (?:days?|weeks?|months?|years?|quarters?|terms?)|by the (?:summer|spring|autumn|winter|end of))\b/i,
   /^the (?:new|same|change|changes|result|results|effect|effects|rest|fix|move|outcome|outcomes|switch)\b/i,
+  // Connectives that answer or turn on something earlier: "However,", "Instead,", "In response,", "Following the launch,".
+  /^(?:however|instead|in response|in turn|afterward|following|nevertheless|nonetheless|therefore|thus|consequently|even so|at first|over time|soon after)\b/i,
 ];
 
 export function standsAlone(sentence: string): boolean {
@@ -359,11 +361,13 @@ export function viewKind(question: string, stories: Story[] = []): "hard-moment"
 /** True when the question asks for a view, habit or plan. `stories` lets a story's own topic count as fair game. */
 export function asksForView(question: string, stories: Story[] = []): boolean {
   if (VIEW_WORDS.test(question) || HYPOTHETICAL.test(question)) return true;
-  // "a time you failed" is the user's own failure: answerable only from a story the user titled as one.
-  if (YOUR_HARD_PART.test(question) && !hasHardMomentStory(stories)) return true;
+  // A question about the user's own failure or mistake is answerable only from a story the user titled as one.
+  const failureStory = failureStories(question, stories).length > 0;
+  if (YOUR_HARD_PART.test(question) && !failureStory) return true;
   const storyWords = stories.flatMap((st) => [...contentWords(`${st.title} ${st.sentences.join(" ")}`)]);
   for (const m of question.matchAll(HARD_PARTS)) {
     const word = foldForMatch(m[1] ?? "");
+    if (failureStory && FAILURE_QUESTION.test(word)) continue;
     if (!storyWords.some((w) => w === word || wordsMatch(word, w))) return true;
   }
   // "What is your biggest achievement?" is present tense but asks for something done.
@@ -371,6 +375,29 @@ export function asksForView(question: string, stories: Story[] = []): boolean {
 }
 
 /** A title that says the story is about the user's own hard moment: "Failed product launch", "A mistake I learned from". */
+/** Questions about the user's own failure, mistake or setback (not a conflict or a difficult person). */
+const FAILURE_QUESTION = /\b(?:mistakes?|failures?|failed|fail|setbacks?|regrets?|missed|went wrong|got (?:it|something) wrong|messed up|fell short)\b/i;
+
+/** Words any failure question may carry that say nothing about which failure ("your biggest setback, how did you handle it"). */
+const FAILURE_FRAME = /^(?:biggest|worst|faced?|handled?|handling|learn(?:ed|t)?|lessons?|recover(?:ed)?|overc[ao]me|deal|dealt|respond(?:ed)?|response)$/i;
+
+/**
+ * Stories titled as a failure that fit a question about the user's own failure: any such story when the question
+ * names nothing else ("a time you made a mistake"); otherwise only one that shares a word with what it names
+ * ("a mistake with a customer" needs a story that mentions customers).
+ */
+export function failureStories(question: string, stories: Story[]): Story[] {
+  if (!FAILURE_QUESTION.test(question)) return [];
+  const titled = stories.filter((s) => HARD_MOMENT_TITLE.test(s.title));
+  const rest = question.replace(new RegExp(FAILURE_QUESTION.source, "gi"), " ");
+  const named = [...contentWords(rest)].filter((w) => !FAILURE_FRAME.test(w) && !/^(?:something|anything|things?)$/i.test(w));
+  if (named.length === 0) return titled;
+  return titled.filter((s) => {
+    const words = [...contentWords(`${s.title} ${s.sentences.join(" ")}`)];
+    return named.some((w) => words.some((t) => wordsMatch(w, t)));
+  });
+}
+
 const HARD_MOMENT_TITLE = /\b(?:failed|failure of|mistakes?|setbacks?|went wrong|lessons? learned|what i learned)\b/i;
 
 export function hasHardMomentStory(stories: Story[]): boolean {
@@ -405,7 +432,7 @@ export interface Selection {
    * How a general "your best work" question with no matching words was answered: from the story that best
    * fits the lead, or from the first story in the file. False when the question's own words picked the story.
    */
-  fallback: false | "lead" | "first-story";
+  fallback: false | "lead" | "first-story" | "hard-moment";
   /** True when the user named the story with --story. */
   chosen: boolean;
   /** Up to two other stories that also passed the bar, best first, with what matched in each. */
@@ -547,6 +574,12 @@ export function selectStories(
     if (!match) return null;
     first = match;
     chosen = true;
+  } else if (!view && failureStories(question, stories).length > 0) {
+    // A question about the user's own failure goes to a story they titled as one, the best-matching if several.
+    const fitting = failureStories(question, stories);
+    first = scored.find((r) => fitting.includes(r.story));
+    if (!first) return null;
+    fallback = "hard-moment";
   } else if (!first) {
     if (!stories[0] || view || !GENERIC_QUESTION.test(question)) return null;
     // A general question has nothing to match, so the lead may choose; failing that, the user's first story.
