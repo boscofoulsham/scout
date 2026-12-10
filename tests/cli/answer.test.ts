@@ -163,7 +163,7 @@ describe("scout answer", () => {
     const h = harness();
     const dir = tempDir();
     const { writeFileSync, readFileSync } = await import("node:fs");
-    writeFileSync(`${dir}/bank.md`, "## Bid\n\nI wrote a funding bid for the trust that won £64,000 over three years for the youth service. The trustees later asked me to train two other staff in bid writing.\n");
+    writeFileSync(`${dir}/bank.md`, "## Bid\n\nI wrote a funding bid for the trust that won £64,000 over three years for the youth service. Our trustees asked me to train two other staff in bid writing.\n");
     writeFileSync(`${dir}/p.yml`, `${readFileSync(WITH_BANK, "utf8").replace("story-bank.md", "bank.md")}drafts:\n  max_words: 15\n`);
     expect(await h.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "Describe a successful funding bid you wrote."])).toBe(0);
     expect(h.stdout()).toContain("The story also matched on");
@@ -180,7 +180,8 @@ describe("scout answer", () => {
     expect(h.stdout()).toContain("so this is the story you titled as one");
     const named = harness();
     expect(await named.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "Tell us about a mistake with a customer."])).toBe(1);
-    expect(named.stderr()).toContain("hard moment");
+    expect(named.stderr()).toContain(`does not mention it`);
+    expect(named.stderr()).toContain(`"customer"`);
     const conflict = harness();
     expect(await conflict.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "Describe a time you disagreed with your manager."])).toBe(1);
   });
@@ -199,6 +200,19 @@ describe("scout answer", () => {
     writeFileSync(`${dir}/p.yml`, readFileSync(WITH_BANK, "utf8").replace("story-bank.md", "bank.md"));
     expect(await h.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "How have you cut costs?"])).toBe(0);
     expect(h.stdout()).not.toContain("\u001b");
+  });
+
+  it("warns about one matched word, not two, and about an extra argument", async () => {
+    const dir = tempDir();
+    const { writeFileSync, readFileSync } = await import("node:fs");
+    writeFileSync(`${dir}/bank.md`, "## Stall\n\nI ran a market stall.\n\n## Shop\n\nI sold books.\n");
+    writeFileSync(`${dir}/p.yml`, readFileSync(WITH_BANK, "utf8").replace("story-bank.md", "bank.md"));
+    const one = harness();
+    expect(await one.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "Have you managed a market stall?"])).toBe(0);
+    expect(one.stdout()).not.toContain("Only one word");
+    const extra = harness();
+    expect(await extra.run(["answer", "stray", "--pipeline", `${dir}/p.yml`, "--question", "Have you managed a market stall?"])).toBe(0);
+    expect(extra.stderr()).toContain('ignoring extra argument "stray"');
   });
 
   it("is listed in the help", async () => {

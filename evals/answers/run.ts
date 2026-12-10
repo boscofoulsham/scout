@@ -57,7 +57,7 @@ interface Row {
 }
 
 /** Markdown left in a draft: bold or code marks anywhere, or _ or * at the edge of a word. */
-const MARKDOWN_LEFT = /\*\*|`|(?:^|\s)[_*]|[_*](?=[\s.,;:!?]|$)/;
+const MARKDOWN_LEFT = /\*\*|`|(?:^|\s)[_*]|[_*](?=[\s.,;:!?]|$)|\]\(|!\[|\[\^|\[[ xX]\]|~~|<!--|-->|<\/?[a-zA-Z][^<>]*>|(?:^|[.!?]\s)>\s|\|/;
 
 /**
  * When some run that may start there (the story's first sentence, or one that does not point back), contains a
@@ -129,7 +129,7 @@ const QUESTION_FILLER = new Set(
  */
 const POINTS_BACK = [
   /\b(?:it|its|they|them|their|these|those|he|she|him|his|her|this|that)\b/i,
-  /^(?:also|then|so|but|and|yet|still|again|later|meanwhile|next|finally|eventually|afterwards|after that|as a result|since then|from then on|by then|in the end|by the end|the (?:new|same|change|changes|result|results|rest|fix|move|outcome|outcomes|effect|effects|switch))\b/i,
+  /^(?:also|then|so|but|and|yet|still|again|later|meanwhile|next|finally|eventually|afterwards|after that|as a result|since then|from then on|by then|in the end|by the end|the)\b/i,
   // Time phrases that count from something earlier, written as a looser rule than the drafter's.
   /^(?:[\w-]+ ){1,2}(?:days?|weeks?|months?|years?|quarters?|terms?) later\b|^within\b|^in the (?:first|second|third|next|following|same)\b|^by the\b|^after\b|^following\b/i,
   // Connectives that turn on something earlier.
@@ -206,8 +206,28 @@ function edgeClean(token: string): string {
  */
 function flatten(bank: string): string {
   let out = "";
-  for (const raw of bank.split(/\r?\n/)) {
-    const line = raw.trim().replace(/(\*\*|__|\*|_)[^*_\n]{1,40}?(?::\1|\1:)\s*/g, " ¶ ").trim();
+  let inFence = false;
+  for (const raw of bank.replace(/<!--[\s\S]*?(?:-->|$)/g, "").split(/\r?\n/)) {
+    // Code fences, quotes, table rows, footnote and link definitions and rules are not the user's prose.
+    if (/^\s*(?:```|~~~)/.test(raw)) {
+      inFence = !inFence;
+      out += " ¶";
+      continue;
+    }
+    if (inFence || /^\s*(?:>|\||\[[^\]]+\]:\s|(?:[-*_]\s*){3,}$)/.test(raw)) {
+      out += " ¶";
+      continue;
+    }
+    // Inline: images, footnote marks, struck text, HTML tags and task boxes go; a link keeps its text.
+    const inline = raw
+      .replace(/!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])/g, "")
+      .replace(/\[\^[^\]]+\]/g, "")
+      .replace(/\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1")
+      .replace(/<(https?:[^>\s]+)>/g, "$1")
+      .replace(/~~[^~]*~~/g, "")
+      .replace(/<\/?[a-zA-Z][^<>]*>/g, "")
+      .replace(/^(\s*(?:[-*+]|\d{1,3}[.)])\s+)\[[ xX]\]\s+/, "$1");
+    const line = inline.trim().replace(/(\*\*|__|\*|_)[^*_\n]{1,40}?(?::\1|\1:)\s*/g, " ¶ ").trim();
     if (!line || /^#{1,6}\s/.test(line)) out += " ¶";
     else if (/^(?:[-*+]|\d{1,3}[.)])\s+/.test(line)) out += ` ¶ ${line.replace(/^(?:[-*+]|\d{1,3}[.)])\s+/, "")}`;
     else out += ` ${line}`;

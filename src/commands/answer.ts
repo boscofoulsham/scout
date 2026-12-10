@@ -3,7 +3,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { ConfigError } from "../config/load.ts";
-import { draftAnswer, findStory, parseStoryBank, viewKind } from "../draft/answer.ts";
+import { draftAnswer, failureFit, findStory, parseStoryBank, viewKind } from "../draft/answer.ts";
 import { findLead } from "../pipeline/index.ts";
 import type { Lead } from "../types.ts";
 import { singleLine, stripControls } from "../util/text.ts";
@@ -22,7 +22,8 @@ over the limit, it is still drafted and the word-limit check says FAIL. A senten
 never cut at "e.g.", "Dr." or "Ltd.", so one may run on. When nothing fits, the
 shortest run that still contains a match is drafted. STAR labels such as
 "**Situation:**" are dropped, like list markers, and a full stop is added to a sentence
-that lacks one.
+that lacks one. Links keep their text. HTML comments (private notes), quotes ("> ..."),
+tables, code blocks, images, footnotes and struck-through text are never copied.
 
 Matching is on shared words, plus short lists of related words (cost and saving, data and
 model, teams and handoffs). It is not a reading of meaning. A question that shares nothing
@@ -31,9 +32,10 @@ rather than something you did ("your leadership style", "How do you...", "Why do
 want...", "What would you...", "your biggest weakness"), unless a story contains two
 of its words. So does a question about your own hard moments ("a time you failed", "a
 time you disagreed"). A failure, mistake or setback question is answered from a story
-whose title says it is one ("Failed launch"), if you have one.
+whose title says it is one ("Failed launch"), if that story mentions anything else the
+question names ("a mistake with a customer" needs customers in it).
 A word like "failure" or "culture" counts as a story's topic, not a trick, when one of
-your stories uses it. A general question such as "your biggest achievement" uses the
+your stories uses it (for a failure word, along with another of the question's words). A general question such as "your biggest achievement" uses the
 story that best fits --lead, or else the first story in the file, so put your
 strongest one first.
 
@@ -112,7 +114,11 @@ export const answerCommand: Command = async (args, ctx) => {
   const answer = draftAnswer(bank, question, { maxWords: pipeline.drafts.max_words, bannedWords: pipeline.drafts.banned_words, story: values.story?.trim() }, context);
   if (!answer) {
     const kind = viewKind(question, stories);
-    if (kind === "hard-moment") {
+    const failure = failureFit(question, stories);
+    const failureTitle = failure?.titled[0];
+    if (kind === "hard-moment" && failure && failureTitle && failure.fitting.length === 0) {
+      err(io, `scout answer: that asks about a failure involving ${failure.named.map((w) => `"${w}"`).join(", ")}, and ${failure.titled.length === 1 ? `your story titled as a failure ("${singleLine(failureTitle.title)}") does not mention ${failure.named.length === 1 ? "it" : "any of them"}` : "none of your stories titled as a failure mention them"}. scout only copies what you wrote, so this one is yours to write. If one of your stories does answer it, name it with --story "<title>".`);
+    } else if (kind === "hard-moment") {
       err(io, "scout answer: that asks about a hard moment (a mistake, a failure, a disagreement or a difficult person), and no story in your bank is about one. For a failure, mistake or setback, a story whose title says so (for example \"Failed product launch\") will be used. scout only copies what you wrote, so this one is yours to write. If one of your stories does answer it, name it with --story \"<title>\".");
     } else if (kind === "view") {
       err(io, "scout answer: that reads as a practical question, a view, a habit or a plan rather than something you did, and no story contains two of its words. scout only copies what you did, so this one is yours to write. If one of your stories does answer it, name it with --story \"<title>\".");
@@ -130,11 +136,11 @@ export const answerCommand: Command = async (args, ctx) => {
   if (leftOut.length) out(io, `The story also matched on ${leftOut.map((m) => singleLine(m)).join(", ")}, in sentences the draft leaves out (it keeps to the word limit and prefers to end on the story's result).`);
   const titleOnly = answer.matched.length > 0 && answer.matched.every((m) => m.endsWith("(title)"));
   if (answer.weak && !answer.fallback) {
+    // A draft always holds a matching sentence when the story has one, so a weak pick that is not title-only is one
+    // that matched on a single word.
     out(io, titleOnly
       ? "Only the story's title matched; none of its sentences use the question's words, so check this is the story you mean."
-      : answer.storyMatched.length <= 1
-        ? "Only one word of the question matched this story, so check it is the one you mean."
-        : "None of the matched words are in the drafted sentences, so check this is the story you mean.");
+      : "Only one word of the question matched this story, so check it is the one you mean.");
   }
   if (answer.alternatives.length) {
     out(io, "Other stories that matched:");

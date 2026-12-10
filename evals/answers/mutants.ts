@@ -15,7 +15,13 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 const REPO = fileURLToPath(new URL("../../", import.meta.url));
-const PATHS = { draft: "src/draft/answer.ts", command: "src/commands/answer.ts" } as const;
+const PATHS = {
+  draft: "src/draft/answer.ts",
+  words: "src/draft/words.ts",
+  bank: "src/draft/story-bank.ts",
+  question: "src/draft/question.ts",
+  command: "src/commands/answer.ts",
+} as const;
 type FileKey = keyof typeof PATHS;
 
 interface Mutant {
@@ -23,12 +29,21 @@ interface Mutant {
   /** Exact text in the source, which must occur exactly once. */
   find: string;
   replace: string;
-  /** Which file to break; the drafter unless named. */
+  /** Which file to break; found from `find` unless named (it must then occur in exactly one file). */
   file?: FileKey;
 }
 
-const sources: Record<FileKey, string> = { draft: readFileSync(join(REPO, PATHS.draft), "utf8"), command: readFileSync(join(REPO, PATHS.command), "utf8") };
-const source = sources.draft;
+const KEYS = Object.keys(PATHS) as FileKey[];
+const sources = Object.fromEntries(KEYS.map((k) => [k, readFileSync(join(REPO, PATHS[k]), "utf8")])) as Record<FileKey, string>;
+/** Every drafter file (not the command), for finding a rule's line. */
+const source = KEYS.filter((k) => k !== "command").map((k) => sources[k]).join("\n");
+const occurrences = (text: string, find: string) => text.split(find).length - 1;
+/** The file a mutant breaks: the one named, or the one file its text occurs in. */
+function fileOf(m: Mutant): FileKey {
+  if (m.file) return m.file;
+  const found = KEYS.filter((k) => occurrences(sources[k], m.find) > 0);
+  return found.length === 1 ? (found[0] as FileKey) : "draft";
+}
 
 /** One mutant per listed alternative of a regex: the same line with that alternative taken out. */
 function dropAlts(prefix: string, lineStart: string, alts: string[]): Mutant[] {
@@ -63,7 +78,7 @@ function dropEachEntry(prefix: string, line: string, keep: (entry: string) => bo
 }
 
 function line(start: string): string {
-  const found = source.split("\n").find((l) => l.startsWith(start));
+  const found = source.split("\n").find((l) => l.startsWith(start) || l.startsWith(`export ${start}`));
   if (!found) throw new Error(`no line starting with ${start}`);
   return found;
 }
@@ -74,7 +89,7 @@ const MUTANTS: Mutant[] = [
   // Sentences that may point back cannot open a draft mid-story.
   ...dropEach("rb-pronoun", line("  /\\b(?:it|its|this")),
   ...dropEach("rb-opener", line("  /^(?:then|")),
-  ...dropEach("rb-the", line("  /^the (?:new|")),
+  { name: "rb-the", find: "  /^the\\b/i,\n", replace: "" },
   { name: "rb-also", find: "  /\\balso\\b/i,\n", replace: "" },
   ...dropAlts("rb-time", "  /^(?:(?:[\\w-]+ ){0,2}", [
     "(?:[\\w-]+ ){0,2}(?:days?|weeks?|months?|years?|quarters?|terms?) later",
@@ -129,10 +144,15 @@ const MUTANTS: Mutant[] = [
   // Choosing the run of sentences.
   { name: "run-fits-first", find: "  if (a.fits !== b.fits) return a.fits;\n", replace: "" },
   { name: "run-result-priority", find: "  if (a.fits && a.endsOnResult !== b.endsOnResult) return a.endsOnResult;\n", replace: "" },
-  { name: "run-longer-on-tie", find: " || (a.score === b.score && a.run.length > b.run.length)", replace: "" },
-  { name: "run-score-before-length", find: "  if (a.fits) return a.score > b.score ||", replace: "  if (a.fits) return a.run.length > b.run.length ||" },
+  { name: "run-longer-on-tie", find: " || (a.score === b.score && (a.sentences ?? a.run.length) > (b.sentences ?? b.run.length))", replace: "" },
+  { name: "run-score-before-length", find: "  if (a.fits) return a.score > b.score ||", replace: "  if (a.fits) return (a.sentences ?? a.run.length) > (b.sentences ?? b.run.length) ||" },
+  { name: "run-known-words", find: "  const aWords = a.words ?? countWords(a.run.join(\" \"));", replace: "  const aWords = countWords(a.run.join(\" \"));" },
   { name: "run-overrun-shorter", find: "  return aWords < bWords ||", replace: "  return aWords > bWords ||" },
-  { name: "run-must-match", find: "      if (anyMatch && !hasMatch) continue;\n", replace: "" },
+  { name: "run-must-match", find: "    const firstEnd = anyMatch ? (nextMatch[start] ?? s.length) + 1 : start + 1;", replace: "    const firstEnd = start + 1;" },
+  { name: "run-next-match", find: "nextMatch[i] = matches[i] ? i : (nextMatch[i + 1] ?? s.length);", replace: "nextMatch[i] = nextMatch[i + 1] ?? s.length;" },
+  { name: "run-own-sum", find: "        ownWord: (ownSum[end] ?? 0) - (ownSum[start] ?? 0) > 0,", replace: "        ownWord: (ownSum[end] ?? 0) > 0," },
+  { name: "run-word-sum", find: "      const words = (wordSum[end] ?? 0) - (wordSum[start] ?? 0);", replace: "      const words = wordSum[end] ?? 0;" },
+  { name: "run-score-sum", find: "        score: (weightSum[end] ?? 0) - (weightSum[start] ?? 0),", replace: "        score: weightSum[end] ?? 0," },
   { name: "run-stop-when-over", find: "      if (!candidate.fits) break;\n", replace: "" },
   { name: "run-opens-alone", find: "  const canStart = s.map((text, i) => i === 0 || standsAlone(text));", replace: "  const canStart = s.map(() => true);" },
   { name: "run-match-weight", find: "return questionPoints * 10 +", replace: "return questionPoints * 1 +" },
@@ -159,18 +179,43 @@ const MUTANTS: Mutant[] = [
   ...dropAlts("hard-title", "const HARD_MOMENT_TITLE", ["failed", "failure of", "mistakes?", "setbacks?", "went wrong", "lessons? learned", "what i learned"]),
   ...dropAlts("generic", "const GENERIC_QUESTION", ["achievement", "achievements", "accomplish\\w*", "proud", "proudest", "biggest", "impact\\w*", "success\\w*", "best work", "strongest", "most significant", "highlight"]),
   // Failure questions and failure-titled stories (round 18).
-  { name: "failure-route", find: "  } else if (!view && failureStories(question, stories).length > 0) {", replace: "  } else if (false) {" },
-  { name: "failure-unlocks-view", find: "  const failureStory = failureStories(question, stories).length > 0;", replace: "  const failureStory = false;" },
+  { name: "failure-route", find: "  } else if (!view && fitting.length > 0) {", replace: "  } else if (false) {" },
+  { name: "failure-unlocks-view", find: "  const failureStory = fitting.length > 0;", replace: "  const failureStory = false;" },
   { name: "failure-skips-hard-part", find: "    if (failureStory && FAILURE_QUESTION.test(word)) continue;\n", replace: "" },
-  { name: "failure-needs-named-word", find: "  if (named.length === 0) return titled;", replace: "  return titled;" },
+  { name: "failure-needs-named-word", find: "  if (named.length === 0) return { titled, named, fitting: titled };", replace: "  return { titled, named, fitting: titled };" },
   { name: "failure-named-match", find: "    return named.some((w) => words.some((t) => wordsMatch(w, t)));", replace: "    return true;" },
   { name: "failure-strip-phrases", find: '  const rest = question.replace(new RegExp(FAILURE_QUESTION.source, "gi"), " ");', replace: "  const rest = question;" },
   { name: "failure-frame", find: "  const named = [...contentWords(rest)].filter((w) => !FAILURE_FRAME.test(w) &&", replace: "  const named = [...contentWords(rest)].filter((w) => true &&" },
+  { name: "failure-anything", find: " && !/^(?:something|anything|things?)$/i.test(w));", replace: ");" },
   { name: "failure-best-fit", find: "    first = scored.find((r) => fitting.includes(r.story));", replace: "    first = scored.slice().reverse().find((r) => fitting.includes(r.story));" },
+  { name: "failure-word-needs-another", find: "(!FAILURE_WORD.test(word) || otherWords.some((o) => has(words, o)))", replace: "true" },
   ...dropAlts("failure-word", "const FAILURE_QUESTION", ["mistakes?", "failures?", "failed", "fail", "setbacks?", "regrets?", "missed", "went wrong", "messed up", "fell short"]),
   ...dropAlts("failure-frame-word", "const FAILURE_FRAME", ["biggest", "faced?", "handled?", "learn(?:ed|t)?"]),
+  { name: "cmd-failure-miss-message", file: "command", find: "    if (kind === \"hard-moment\" && failure && failureTitle && failure.fitting.length === 0) {", replace: "    if (false) {" },
+  // Markup that is not prose (round 19).
+  { name: "bank-html-comments", find: '  const text = markdown.replace(/<!--[\\s\\S]*?(?:-->|$)/g, "");', replace: "  const text = markdown;" },
+  { name: "bank-fences", find: "    if (fenceMark) {\n      fence = fenceMark;\n      continue;\n    }\n", replace: "" },
+  { name: "bank-fence-close", find: "fenceMark.length >= fence.length) fence = null;", replace: "true) fence = null;" },
+  { name: "bank-not-prose", find: 'last.lines.push(NOT_PROSE.test(line) ? "" : line);', replace: "last.lines.push(line);" },
+  { name: "bank-not-prose:quote", find: "const NOT_PROSE = /^\\s*(?:>|", replace: "const NOT_PROSE = /^\\s*(?:" },
+  { name: "bank-not-prose:table", find: "(?:>|\\||\\[", replace: "(?:>|\\[" },
+  { name: "bank-not-prose:definition", find: "|\\[[^\\]]+\\]:\\s|(?:[-*_]", replace: "|(?:[-*_]" },
+  { name: "bank-not-prose:rule", find: "|(?:[-*_]\\s*){3,}$)/;", replace: ")/;" },
+  { name: "bank-markup-each-line", find: "    const line = stripMarkup(raw.trim());", replace: "    const line = raw.trim();" },
+  { name: "bank-markup-list-item", find: '      block = stripMarkup(line.replace(LIST_ITEM, ""));', replace: '      block = line.replace(LIST_ITEM, "");' },
+  ...[
+    ['image', '    .replace(/!\\[[^\\]]*\\]\\([^)]*\\)/g, "")\n'],
+    ['image-ref', '    .replace(/!\\[[^\\]]*\\]\\[[^\\]]*\\]/g, "")\n'],
+    ['footnote', '    .replace(/\\[\\^[^\\]]+\\]/g, "")\n'],
+    ['link', '    .replace(/\\[([^\\]]+)\\]\\([^)]*\\)/g, "$1")\n'],
+    ['link-ref', '    .replace(/\\[([^\\]]+)\\]\\[[^\\]]*\\]/g, "$1")\n'],
+    ['autolink', '    .replace(/<(https?:\\/\\/[^>\\s]+)>/g, "$1")\n'],
+    ['strike', '    .replace(/~~(?=\\S)[^~]*?(?<=\\S)~~/g, "")\n'],
+    ['html-tag', '    .replace(/<\\/?[a-z][a-z0-9-]*(?:\\s[^<>]*)?\\/?>/gi, "")\n'],
+  ].map(([n, f]) => ({ name: `bank-markup:${n}`, find: f ?? "", replace: "" })),
+  { name: "bank-markup:task-box", find: '    .replace(/^\\[[ xX]\\]\\s+/, "");', replace: ";" },
   // Rules a round-17 review could break without any test noticing.
-  { name: "parse-subheading", find: "    else if (last && !/^#{1,6}\\s/.test(line)) last.lines.push(line);", replace: "    else if (last) last.lines.push(line);" },
+  { name: "parse-subheading", find: "    else if (last && !/^#{1,6}\\s/.test(line)) last", replace: "    else if (last) last" },
   { name: "weak-chosen", find: "    weak: !chosen && (fallback !== false", replace: "    weak: (fallback !== false" },
   { name: "discount-min-stories", find: "  const common = (key: string) => stories.length >= 3 &&", replace: "  const common = (key: string) => stories.length >= 1 &&" },
   { name: "split-currency", find: '(?=[*_`]*[\\p{Lu}\\p{N}£$€"\'(])', replace: '(?=[*_`]*[\\p{Lu}\\p{N}"\'(])' },
@@ -180,6 +225,15 @@ const MUTANTS: Mutant[] = [
   { name: "cmd-strip-controls", file: "command", find: "stripControls(answer.text).split", replace: "answer.text.split" },
   { name: "cmd-hard-moment-note", file: "command", find: '  if (answer.fallback === "hard-moment") out(io,', replace: "  if (false) out(io," },
   { name: "cmd-no-match-note", file: "command", find: "  if (answer.chosen && answer.storyMatched.length === 0) out(io,", replace: "  if (false) out(io," },
+  // Rules a round-18 review could break without any test noticing.
+  { name: "exact-long-form", find: "Math.min(variant.length, qw.length) >= 6", replace: "Math.min(variant.length, qw.length) >= 5" },
+  { name: "plural-es", find: " || long === `${short}es`;", replace: ";" },
+  { name: "deal-with-dealt", find: "/\\bdeal(?:ing|t)? with\\b/gi", replace: "/\\bdeal(?:ing)? with\\b/gi" },
+  { name: "lead-needs-score", find: "          .filter((r) => r.ctx >= MIN_SCORE)", replace: "          .filter((r) => r.ctx >= 1)" },
+  { name: "view-not-hard-for-approach", find: " && !/\\b(?:style|philosophy|approach)\\b/i.test(question)", replace: "" },
+  { name: "cmd-weak-title-message", file: "command", find: "    out(io, titleOnly\n", replace: "    out(io, false\n" },
+  { name: "cmd-extra-argument", file: "command", find: "  if (positionals.length) err(io,", replace: "  if (false) err(io," },
+  { name: "your-hard-moment-never-matched", find: "  const ranked = yourHardMoment ? [] :", replace: "  const ranked = false ? [] :" },
   // The command's own guards.
   { name: "cmd-question-cap", file: "command", find: "  if (question.length > MAX_QUESTION_CHARS)", replace: "  if (false)" },
   { name: "cmd-bank-cap", file: "command", find: "    if (statSync(bankPath).size > MAX_BANK_BYTES)", replace: "    if (false)" },
@@ -206,8 +260,8 @@ const { values } = parseArgs({ options: { list: { type: "boolean" }, only: { typ
 const chosen = MUTANTS.filter((m) => !values.only || m.name.startsWith(values.only));
 
 for (const m of chosen) {
-  const count = sources[m.file ?? "draft"].split(m.find).length - 1;
-  if (count !== 1) throw new Error(`mutant ${m.name}: its text occurs ${count} times, not once`);
+  const count = occurrences(sources[fileOf(m)], m.find);
+  if (count !== 1) throw new Error(`mutant ${m.name}: its text occurs ${count} times in ${PATHS[fileOf(m)]}, not once`);
 }
 if (values.list) {
   for (const m of chosen) console.log(m.name);
@@ -218,7 +272,7 @@ const survivors: string[] = [];
 WORK = makeWorkspace();
 try {
   for (const m of chosen) {
-    const key = m.file ?? "draft";
+    const key = fileOf(m);
     writeFileSync(join(WORK, PATHS[key]), sources[key].replace(m.find, m.replace));
     const caughtBy = !run("npx", ["vitest", "run", "tests/draft/answer.test.ts", "tests/cli/answer.test.ts"])
       ? "unit tests"

@@ -1,14 +1,15 @@
 // Story-bank answers. Deterministic and extractive: an answer is made only of sentences copied (or lightly
 // trimmed) from the user's own story bank, so it can never state a fact the user did not write down.
 import type { CopyCheckResult } from "../types.ts";
-import { escapeRegExp, foldForMatch } from "../util/text.ts";
+import { escapeRegExp } from "../util/text.ts";
 import { copyChecks, countWords } from "./checks.ts";
+import { asksForView, failureFit, failureStories, GENERIC_QUESTION, viewKind, YOUR_HARD_PART } from "./question.ts";
+import { findStory, parseStoryBank, splitProse, stripEmphasis, stripMarkup, type Story } from "./story-bank.ts";
+import { contentWords, groupsOf, isPlural, wordsMatch } from "./words.ts";
 
-export interface Story {
-  title: string;
-  /** Sentences in file order, bullet markers removed. */
-  sentences: string[];
-}
+export { asksForView, contentWords, failureFit, failureStories, findStory, parseStoryBank, splitProse, stripEmphasis, stripMarkup, viewKind, wordsMatch };
+export type { FailureFit } from "./question.ts";
+export type { Story } from "./story-bank.ts";
 
 export interface StoryAnswer {
   text: string;
@@ -26,199 +27,6 @@ export interface StoryAnswer {
 
 /** Without a word limit (only in direct calls; the command always has one), a draft is at most this many sentences. */
 const MAX_SENTENCES = 4;
-const STOPWORDS = new Set(
-  "about after also and any are because been but can did does for from had has have how into its not our out that the their them then there these they this those was were what when where which who why will with would you your tell time describe give example share walk through most more much very really some each every ever one two three four five first last year years month months see yourself need like get got work worked working show showed shown showing demonstrate demonstrated make made use used using new went go going take took put without within above beyond below under over around just only even still quite well better best good great lot lots thing things way ways someone something people person situation".split(" "),
-);
-
-/** Reads `## heading` sections. Text before the first heading (the file's own intro) belongs to no story. */
-export function parseStoryBank(markdown: string): Story[] {
-  const sections: { title: string; lines: string[] }[] = [];
-  for (const line of markdown.split(/\r?\n/)) {
-    const heading = /^##\s+(.+?)\s*#*\s*$/.exec(line);
-    const last = sections.at(-1);
-    if (heading) sections.push({ title: heading[1] ?? "", lines: [] });
-    else if (last && !/^#{1,6}\s/.test(line)) last.lines.push(line);
-  }
-  return sections
-    .map((s) => ({ title: s.title, sentences: splitSentences(s.lines) }))
-    .filter((s) => s.sentences.length > 0);
-}
-
-/**
- * A STAR-style label in emphasis at the start of a sentence: "**Situation:**", "__Task:__", "_Result:_",
- * "*Action*:". It is structure, like a list marker, so it is dropped from the copied sentence.
- */
-const STAR_LABEL = /^(\*\*|__|\*|_)[^*_\n]{1,40}?(?::\1|\1:)\s+/;
-
-/** A bullet or numbered list item: "- ", "* ", "+ ", "1. " or "1) ". */
-const LIST_ITEM = /^(?:[-*+]|\d{1,3}[.)])\s+/;
-
-/**
- * Splits a story into sentences. A list item is one block, and a wrapped line (any non-blank line that is
- * not a new item) joins the block above it with a space, so "...plan for new\n  starters, cutting..." stays
- * one sentence. Each block is then split at sentence ends (see splitProse).
- */
-function splitSentences(lines: string[]): string[] {
-  const out: string[] = [];
-  let block = "";
-  const flush = () => {
-    for (const s of splitProse(block)) addSentence(out, s);
-    block = "";
-  };
-  for (const raw of lines) {
-    const line = raw.trim();
-    if (LIST_ITEM.test(line)) {
-      flush();
-      block = line.replace(LIST_ITEM, "");
-    } else if (STAR_LABEL.test(line)) {
-      // "**Situation:** ..." on its own line starts a new block, like a list item.
-      flush();
-      block = line;
-    } else if (line === "") flush();
-    else block += `${block ? " " : ""}${line}`;
-  }
-  flush();
-  return out;
-}
-
-/**
- * Abbreviations after which scout never ends a sentence. Some can end one ("...from Example Ltd. The plan..."),
- * but splitting there can also cut a sentence in two ("At Example Ltd. I replaced..."), and a run-on sentence
- * loses nothing while a cut one loses its start. Compared lower-case, without the stop.
- */
-const ABBREVIATIONS = new Set(
-  "e.g i.e vs cf al approx dept incl no nos fig mr mrs ms dr prof rev st sr jr mt etc ltd inc co corp plc llc est u.s u.k e.u".split(" "),
-);
-
-/**
- * Sentence ends: ".", "!" or "?" followed by a space and then a capital, a digit, a currency sign or a quote,
- * with any markdown marks in front of it.
- * Not after an abbreviation ("e.g.", "Dr.", "Ltd.") or a single initial ("J."), and never before a lower-case
- * word, so "e.g. pricing" and "Dr. Example" stay inside their sentence.
- */
-export function splitProse(text: string): string[] {
-  const out: string[] = [];
-  let start = 0;
-  // Markdown marks may come first: "...stopped. **Action:** I..." and "...late. `ERP` records..." still split.
-  const re = /[.!?]+["')\]]?\s+(?=[*_`]*[\p{Lu}\p{N}£$€"'(])/gu;
-  for (let m = re.exec(text); m; m = re.exec(text)) {
-    const before = text.slice(start, m.index + 1);
-    const lastWord = (/(\S+)[.!?]+["')\]]?$/.exec(before.trimEnd())?.[1] ?? "").toLowerCase().replace(/[.]+$/, "");
-    if (text[m.index] === "." && (ABBREVIATIONS.has(lastWord) || /^\p{L}$/u.test(lastWord))) continue;
-    out.push(text.slice(start, m.index + m[0].trimEnd().length));
-    start = m.index + m[0].length;
-  }
-  out.push(text.slice(start));
-  return out.map((t) => t.trim()).filter(Boolean);
-}
-
-function addSentence(out: string[], raw: string): void {
-  // Light trim only: a leading STAR label, whitespace, markdown emphasis in matched pairs (**bold**, *em*, _em_,
-  // `code`) and a missing full stop. Marks inside a word stay, so "user_id" and "customer_ref" are copied as written.
-  const s = stripEmphasis(raw.trim().replace(STAR_LABEL, "")).replace(/\s+/g, " ").trim();
-  if (s) out.push(/[.!?]$/.test(s) ? s : `${s}.`);
-}
-
-/** Removes markdown emphasis that wraps whole words, and nothing else. */
-export function stripEmphasis(text: string): string {
-  return text
-    .replace(/`([^`\n]+)`/g, "$1")
-    .replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, "$2")
-    .replace(/(?<![\p{L}\p{N}*])\*(?=\S)(.+?)(?<=\S)\*(?![\p{L}\p{N}*])/gu, "$1")
-    .replace(/(?<![\p{L}\p{N}_])_(?=\S)(.+?)(?<=\S)_(?![\p{L}\p{N}_])/gu, "$1");
-}
-
-/**
- * Small groups of related words, so "reduced costs" meets "saved £86k" and "worked across teams" meets
- * "handoffs between sales and support". Deliberately short and plain: this is word matching, not meaning.
- */
-const RELATED: readonly (readonly string[])[] = [
-  ["cost", "saving", "save", "spend", "budget", "money", "cheaper", "expense", "surcharge", "overspend"],
-  ["revenue", "sales", "growth", "grow", "income", "upsell", "pricing", "price", "repricing", "margin"],
-  ["data", "analysis", "analytics", "analyse", "analyze", "model", "spreadsheet", "report", "reporting", "metric", "dashboard", "numbers", "insight"],
-  ["process", "workflow", "handoff", "checklist", "procedure", "operations", "backlog"],
-  ["team", "colleague", "between", "stakeholder", "department", "together", "collaborate", "collaboration", "cross"],
-  ["customer", "client", "account", "user"],
-  // No group for "improve": "cut", "fell" and "faster" end almost every story, so "improved X" would meet them all.
-  ["negotiate", "negotiation", "renegotiate", "contract", "supplier", "vendor", "carrier"],
-  // Not "manager" (a person, not managing) or "owned" (too common an ending to a sentence about anything).
-  ["lead", "led", "leadership", "manage", "ownership"],
-  // Whole words only: "trade show" would let "show" (and "showed") in, and "stand" meets "stand-up".
-  ["event", "conference", "trade", "tradeshow", "expo", "booth", "meetup", "webinar"],
-  ["mentor", "coach", "train", "training", "develop", "promote", "promoted", "hire", "hiring", "recruit", "interview"],
-  ["build", "built", "create", "created", "launch", "launched", "designed"],
-];
-
-/** Endings that change a word's form but not its topic. Anything else ("flow" in "workflow") is a different word. */
-// "er" and "ers" are left out on purpose: "manager" is a person, "managed" an action.
-const ENDINGS = new Set(["", "s", "es", "d", "ed", "ing", "ment", "ments", "ly", "ion", "ions", "ation", "ations", "e", "ure", "ures"]);
-
-/**
- * Two words match when equal, or when they share a stem and each differs from it only by a known ending:
- * "process" meets "processes", "improve" meets "improvement", "save" meets "saved", "team" meets "teams".
- * "work" and "worked" do not meet "workflow", "career" does not meet "careful", and "general" does not
- * meet "generate".
- */
-export function wordsMatch(a: string, b: string): boolean {
-  if (a === b) return true;
-  if (sameVerb(a, b)) return true;
-  const short = Math.min(a.length, b.length);
-  if (short < 4) return false;
-  let common = 0;
-  while (common < short && a[common] === b[common]) common++;
-  // Try the shared start and a letter or two shorter, so "improve" and "improving" meet at "improv".
-  for (let stem = common; stem >= 4 && stem >= common - 2; stem--) {
-    if (ENDINGS.has(a.slice(stem)) && ENDINGS.has(b.slice(stem))) return true;
-  }
-  return false;
-}
-
-/** Verb endings that keep a short stem's meaning: "save", "saved", "saving", "saves" all share "sav". */
-const VERB_ENDINGS = new Set(["e", "es", "ed", "ing"]);
-
-/** "saved" and "saving", "cared" and "caring": the same verb, though their shared start is only three letters. */
-function sameVerb(a: string, b: string): boolean {
-  if (Math.min(a.length, b.length) < 4) return false;
-  const stem = a.slice(0, 3);
-  if (b.slice(0, 3) !== stem) return false;
-  for (let len = Math.min(a.length, b.length); len >= 3; len--) {
-    if (a.slice(0, len) === b.slice(0, len)) return VERB_ENDINGS.has(a.slice(len)) && VERB_ENDINGS.has(b.slice(len));
-  }
-  return false;
-}
-
-/** Distinct content words in the text. */
-export function contentWords(text: string): Set<string> {
-  const words = new Set<string>();
-  for (const w of foldForMatch(text).split(" ")) if (w.length >= 3 && !STOPWORDS.has(w)) words.add(w);
-  return words;
-}
-
-/**
- * Group membership is stricter than word matching: a word belongs to a group only as itself or with a plain
- * inflection ("costs", "saved", "training"). "short" is not "shorter" and "quickly" is not "quicker", so ordinary
- * words do not slip into the improvement group.
- */
-const GROUP_ENDINGS = new Set(["", "e", "s", "es", "d", "ed", "ing"]);
-
-function inGroup(w: string, member: string): boolean {
-  if (w === member) return true;
-  const short = Math.min(w.length, member.length);
-  if (short < 4) return false;
-  let common = 0;
-  while (common < short && w[common] === member[common]) common++;
-  for (let stem = common; stem >= 4 && stem >= common - 1; stem--) {
-    if (GROUP_ENDINGS.has(w.slice(stem)) && GROUP_ENDINGS.has(member.slice(stem))) return true;
-  }
-  return false;
-}
-
-function groupsOf(words: Iterable<string>): Set<number> {
-  const groups = new Set<number>();
-  for (const w of words) RELATED.forEach((g, i) => { if (g.some((m) => m.split(" ").some((part) => inGroup(w, part)))) groups.add(i); });
-  return groups;
-}
-
 interface Query {
   words: Set<string>;
   groups: Set<number>;
@@ -240,12 +48,6 @@ interface Hit {
   exact: boolean;
   /** The question word this hit answers. */
   asked: string;
-}
-
-/** "donor" and "donors", "nurse" and "nurses", "box" and "boxes": the same word, however short. */
-function isPlural(a: string, b: string): boolean {
-  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
-  return long === `${short}s` || long === `${short}es`;
 }
 
 /**
@@ -304,7 +106,8 @@ const REFERS_BACK = [
   // Time phrases that count from something earlier: "Six months later", "After three months", "Within weeks",
   // "In the first term", "By the summer".
   /^(?:(?:[\w-]+ ){0,2}(?:days?|weeks?|months?|years?|quarters?|terms?) later|after (?:[\w-]+ ){0,2}(?:days?|weeks?|months?|years?|quarters?|terms?)|within (?:a |the )?(?:days?|weeks?|months?|a year|the year)|in the (?:first|second|third|next|following|same) (?:days?|weeks?|months?|years?|quarters?|terms?)|by the (?:summer|spring|autumn|winter|end of))\b/i,
-  /^the (?:new|same|change|changes|result|results|effect|effects|rest|fix|move|outcome|outcomes|switch)\b/i,
+  // "The line was not live..." names something as already known; only a story's first sentence may open that way.
+  /^the\b/i,
   // Connectives that answer or turn on something earlier: "However,", "Instead,", "In response,", "Following the launch,".
   /^(?:however|instead|in response|in turn|afterward|following|nevertheless|nonetheless|therefore|thus|consequently|even so|at first|over time|soon after)\b/i,
 ];
@@ -320,99 +123,6 @@ export function standsAlone(sentence: string): boolean {
  * word with another ending alone (2) is too easy a coincidence, such as "book" and "booked".
  */
 const MIN_SCORE = 3;
-
-/**
- * Questions that ask for a view, a habit or a plan rather than something done. A story bank holds
- * achievements, so these get a draft only when a story contains at least two of the question's own words.
- * Any one of four signs is enough:
- * - Words that always name a view or plan: "style", "philosophy", "approach to", "weakness", "what ... means
- *   to you", "outside work", "your first 90 days".
- * - Words for the hard parts of work ("mistake", "failure", "setback", "conflict", "disagree", "culture",
- *   "values") when no story uses the word. "Describe a time you predicted failures" is a real question if a
- *   story is about failures; "Tell us about a time you disagreed with your manager" is a trick one if none
- *   is. With "your" in front ("your biggest failure"), or as something "you" did ("a time you failed", "a time
- *   you made a mistake"), they ask about the user, not a story's topic, and are answered only from a story the
- *   user titled as a hard moment ("Failed product launch").
- * - Hypothetical framing ("would", "could"), which an achievement never needs.
- * - Present framing ("How do you...", "Why do you...", "Are you...") with no sign of a past example ("Have
- *   you", "a time", "an example", "Tell us about") and not a general "your biggest achievement" question.
- */
-const VIEW_WORDS =
-  /\b(?:style|philosophy|approach to|your approach|weakness(?:es)?|prioriti[sz]\w*|motivat\w*|to you|describe you|see yourself|outside (?:of )?work|difficult (?:colleague|stakeholder|person|people|customer|client|manager|guest|patient)s?|first (?:\d+|thirty|sixty|ninety) days|first (?:week|month|term|year|weeks|months) here)\b/i;
-const HARD_PARTS = /\b(mistakes?|failures?|failed|fail|setbacks?|regrets?|conflicts?|disagree\w*|disagreements?|missed|culture|values)\b/gi;
-const YOUR_HARD_PART =
-  /\byour (?:[\p{L}-]+ ){0,2}(?:mistakes?|failures?|setbacks?|regrets?|conflicts?|disagreements?|culture|values)\b|\byou (?:failed|fail|made (?:a|an) (?:\w+ )?(?:mistake|error)|got (?:it|something) wrong|messed up|missed|fell short|disagreed)\b/iu;
-const PRESENT_FRAME = /\b(?:do you|will you|are you|is your|are your|you think|you feel|can you)\b/i;
-/** Achievements never happen in the conditional, so "would", "could" and "should" always mark a plan, a hypothetical or a pitch. */
-const HYPOTHETICAL = /\b(?:would|could|should)\b/i;
-const PAST_FRAME = /\b(?:have you|has your|had you|did you|a time|an example|tell us about|describe (?:a|an|how you)|walk us through)\b/i;
-
-/**
- * Why a question counts as a view: "hard-moment" when it asks about a mistake, failure, conflict or difficult
- * person (often in the past tense), "view" for a view, habit, plan or hypothetical, or null when it asks for
- * something done.
- */
-export function viewKind(question: string, stories: Story[] = []): "hard-moment" | "view" | null {
-  if (!asksForView(question, stories)) return null;
-  const hard = YOUR_HARD_PART.test(question) || /\bdifficult\b/i.test(question) || [...question.matchAll(HARD_PARTS)].length > 0;
-  return hard && !HYPOTHETICAL.test(question) && !/\b(?:style|philosophy|approach)\b/i.test(question) ? "hard-moment" : "view";
-}
-
-/** True when the question asks for a view, habit or plan. `stories` lets a story's own topic count as fair game. */
-export function asksForView(question: string, stories: Story[] = []): boolean {
-  if (VIEW_WORDS.test(question) || HYPOTHETICAL.test(question)) return true;
-  // A question about the user's own failure or mistake is answerable only from a story the user titled as one.
-  const failureStory = failureStories(question, stories).length > 0;
-  if (YOUR_HARD_PART.test(question) && !failureStory) return true;
-  const storyWords = stories.flatMap((st) => [...contentWords(`${st.title} ${st.sentences.join(" ")}`)]);
-  for (const m of question.matchAll(HARD_PARTS)) {
-    const word = foldForMatch(m[1] ?? "");
-    if (failureStory && FAILURE_QUESTION.test(word)) continue;
-    if (!storyWords.some((w) => w === word || wordsMatch(word, w))) return true;
-  }
-  // "What is your biggest achievement?" is present tense but asks for something done.
-  return PRESENT_FRAME.test(question) && !PAST_FRAME.test(question) && !GENERIC_QUESTION.test(question);
-}
-
-/** A title that says the story is about the user's own hard moment: "Failed product launch", "A mistake I learned from". */
-/** Questions about the user's own failure, mistake or setback (not a conflict or a difficult person). */
-const FAILURE_QUESTION = /\b(?:mistakes?|failures?|failed|fail|setbacks?|regrets?|missed|went wrong|got (?:it|something) wrong|messed up|fell short)\b/i;
-
-/** Words any failure question may carry that say nothing about which failure ("your biggest setback, how did you handle it"). */
-const FAILURE_FRAME = /^(?:biggest|worst|faced?|handled?|handling|learn(?:ed|t)?|lessons?|recover(?:ed)?|overc[ao]me|deal|dealt|respond(?:ed)?|response)$/i;
-
-/**
- * Stories titled as a failure that fit a question about the user's own failure: any such story when the question
- * names nothing else ("a time you made a mistake"); otherwise only one that shares a word with what it names
- * ("a mistake with a customer" needs a story that mentions customers).
- */
-export function failureStories(question: string, stories: Story[]): Story[] {
-  if (!FAILURE_QUESTION.test(question)) return [];
-  const titled = stories.filter((s) => HARD_MOMENT_TITLE.test(s.title));
-  const rest = question.replace(new RegExp(FAILURE_QUESTION.source, "gi"), " ");
-  const named = [...contentWords(rest)].filter((w) => !FAILURE_FRAME.test(w) && !/^(?:something|anything|things?)$/i.test(w));
-  if (named.length === 0) return titled;
-  return titled.filter((s) => {
-    const words = [...contentWords(`${s.title} ${s.sentences.join(" ")}`)];
-    return named.some((w) => words.some((t) => wordsMatch(w, t)));
-  });
-}
-
-const HARD_MOMENT_TITLE = /\b(?:failed|failure of|mistakes?|setbacks?|went wrong|lessons? learned|what i learned)\b/i;
-
-export function hasHardMomentStory(stories: Story[]): boolean {
-  return stories.some((st) => HARD_MOMENT_TITLE.test(st.title));
-}
-
-/** The story the user named: its exact title, or else the first whose title starts with the name, ignoring case and accents. */
-export function findStory(stories: Story[], name: string): Story | undefined {
-  const wanted = foldForMatch(name);
-  if (!wanted) return undefined;
-  return stories.find((st) => foldForMatch(st.title) === wanted) ?? stories.find((st) => foldForMatch(st.title).startsWith(wanted));
-}
-
-/** Questions that ask for any strong example; when nothing matches by word, the first story answers them. */
-const GENERIC_QUESTION = /\b(?:achievement|achievements|accomplish\w*|proud|proudest|biggest|impact\w*|success\w*|best work|strongest|most significant|highlight)\b/i;
 
 export interface StoryPick {
   story: Story;
@@ -487,6 +197,9 @@ export interface Run {
   endsOnResult: boolean;
   /** Holds a sentence with one of the question's own words, not only a related word. */
   ownWord?: boolean;
+  /** Its word count and number of sentences, when already known (so a long run is never counted twice). */
+  words?: number;
+  sentences?: number;
 }
 
 /**
@@ -504,9 +217,9 @@ export function betterRun(a: Run, b: Run): boolean {
   if (a.fits !== b.fits) return a.fits;
   if (a.fits && Boolean(a.ownWord) !== Boolean(b.ownWord)) return Boolean(a.ownWord);
   if (a.fits && a.endsOnResult !== b.endsOnResult) return a.endsOnResult;
-  if (a.fits) return a.score > b.score || (a.score === b.score && a.run.length > b.run.length);
-  const aWords = countWords(a.run.join(" "));
-  const bWords = countWords(b.run.join(" "));
+  if (a.fits) return a.score > b.score || (a.score === b.score && (a.sentences ?? a.run.length) > (b.sentences ?? b.run.length));
+  const aWords = a.words ?? countWords(a.run.join(" "));
+  const bWords = b.words ?? countWords(b.run.join(" "));
   return aWords < bWords || (aWords === bWords && a.score > b.score);
 }
 
@@ -546,7 +259,8 @@ export function selectStories(
     score: r.score, exact: exactHits(r.hs), ctx: r.ctx, breadth: r.breadth, figures: numbers(r.story), index: r.index,
   });
   // A view question is a view whatever else it contains: "your biggest weakness" is not a general achievement question.
-  const view = asksForView(question, stories);
+  const fitting = failureStories(question, stories);
+  const view = asksForView(question, stories, fitting);
 
   const scored = stories
     .map((story, index) => {
@@ -561,8 +275,11 @@ export function selectStories(
       return { story, index, hs, score: discounted + titleBonus, bar: score(hs) + titleBonus, ctx, breadth: breadth(q, texts[index] ?? "") };
     })
     .sort((a, b) => compareCandidates(candidate(a), candidate(b)));
-  // A view question needs two of its own words in the story; anything else needs one word or a related word.
-  const ranked = scored.filter((r) => (view ? exactHits(r.hs) >= 2 : r.bar >= MIN_SCORE));
+  // A view question needs two of its own words in the story; anything else needs one word or a related word. A
+  // question about the user's own hard moment ("a time you failed", "a time you disagreed") is never answered by
+  // word matching: only from a failure-titled story (below) or with --story.
+  const yourHardMoment = view && YOUR_HARD_PART.test(question);
+  const ranked = yourHardMoment ? [] : scored.filter((r) => (view ? exactHits(r.hs) >= 2 : r.bar >= MIN_SCORE));
 
   let fallback: Selection["fallback"] = false;
   let chosen = false;
@@ -574,9 +291,8 @@ export function selectStories(
     if (!match) return null;
     first = match;
     chosen = true;
-  } else if (!view && failureStories(question, stories).length > 0) {
+  } else if (!view && fitting.length > 0) {
     // A question about the user's own failure goes to a story they titled as one, the best-matching if several.
-    const fitting = failureStories(question, stories);
     first = scored.find((r) => fitting.includes(r.story));
     if (!first) return null;
     fallback = "hard-moment";
@@ -614,21 +330,32 @@ export function selectStories(
   // holds a match is over the limit, every longer run from the same start is longer and still over, so it can
   // never win and the loop moves on.
   let best: Run = { run: s.slice(0, 1), score: -1, fits: fits(wordCounts[0] ?? 0), endsOnResult: s.length === 1 };
+  // Running totals, so a run's score, length and matches come from two lookups, and the first matching sentence at or
+  // after each start, so a run with no match is never built. Each start then builds only runs that fit, plus the
+  // first that does not: linear in the story's length for a given word limit.
+  const sum = (xs: number[]) => xs.reduce<number[]>((acc, x) => (acc.push((acc.at(-1) ?? 0) + x), acc), [0]);
+  const weightSum = sum(weights);
+  const wordSum = sum(wordCounts);
+  const ownSum = sum(ownWords.map((o) => (o ? 1 : 0)));
+  const nextMatch: number[] = new Array(s.length + 1).fill(s.length);
+  for (let i = s.length - 1; i >= 0; i--) nextMatch[i] = matches[i] ? i : (nextMatch[i + 1] ?? s.length);
   for (let start = 0; start < s.length; start++) {
     if (!canStart[start]) continue;
     const longest = opts.maxWords === undefined ? Math.min(s.length, start + MAX_SENTENCES) : s.length;
-    let total = 0;
-    let words = 0;
-    let hasMatch = false;
-    let own = false;
-    for (let end = start + 1; end <= longest; end++) {
-      total += weights[end - 1] ?? 0;
-      words += wordCounts[end - 1] ?? 0;
-      hasMatch ||= matches[end - 1] ?? false;
-      own ||= ownWords[end - 1] ?? false;
-      if (anyMatch && !hasMatch) continue;
-      const candidate: Run = { run: s.slice(start, end), score: total, fits: fits(words), endsOnResult: end === s.length, ownWord: own };
-      if (best.score < 0 || betterRun(candidate, best)) best = candidate;
+    const firstEnd = anyMatch ? (nextMatch[start] ?? s.length) + 1 : start + 1;
+    for (let end = firstEnd; end <= longest; end++) {
+      const words = (wordSum[end] ?? 0) - (wordSum[start] ?? 0);
+      const candidate: Run = {
+        run: [],
+        words,
+        sentences: end - start,
+        score: (weightSum[end] ?? 0) - (weightSum[start] ?? 0),
+        fits: fits(words),
+        endsOnResult: end === s.length,
+        ownWord: (ownSum[end] ?? 0) - (ownSum[start] ?? 0) > 0,
+      };
+      // The sentences are copied only for a new best, so a long run that loses costs nothing.
+      if (best.score < 0 || betterRun(candidate, best)) best = { ...candidate, run: s.slice(start, end) };
       if (!candidate.fits) break;
     }
   }

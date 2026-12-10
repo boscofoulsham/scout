@@ -51,7 +51,7 @@ jobs:
           done
 
   mutants:
-    name: Mutation tests for scout answer (every rule must be caught)
+    name: Mutation tests for scout answer (every listed rule must be caught)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

@@ -47,6 +47,9 @@ How `scout answer` and its eval changed over seventeen rounds of independent rev
 | 18 | test, 180 cases, first run | 0.922 | 0.935 | 1 | 1 | 1 |
 | 18 | test, 180 cases | 0.922 | 0.952 | 1 | 1 | 1 |
 | 18 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
+| 19 | dev, 116 cases | 0.966 | 0.927 | 1 | 1 | 1 |
+| 19 | test, 188 cases | 0.926 | 0.953 | 1 | 1 | 1 |
+| 19 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
 
 `candidates_include` (the right story suggested or listed) was 0.95 on test in round 5, exactly at its gate, 0.957 in round 6, 0.959 in round 7 and 0.963 in round 8 (1 on dev each time). `verbatim` scored 1 on every test run since round 4, `draft_has_match` 1 on test in rounds 7 and 8, and `within_limit` 1 on test in rounds 8 and 9 (on dev, its first run caught one over-limit draft before the round-8 fix). In round 9, `candidates_include` was 0.978, `tight_limit` 1 (its first dev run caught one draft longer than needed, which the round-9 fix removed) and `result_included` 1.
 
@@ -148,7 +151,7 @@ What changed between rounds:
   - The message about matches left out no longer blames only the word limit.
   - `mutants.ts` grew from 124 to 228 mutants: abbreviations, bullets, sentence ends, every view, hard-moment, tense, hypothetical, general-question and failure-title word, and the command's own guards. Each has a unit test. Two alternatives that could never matter on their own ("means to you" inside "to you", "what have you" inside "have you") were removed rather than tested.
   - The README notes that the test split has been read every round; the browser guide says to check the page's address before entering personal details.
-  - The mutation run found a performance bug. With the bank-size limit removed it hung, and timing showed why: choosing the run of sentences rescored every sentence of every candidate run, so a 200-sentence story took 26 seconds, well within the size limit. Sentences are now scored once and runs built with running totals, stopping once a run with a match is over the limit; 200 sentences take under 50 ms and a bank at the 200 KB limit about half a second. A speed test and a mutant guard it, and the mutation run now works on a temporary copy with a three-minute limit per command, after two runs were cut off mid-way by environment restarts (one left a mutated line in the command file, which was found and restored).
+  - The mutation run found a performance bug. With the bank-size limit removed it hung, and timing showed why: choosing the run of sentences rescored every sentence of every candidate run, so a 200-sentence story took 26 seconds, well within the size limit. Sentences are now scored once and runs built with running totals, stopping once a run with a match is over the limit; 200 sentences take under 50 ms and a bank at the 200 KB limit about half a second. (Corrected in round 19: that held for many short stories, but one 167 KB story whose only match was its last sentence still took 19 seconds.) A speed test and a mutant guard it, and the mutation run now works on a temporary copy with a three-minute limit per command, after two runs were cut off mid-way by environment restarts (one left a mutated line in the command file, which was found and restored).
 
 - **Round 18**, after a review found that a failure-titled story never answered "a time you made a mistake", that connectives ("However,", "After three months,", "Instead,") could open a draft mid-story, and that the docs overclaimed:
   - A question about your own failure, mistake or setback is answered from a story whose title says it is one, the best-matching if several, as long as the story mentions anything else the question names ("a mistake with a customer" needs customers in it). The output says why that story was used. Disagreements and difficult people still get no draft.
@@ -157,6 +160,18 @@ What changed between rounds:
   - The docs no longer say the fresh split was run once (it has been re-run every round since round 14), the "That spring" example was wrong (any "that" blocks a sentence), and two related words outranking one exact word is now listed as a known limit.
   - `mutants.ts` grew from 230 to 281 mutants: the new failure rules and words, each connective and time phrase, and eight rules the round-17 review broke without any test noticing (### subheadings, control characters in the draft, `--story` never weak, the shared-word discount needing three stories, sentence splits before a currency sign, list numbers past 9, and the figures tie-break and its input).
   - 5 held-out test cases on a new bank (`bank-connect.md`) were written before the round's changes; one label ("Describe a time you disagreed with your manager." expects no draft) was corrected before any run. After the first run, one older test case ("a mistake with a customer") drafted from a failure story that never mentions customers; the rule was narrowed (the story must mention what the question names) rather than the label changed.
+
+- **Round 19**, after a review found markdown and HTML comments copied into drafts, a "failed launch you led" question answered from a story whose text merely says a site "failed", a 19-second case, and nine rules its own mutants could break unnoticed:
+  - Text that is not the user's own prose never reaches a draft: HTML comments (a private note in a comment used to be copied), quotes, tables, code blocks, footnote and link definitions, rules, images, footnote marks, struck-through text, HTML tags and task boxes. A link keeps its text. The eval's `verbatim` and `no_markdown` checks were widened to match, and `no_markdown` now names what it checks.
+  - A failure word ("failed", "mistake") makes a story fair game from its text only if that story also shares another of the question's words, so "predict pump failures" still works and "a failed product launch you led" no longer drafts the accessibility story.
+  - Writing a test for that found a second path: "a time you failed an audit" was drafted from a story whose audit failed, because the question passed as a view with two of its words in the story. A question about your own hard moment ("you failed", "you disagreed") is now never answered by word matching, only from a failure-titled story or with `--story`.
+  - A failure question that names something no failure-titled story mentions now says so ("your story titled as a failure ... does not mention it") instead of suggesting you title a story as a failure.
+  - Any sentence opening "The ..." no longer opens a draft mid-story ("The line was not live for nine days" with no line mentioned before). The eval's coherence rule does the same.
+  - Choosing the run of sentences now uses running totals, jumps straight to the first matching sentence, and copies sentences only for a new best: the 19-second story takes about half a second, with a test for it.
+  - Four related-word groups (fundraising, accessibility, retention, onboarding) came from the reviewer's misses; all 30 of their questions and their bank are now dev cases.
+  - `answer.ts` was split: reading the bank (`story-bank.ts`), word matching (`words.ts`) and question kinds (`question.ts`). The failure check runs once per question.
+  - `mutants.ts` grew from 281 to 307: the markup rules, the new run loop, a direct test per related-word group (removing one group used to move a split's score without crossing its gate), and the reviewer's nine survivors. Two of those could never change a result and were removed instead: a length guard in the verb rule, and a third weak-match message that a draft holding a matching sentence never reaches.
+  - 8 held-out test cases on a new wiki-style bank (`bank-markup.md`) were labelled before their first run, but written after this round's changes.
 
 ## Independent reviewers' own questions
 
@@ -180,5 +195,6 @@ Independent reviewers' own questions, on banks written in other styles, scored l
 | 16 | 77% (20 of 26) | 85% (22 of 26) | 14 of 16 |
 | 17 | 90% (27 of 30) | 93% (28 of 30) | 14 of 15 |
 | 18 | not kept (the round-17 review's own counts were lost in an environment restart) | not kept | not kept |
+| 19 | 69% (11 of 16) | 88% (14 of 16) | 12 of 14 |
 
 Before round 12 the count was of all outcomes, not only answerable questions right first time.

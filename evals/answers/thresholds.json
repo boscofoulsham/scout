@@ -54,6 +54,6 @@
   },
   "no_markdown": {
     "min": 1,
-    "about": "drafts with no markdown marks left in them"
+    "about": "drafts with no emphasis, code, link, image, footnote, task box, struck text, HTML, quote mark or table pipe left in them"
   }
 }

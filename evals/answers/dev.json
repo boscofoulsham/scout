@@ -1,5 +1,5 @@
 {
-  "_note": "Labelled before the first run. expect is the story title a careful person would answer from, or null when no story fits. context is a lead's title and description that should not change the pick. Cases after the first 34 come from the round-2 reviewer's reports, so they count as seen. Round 4 added the charity and nursing banks and the round-3 reviewer's failing questions, so they count as seen. Round 5 added a product bank like the round-4 reviewer's and their failing questions, so they count as seen. Round 6 added a data bank like the round-5 reviewer's (long sentences, Ltd., an identifier with underscores) and their failing questions. Round 7 added the round-6 reviewer's one-word-match questions. Round 8 added a small STAR-format bank like the round-7 reviewer's. Round 10 relabelled one case (see its note) and added the round-9 reviewer's examples. Round 12 added the round-11 reviewer's examples. Round 15 added the round-14 reviewer's 'showed' questions.",
+  "_note": "Labelled before the first run. expect is the story title a careful person would answer from, or null when no story fits. context is a lead's title and description that should not change the pick. Cases after the first 34 come from the round-2 reviewer's reports, so they count as seen. Round 4 added the charity and nursing banks and the round-3 reviewer's failing questions, so they count as seen. Round 5 added a product bank like the round-4 reviewer's and their failing questions, so they count as seen. Round 6 added a data bank like the round-5 reviewer's (long sentences, Ltd., an identifier with underscores) and their failing questions. Round 7 added the round-6 reviewer's one-word-match questions. Round 8 added a small STAR-format bank like the round-7 reviewer's. Round 10 relabelled one case (see its note) and added the round-9 reviewer's examples. Round 12 added the round-11 reviewer's examples. Round 15 added the round-14 reviewer's 'showed' questions. Round 19 added the round-18 reviewer's bank (bank-notes.md, with links, a quote and summaries) and all 30 of their questions, with their labels.",
   "banks": {
     "jobs": "../../examples/jobs/story-bank.md",
     "sales": "bank-sales.md",
@@ -7,7 +7,8 @@
     "nursing": "bank-nursing.md",
     "product": "bank-product.md",
     "data": "bank-data.md",
-    "star": "bank-star-dev.md"
+    "star": "bank-star-dev.md",
+    "notes": "bank-notes.md"
   },
   "cases": [
     {
@@ -445,6 +446,156 @@
     {
       "bank": "jobs",
       "q": "Tell us about a time you showed resilience.",
+      "expect": null
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a time you improved accuracy in a warehouse.",
+      "expect": "2022 — Warehouse pick errors"
+    },
+    {
+      "bank": "notes",
+      "q": "Describe a time you reduced errors in a process.",
+      "expect": "2022 — Warehouse pick errors"
+    },
+    {
+      "bank": "notes",
+      "q": "Give an example of how you cut returns costs.",
+      "expect": "2022 — Warehouse pick errors"
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a fundraising success.",
+      "expect": "2023 — Grant bid that won £40k"
+    },
+    {
+      "bank": "notes",
+      "q": "Describe a time you wrote a winning grant application.",
+      "expect": "2023 — Grant bid that won £40k"
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a time you made a service more accessible to disabled users.",
+      "expect": "2023 — Website accessibility fixes"
+    },
+    {
+      "bank": "notes",
+      "q": "Describe a time you fixed problems on a website.",
+      "expect": "2023 — Website accessibility fixes"
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a time you improved volunteer retention.",
+      "expect": "2024 — Induction for new volunteers"
+    },
+    {
+      "bank": "notes",
+      "q": "How have you helped new starters settle in?",
+      "expect": "2024 — Induction for new volunteers"
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a time you made sure shifts were covered.",
+      "expect": "2021 — Helpline volunteer rota (Riverside Example Trust)"
+    },
+    {
+      "bank": "notes",
+      "q": "Describe how you improved scheduling for a helpline.",
+      "expect": "2021 — Helpline volunteer rota (Riverside Example Trust)"
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a time you translated a product into another language.",
+      "expect": "2024 — Welsh translation of the menu app"
+    },
+    {
+      "bank": "notes",
+      "q": "Describe a time you served customers who speak Welsh.",
+      "expect": "2024 — Welsh translation of the menu app"
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a time you made a mistake when planning something.",
+      "expect": "Lessons learned: the delayed office move"
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a setback with a supplier.",
+      "expect": "Lessons learned: the delayed office move"
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a time you interviewed people to understand a problem.",
+      "expect": "2024 — Induction for new volunteers"
+    },
+    {
+      "bank": "notes",
+      "q": "What is your management style?",
+      "expect": null
+    },
+    {
+      "bank": "notes",
+      "q": "How would you handle an angry customer?",
+      "expect": null
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a time you disagreed with your manager.",
+      "expect": null
+    },
+    {
+      "bank": "notes",
+      "q": "Describe a conflict within your team and how you resolved it.",
+      "expect": null
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a time you failed to hit a sales target.",
+      "expect": null
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a mistake you made with a customer's data.",
+      "expect": null
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a time you negotiated a pay rise.",
+      "expect": null
+    },
+    {
+      "bank": "notes",
+      "q": "Describe your experience with Kubernetes in production.",
+      "expect": null
+    },
+    {
+      "bank": "notes",
+      "q": "Why do you want to work here?",
+      "expect": null
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a time you dealt with a difficult colleague.",
+      "expect": null
+    },
+    {
+      "bank": "notes",
+      "q": "What are your career plans for the next five years?",
+      "expect": null
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a time you managed a large engineering team.",
+      "expect": null
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a failed product launch you led.",
+      "expect": null
+    },
+    {
+      "bank": "notes",
+      "q": "Tell us about a time you missed a deadline on a software release.",
       "expect": null
     }
   ]

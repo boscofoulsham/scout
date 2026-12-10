@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { asksForView, failureStories, betterRun, hasHardMomentStory, compareCandidates, draftAnswer, findStory, rankPoints, sentenceWeight, viewKind, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
+import { asksForView, failureStories, betterRun, failureFit, stripMarkup, compareCandidates, draftAnswer, findStory, rankPoints, sentenceWeight, viewKind, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
 
 const BANK = `# Intro that belongs to no story
 
@@ -356,7 +356,7 @@ describe("question kinds, word by word (killing mutants)", () => {
   it.each(["Failed launch", "Failure of a launch", "Mistakes I made", "Setbacks", "What went wrong", "Lessons learned", "What I learned"])(
     "counts a story titled %s as the user's own hard moment",
     (title) => {
-      expect(hasHardMomentStory(parseStoryBank(`## ${title}\n\nI ran it.\n`))).toBe(true);
+      expect(failureFit("Tell us about a time you made a mistake.", parseStoryBank(`## ${title}\n\nI ran it.\n`))?.titled).toHaveLength(1);
     },
   );
 
@@ -513,7 +513,7 @@ describe("every rule has a test (killing mutants from evals/answers/mutants.ts)"
   });
 
   it("says when the story matched more than the drafted sentences hold", () => {
-    const bank = "## Bid\n\nI wrote a funding bid for the trust that won £64,000 over three years for the youth service. The trustees later asked me to train two other staff in bid writing.\n";
+    const bank = "## Bid\n\nI wrote a funding bid for the trust that won £64,000 over three years for the youth service. Our trustees asked me to train two other staff in bid writing.\n";
     const a = draftAnswer(bank, "Describe a successful funding bid you wrote.", { maxWords: 15, bannedWords: [] });
     expect(a?.storyMatched.length).toBeGreaterThan(a?.matched.length ?? 0);
     expect(a?.weak).toBe(false);
@@ -610,6 +610,142 @@ describe("rules a round-17 review could break unnoticed", () => {
   it("prefers the story with figures when everything else ties", () => {
     const bank = parseStoryBank("## One\n\nI cut supplier costs.\n\n## Two\n\nI cut supplier costs by 12%.\n");
     expect(selectStories(bank, "How have you cut supplier costs?")?.pick.story.title).toBe("Two");
+  });
+});
+
+describe("rules a round-18 review could break unnoticed", () => {
+  it("counts another ending as a full match only on words of six letters or more", () => {
+    expect(selectStories(parseStoryBank("## Walls\n\nI paint walls for the council.\n"), "Have you painted murals?")).toBeNull();
+    expect(selectStories(parseStoryBank("## Bikes\n\nI repair bikes for the council.\n"), "Have you repaired roofs?")?.pick.story.title).toBe("Bikes");
+  });
+
+  it("counts a plural in -es as the same word (dish, dishes)", () => {
+    expect(selectStories(parseStoryBank("## Stock\n\nI washed dishes for the cafe.\n"), "Tell us about a dish.")?.pick.story.title).toBe("Stock");
+  });
+
+  it("does not match on 'dealt with'", () => {
+    const a = draftAnswer("## Desk\n\nI dealt with complaints from customers.\n", "Tell us about a time you dealt with customer complaints.", OPTS);
+    expect(a?.matched.join(" ")).not.toContain("dealt");
+  });
+
+  it("lets a lead pick a story for a general question only on a real match", () => {
+    const bank = parseStoryBank("## Shop\n\nI ran a shop.\n\n## Classrooms\n\nI painted classrooms.\n");
+    expect(selectStories(bank, "What is your biggest achievement?", "We paint schools.")?.fallback).toBe("first-story");
+    expect(selectStories(bank, "What is your biggest achievement?", "We have classrooms.")?.fallback).toBe("lead");
+  });
+
+  it("treats 'your approach to' a hard topic as a view, not a hard moment", () => {
+    expect(viewKind("What is your approach to conflict?")).toBe("view");
+    expect(viewKind("What is your philosophy on mistakes?")).toBe("view");
+  });
+
+  it("does not count 'anything' as something a failure question names", () => {
+    expect(failureFit("Tell us about anything that went wrong.", [])?.named).toEqual([]);
+  });
+});
+
+describe("markdown that is not prose", () => {
+  it.each([
+    ["I set up a [calendar](https://example.org/rota).", "I set up a calendar."],
+    ["I set up a [calendar][rota].", "I set up a calendar."],
+    ["I drew a chart ![chart](c.png) of it.", "I drew a chart  of it."],
+    ["I drew ![chart][c] it.", "I drew  it."],
+    ["I cut costs.[^1]", "I cut costs."],
+    ["I cut costs by ~~£3k~~ £5k.", "I cut costs by  £5k."],
+    ["See <https://example.org> now.", "See https://example.org now."],
+    ["I wrote <b>this</b> fast.<br/>", "I wrote this fast."],
+    ["[x] I trained 12 leads.", "I trained 12 leads."],
+  ])("strips %s", (input, output) => expect(stripMarkup(input)).toBe(output));
+
+  it("leaves out HTML comments, quotes, tables, footnote and link definitions, rules and code blocks", () => {
+    const bank = [
+      "## Rota", "", "<!-- private note: salary 50k -->", "I replaced the sheet with a shared calendar.",
+      "> \"I can't book a class\" said a member.", "", "| Year | Saving |", "|---|---|", "| 2022 | £3k |", "",
+      "<!--", "a note over", "two lines -->", "```", "SELECT * FROM shifts;", "```", "~~~~", "~~~ inner", "~~~~",
+      "---", "* * *", "[^1]: Source: a report.", "[site]: https://example.org", "", "- [ ] I trained 12 leads.",
+    ].join("\n");
+    expect(parseStoryBank(bank)[0]?.sentences).toEqual(["I replaced the sheet with a shared calendar.", "I trained 12 leads."]);
+  });
+
+  it("drops an unclosed comment to the end of the file", () => {
+    expect(parseStoryBank("## A\n\nI ran a stall.\n<!-- draft notes\nI sold 40 boxes.\n")[0]?.sentences).toEqual(["I ran a stall."]);
+  });
+
+  it("keeps sentences that merely mention arrows or pipes inside a line", () => {
+    expect(parseStoryBank("## A\n\nI cut wait times from > 2 weeks to 3 days.\n")[0]?.sentences).toEqual(["I cut wait times from > 2 weeks to 3 days."]);
+  });
+});
+
+describe("speed on a long story", () => {
+  it("drafts a 6,000-sentence story whose only match is its last sentence in under 3 s", () => {
+    const bank = `## Big\n\n${Array.from({ length: 6000 }, (_, i) => `Item ${i} was handled here.`).join(" ")} I cut costs by £5k.\n`;
+    const t = Date.now();
+    const a = draftAnswer(bank, "Tell us about cutting costs.", { maxWords: 120, bannedWords: [] });
+    expect(Date.now() - t).toBeLessThan(3000);
+    expect(a?.text).toContain("I cut costs by £5k.");
+  });
+});
+
+describe("noun-led openers", () => {
+  it("never opens a draft mid-story on 'The ...'", () => {
+    expect(standsAlone("The line was not live for nine days.")).toBe(false);
+    expect(standsAlone("Then line was fixed.")).toBe(false);
+    expect(standsAlone("Theatre sales grew.")).toBe(true);
+  });
+});
+
+describe("each related-word group links a question to a story on its own", () => {
+  it.each([
+    ["How have you reduced spending?", "I saved £5k on paper."],
+    ["How have you grown revenue?", "Upsell deals rose by 20%."],
+    ["Tell us about your analytics work.", "I built a dashboard for the board."],
+    ["How have you improved a workflow?", "I wrote a checklist for handoffs."],
+    ["How have you worked with stakeholders?", "I ran meetings between departments."],
+    ["How have you supported clients?", "I answered customers within a day."],
+    ["Tell us about negotiating.", "I switched supplier for paper."],
+    ["Tell us about your leadership.", "I managed four people."],
+    ["Tell us about a conference.", "I staffed a booth at an expo."],
+    ["How have you mentored people?", "I coached four juniors."],
+    ["Tell us about something you built.", "I launched an app."],
+    ["Tell us about a fundraising success.", "I won a grant of £40k."],
+    ["How have you made a website accessible?", "I fixed every WCAG issue on our site."],
+    ["How have you improved retention?", "Dropout fell to 15%."],
+    ["How have you helped newcomers?", "I wrote an induction pack."],
+  ])("%s -> %s", (question, text) => {
+    const picked = selectStories(parseStoryBank(`## Story\n\n${text}\n`), question);
+    expect(picked?.matched.join(" ")).toContain("related:");
+  });
+});
+
+describe("failure words in a story's text (round 19)", () => {
+  it("does not answer 'a failed launch you led' from a story whose site merely failed checks", () => {
+    const bank = parseStoryBank("## Accessibility\n\nOur booking site failed basic checks. I fixed 37 issues.\n");
+    expect(selectStories(bank, "Tell us about a failed product launch you led.")).toBeNull();
+    expect(selectStories(bank, "Tell us about checks that failed on a site.")?.pick.story.title).toBe("Accessibility");
+  });
+
+  it.each(["Tell us about a time you failed an audit.", "Tell us about when you fail an audit."])(
+    "treats '%s' as your own failure even when a story's audit failed",
+    (question) => expect(selectStories(parseStoryBank("## Audit\n\nOur audit failed in March. I fixed the ledger.\n"), question)).toBeNull(),
+  );
+});
+
+describe("choosing the run of sentences (round 19)", () => {
+  it("when nothing fits, keeps the shortest run even if a longer one comes later", () => {
+    const bank = "## Costs\n\nCosts fell by a third.\n\nI cut costs across all twelve depots last year.\n";
+    expect(draftAnswer(bank, "Tell us about costs.", { maxWords: 3, bannedWords: [] })?.text).toBe("Costs fell by a third.");
+  });
+
+  it("scores a run on its own sentences, not on those before it", () => {
+    const bank = "## Paper\n\nI cut supplier costs.\n\nCosts fell.\n\nWe moved office later that year and hired more staff.\n";
+    expect(draftAnswer(bank, "How have you cut supplier costs?", { maxWords: 5, bannedWords: [] })?.text).toBe("I cut supplier costs.");
+  });
+
+  it("stops each run once it is over the limit (25,000 matching sentences in under 4 s)", () => {
+    const bank = `## Big\n\n${Array.from({ length: 25_000 }, (_, i) => `Costs fell ${i}.`).join(" ")}\n`;
+    const t = Date.now();
+    draftAnswer(bank, "Tell us about cutting costs.", { maxWords: 120, bannedWords: [] });
+    expect(Date.now() - t).toBeLessThan(4000);
   });
 });
 
