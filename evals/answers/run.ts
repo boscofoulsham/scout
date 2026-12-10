@@ -210,7 +210,7 @@ function flatten(bank: string): string {
   let out = "";
   let inFence = false;
   /** A quote, table, HTML block or definition runs on to the next blank line (lazy continuation). */
-  let inBlock: false | "table" | "other" = false;
+  let inBlock: false | "table" | "html" | "other" = false;
   let prevBlank = true;
   const lines = bank
     .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, "")
@@ -238,8 +238,10 @@ function flatten(bank: string): string {
       out += " ¶";
       continue;
     }
-    // A table stops at the first line with no "|"; a quote, HTML block or definition at the next blank line.
+    // A table stops at the first line with no "|"; an HTML block at the next blank line; a quote or definition also
+    // at a line that starts a list, heading, fence or rule (CommonMark's lazy continuation stops there).
     if (inBlock === "table" && !raw.includes("|")) inBlock = false;
+    if (inBlock === "other" && !/^\s{0,3}>/.test(raw) && /^\s*(?:[-*+]\s+\S|1[.)]\s+\S|#{1,6}\s|```|~~~|([-*_])(?:\s*\1){2,}\s*$)/.test(raw)) inBlock = false;
     if (inBlock) continue;
     // Not the user's prose: quotes, tables (with or without a leading pipe), HTML blocks, definitions, indented
     // code after a blank line, rules, bold-only lines, and the text line of a setext heading.
@@ -249,12 +251,14 @@ function flatten(bank: string): string {
     const tableStart = raw.includes("|") && /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/.test(next) && next.includes("-");
     const htmlBlock = /^\s{0,3}<\/?(?:address|article|aside|blockquote|body|center|details|dialog|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|head|header|hr|html|iframe|legend|li|main|menu|nav|ol|p|pre|script|section|style|summary|table|tbody|td|textarea|tfoot|th|thead|title|tr|ul)\b/i.test(raw) || (!prevText && /^\s{0,3}<\/?[a-zA-Z][^<>]*>\s*$/.test(raw));
     if (/^\s{0,3}(?:>|\[[^\]]+\]:|\|)/.test(raw) || htmlBlock || tableStart) {
-      inBlock = tableStart || /^\s{0,3}\|/.test(raw) ? "table" : "other";
+      inBlock = tableStart || /^\s{0,3}\|/.test(raw) ? "table" : htmlBlock ? "html" : "other";
       prevText = false;
       out += " ¶";
       continue;
     }
-    if ((wasBlank && !listItem && /^(?: {4}|\t)/.test(raw)) || /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(raw) || /^\s{0,3}(\*\*|__)[^*_]+\1\s*$/.test(raw)) {
+    // A bold-only line is a sub-heading only at the start of a paragraph and without a full stop.
+    const boldHeading = !prevText && /^\s{0,3}(\*\*|__)[^*_]+\1\s*$/.test(raw) && !/[.!?:][*_]*\s*$/.test(raw);
+    if ((wasBlank && !listItem && /^(?: {4}|\t)/.test(raw)) || /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(raw) || boldHeading) {
       out += " ¶";
       continue;
     }

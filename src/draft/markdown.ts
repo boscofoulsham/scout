@@ -44,40 +44,48 @@ function fenceClosers(lines: string[]): (mark: string, after: number) => boolean
   return (mark, after) => (longest[mark[0] ?? "`"]?.[after + 1] ?? 0) >= mark.length;
 }
 
+/** Whether a line starts a block that ends a lazy continuation (of a quote, a definition or a list item's text). */
+function startsBlock(line: string): boolean {
+  const item = LIST_ITEM.exec(line);
+  const listStart = item !== null && !BLANK.test(line.slice(item[0].length)) && (item[1] === undefined || item[1] === "1");
+  return BLANK.test(line) || ATX.test(line) || FENCE.test(line) || RULE.test(line) || QUOTE.test(line) || HTML_BLOCK_TAG.test(line) || listStart;
+}
+
+const indentOf = (line: string) => /^ */.exec(line)?.[0].length ?? 0;
+
 /**
- * The blocks of a markdown document, in order. It follows CommonMark with GitHub's tables and strikethrough,
- * except where a slip in a notes file would otherwise hide the user's stories or prose:
+ * The blocks of a markdown document, in order. It follows CommonMark with GitHub's tables and strikethrough, list
+ * items read as documents of their own (so a quote or code block inside an item is left out like any other), except
+ * where a slip in a notes file would otherwise hide the user's stories or prose:
  *   - a code fence or HTML comment that never closes ends at the next "#" or "##" heading;
  *   - a table ends at the first line without a "|";
  *   - "---" under a line that ends a sentence (".", "!" or "?") is a rule, not a heading;
- *   - a line that is only bold text is a sub-heading.
+ *   - a paragraph that is only bold text, with no full stop, is a sub-heading.
  */
 export function readBlocks(markdown: string): MarkdownBlock[] {
-  const lines = clean(markdown).split(/\r?\n/);
+  const lines = clean(markdown)
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^[ \t]+/, (lead) => lead.replace(/\t/g, "    ")));
+  return readLines(withoutComments(lines), 0);
+}
+
+/**
+ * How deep list items are read as documents of their own. Notes rarely nest past three levels; past eight, an
+ * item's lines are read as text in place, which keeps reading quick and the stack shallow whatever the input.
+ */
+const MAX_NESTING = 8;
+
+function readLines(lines: string[], depth: number): MarkdownBlock[] {
   const closes = fenceClosers(lines);
   const blocks: MarkdownBlock[] = [];
   let para: string[] = [];
   /** What the current non-prose block is, so its lazy continuation lines are skipped too. */
   let skipping: "quote" | "table" | "html" | "definition" | null = null;
   let fence: string | null = null;
-  let inList = false;
-  /** Whether the open paragraph is a list item (where the next item may have any number). */
-  let paraIsItem = false;
-  let itemIndent = 0;
   let afterBlank = true;
   const flush = () => {
     if (para.length) blocks.push({ kind: "prose", text: para.join("\n") });
     para = [];
-    paraIsItem = false;
-  };
-  /** Skips from line n to the line holding `end` (or to just before the next story heading if none does). */
-  const skipTo = (n: number, end: string): number => {
-    let k = n;
-    while (k < lines.length && !(lines[k] ?? "").includes(end)) {
-      if (k > n && STORY_HEADING.test(lines[k] ?? "")) return k - 1;
-      k++;
-    }
-    return Math.min(k, lines.length - 1);
   };
   for (let n = 0; n < lines.length; n++) {
     const line = lines[n] ?? "";
@@ -88,24 +96,16 @@ export function readBlocks(markdown: string): MarkdownBlock[] {
       continue;
     }
     if (BLANK.test(line)) {
-      // A comment opened in this paragraph and still open runs on past the blank line, to its "-->".
-      const open = para.length > 0 && opensComment(para.join("\n"));
       flush();
       skipping = null;
       afterBlank = true;
-      if (open) {
-        n = skipTo(n, "-->");
-        const rest = (lines[n] ?? "").slice((lines[n] ?? "").indexOf("-->") + 3);
-        if ((lines[n] ?? "").includes("-->") && !BLANK.test(rest)) {
-          para.push(rest.trim());
-          afterBlank = false;
-        }
-      }
       continue;
     }
     const wasBlank = afterBlank;
     afterBlank = false;
+    // A table stops at the first line without a "|"; a quote or a definition at a line that starts another block.
     if (skipping === "table" && !line.includes("|")) skipping = null;
+    if ((skipping === "quote" || skipping === "definition") && !QUOTE.test(line) && startsBlock(line)) skipping = null;
     if (skipping) continue;
     const fenceMark = FENCE.exec(line)?.[1];
     if (fenceMark) {
@@ -114,38 +114,58 @@ export function readBlocks(markdown: string): MarkdownBlock[] {
       else while (n + 1 < lines.length && !STORY_HEADING.test(lines[n + 1] ?? "")) n++;
       continue;
     }
-    if (BOLD_LINE.test(line)) {
-      flush();
+    if (para.length === 0 && BOLD_LINE.test(line) && !/[.!?:][*_]*[ \t]*$/.test(line)) {
       blocks.push({ kind: "heading", level: 6, text: line.trim() });
       continue;
     }
     const item = LIST_ITEM.exec(line);
     // In CommonMark, an ordered item can break into a paragraph only when it is numbered 1, so a wrapped line
     // that starts "2024." continues the sentence above it.
-    // Inside a list, the next item may have any number, unless it is indented under the open item (where it
-    // would interrupt that item's text, as "- In\n  2023. I hired..." would).
-    const indent = /^[ \t]*/.exec(line)?.[0].length ?? 0;
-    const interrupts = para.length > 0 && (!paraIsItem || indent > itemIndent);
-    const startsItem = item && !RULE.test(line) && !(interrupts && item[1] !== undefined && item[1] !== "1");
-    // Indented code: four spaces or a tab after a blank line, outside a list (where indenting continues an item).
-    if (wasBlank && !inList && /^(?: {4}|\t)/.test(line) && !startsItem) {
+    const startsItem = item !== null && depth < MAX_NESTING && !RULE.test(line) && !(para.length > 0 && item[1] !== undefined && item[1] !== "1");
+    if (startsItem) {
       flush();
-      while (n + 1 < lines.length && (/^(?: {4}|\t)/.test(lines[n + 1] ?? "") || BLANK.test(lines[n + 1] ?? ""))) n++;
+      // The item's own lines: the rest of this one, lines indented to its text (with blank lines between them),
+      // and unindented lines that carry on its text. They are read as a document of their own.
+      const width = item[0].length;
+      const own = [line.slice(width).replace(TASK_BOX, "")];
+      let text = !BLANK.test(own[0] ?? "");
+      let k = n + 1;
+      while (k < lines.length) {
+        const l = lines[k] ?? "";
+        if (BLANK.test(l)) {
+          let j = k + 1;
+          while (j < lines.length && BLANK.test(lines[j] ?? "")) j++;
+          if (j >= lines.length || indentOf(lines[j] ?? "") < width) break;
+          own.push("");
+          text = false;
+        } else if (indentOf(l) >= width) {
+          own.push(l.slice(width));
+          text = true;
+        } else if (text && !startsBlock(l) && !LIST_ITEM.test(l)) {
+          own.push(l.trim());
+        } else break;
+        k++;
+      }
+      blocks.push(...readLines(own, depth + 1));
+      n = k - 1;
+      continue;
+    }
+    // Indented code: four spaces after a blank line (or at the start), outside a paragraph.
+    if (wasBlank && para.length === 0 && indentOf(line) >= 4) {
+      while (n + 1 < lines.length && (indentOf(lines[n + 1] ?? "") >= 4 || BLANK.test(lines[n + 1] ?? ""))) n++;
       afterBlank = true;
       continue;
     }
     const atx = ATX.exec(line);
     if (atx) {
       flush();
-      inList = false;
       blocks.push({ kind: "heading", level: atx[1]?.length ?? 1, text: (atx[2] ?? "").trim() });
       continue;
     }
     // A setext heading: one line of text underlined with "===" (level 1) or "---" (level 2). A line that ends a
     // sentence is prose followed by a rule.
     const setext = SETEXT.exec(next);
-    if (para.length === 0 && setext && !startsItem && !QUOTE.test(line) && !RULE.test(line) && !/[.!?]["')\]]?[ \t]*$/.test(line)) {
-      inList = false;
+    if (para.length === 0 && setext && !QUOTE.test(line) && !RULE.test(line) && !/[.!?]["')\]]?[ \t]*$/.test(line)) {
       blocks.push({ kind: "heading", level: setext[1]?.startsWith("=") ? 1 : 2, text: line.trim() });
       n++;
       continue;
@@ -166,27 +186,65 @@ export function readBlocks(markdown: string): MarkdownBlock[] {
       skipping = "table";
       continue;
     }
-    if (startsItem && item) {
-      flush();
-      inList = true;
-      paraIsItem = true;
-      itemIndent = indent;
-      para.push(line.slice(item[0].length).replace(TASK_BOX, ""));
-      continue;
-    }
-    // A line indented under a list item after a blank line continues that item, as its own block.
-    if (wasBlank && !/^[ \t]/.test(line)) inList = false;
     para.push(line.trim());
   }
   flush();
   return blocks;
 }
 
-/** Whether text leaves an HTML comment open: its last "<!--" (outside code spans) has no "-->" after it. */
-function opensComment(text: string): boolean {
-  const prose = text.replace(/(`+)[^`]*?\1/g, "");
-  const start = prose.lastIndexOf("<!--");
-  return start >= 0 && !prose.includes("-->", start + 4);
+/**
+ * Removes HTML comments before anything else is read, so a private note never reaches a draft whatever it spans
+ * (lines, list items, paragraphs). A "<!--" inside a code span or a code fence is code, not a comment. A comment
+ * that never closes ends before the next "#" or "##" heading, so it cannot hide the stories after it.
+ */
+function withoutComments(lines: string[]): string[] {
+  const out: string[] = [];
+  let fence: string | null = null;
+  let inComment = false;
+  for (const line of lines) {
+    if (inComment && STORY_HEADING.test(line)) inComment = false;
+    if (!inComment) {
+      const mark = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+      if (fence || mark) {
+        if (!fence) fence = mark ?? null;
+        else if (mark && mark[0] === fence[0] && mark.length >= fence.length) fence = null;
+        out.push(line);
+        continue;
+      }
+    }
+    let kept = "";
+    let i = 0;
+    while (i < line.length) {
+      if (inComment) {
+        const end = line.indexOf("-->", i);
+        if (end < 0) break;
+        inComment = false;
+        i = end + 3;
+        continue;
+      }
+      const tick = line.indexOf("`", i);
+      const open = line.indexOf("<!--", i);
+      if (open < 0) {
+        kept += line.slice(i);
+        break;
+      }
+      if (tick >= 0 && tick < open) {
+        // Copy a code span whole, so a "<!--" inside it stays text.
+        let run = 0;
+        while (line[tick + run] === "`") run++;
+        const close = line.indexOf("`".repeat(run), tick + run);
+        const end = close < 0 ? tick + run : close + run;
+        kept += line.slice(i, end);
+        i = end;
+        continue;
+      }
+      kept += line.slice(i, open);
+      inComment = true;
+      i = open + 4;
+    }
+    out.push(kept);
+  }
+  return out;
 }
 
 /** A byte-order mark, zero-width characters, terminal escapes and other control characters are never text. */
@@ -351,13 +409,6 @@ export function inlineText(text: string): string {
           continue;
         }
       }
-    }
-    if (c === "<" && text.startsWith("<!--", i)) {
-      // A comment is a private note: dropped. One that never closes drops the rest of the paragraph, so a note
-      // is never copied by mistake.
-      const end = nextIndex(memo, text, "-->", i + 4);
-      i = end < 0 ? text.length : end + 3;
-      continue;
     }
     if (c === "<" && /^<br\s*\/?>/i.test(text.slice(i, i + 8))) {
       out += " ";

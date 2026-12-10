@@ -56,6 +56,10 @@ How `scout answer` and its eval changed over seventeen rounds of independent rev
 | 21 | dev, 172 cases | 0.944 | 0.911 | 1 | 1 | 1 |
 | 21 | test, 188 cases | 0.926 | 0.953 | 1 | 1 | 1 |
 | 21 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
+| 22 | dev, 172 cases | 0.944 | 0.911 | 1 | 1 | 1 |
+| 22 | test, 197 cases, before the reader changes | 0.914 | 0.924 | 0.955 | 0.962 | 1 |
+| 22 | test, 197 cases | 0.922 | 0.939 | 1 | 1 | 1 |
+| 22 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
 
 `candidates_include` (the right story suggested or listed) was 0.95 on test in round 5, exactly at its gate, 0.957 in round 6, 0.959 in round 7 and 0.963 in round 8 (1 on dev each time). `verbatim` scored 1 on every test run since round 4, `draft_has_match` 1 on test in rounds 7 and 8, and `within_limit` 1 on test in rounds 8 and 9 (on dev, its first run caught one over-limit draft before the round-8 fix). In round 9, `candidates_include` was 0.978, `tight_limit` 1 (its first dev run caught one draft longer than needed, which the round-9 fix removed) and `result_included` 1.
 
@@ -201,6 +205,17 @@ What changed between rounds:
   - All 29 of the round-20 reviewer's questions and their Obsidian-style bank are now dev cases, with their labels.
   - `mutants.ts` holds 314 mutants. Two survivors of the first run were tested (a fence closed only by a shorter fence, a block-level tag straight under a sentence). Three were code that could never change a result and was removed: a comment-block branch (inline handling covers it), an extra step for a rule under a sentence, and forcing a failure story's run to hold a match (the run order already prefers one).
 
+- **Round 22**, after a review found that the reader treated markdown as flat: a quote or code block inside a list item leaked into drafts (the `>` mark and a SQL statement included), a list, heading, fence or rule straight after a quote was dropped with it, a comment spanning list items leaked, and a bold result line inside a paragraph was dropped:
+  - A correction to round 21: its README said the reader "departs from CommonMark only so that a slip never hides your text". The quote and bold-line rules above did hide text, so that sentence now lists the four departures without the promise.
+  - 9 held-out test cases on a new bank (`bank-nested.md`) were written and labelled before any change. On the old reader they failed `verbatim` (0.955) and `no_markdown` (0.962); both now pass. Two of the nine still miss: "cut fees" picks the checkout story on a tie, and "managed a vendor relationship" drafts the supplier story through a related word. Both are documented limits and the labels stand.
+  - A list item is now read as a document of its own: the rest of its line, lines indented to its text (with blank lines between them), and unindented lines that carry on its text. So a quote, code block or nested list inside an item is handled like one anywhere else. Items nest up to eight deep; deeper lines are read as text, which keeps 90,000 markers on one line from exhausting the stack (it now takes 56 ms) and a 2,000-step staircase quick (8 s before the cap, 0.16 s after).
+  - A quote or definition stops at a line that starts a list, heading, fence or rule, as in CommonMark.
+  - Comments are removed in one pass before anything else is read, so a private note is dropped whatever it spans; a `<!--` inside a code span or fence stays code. The inline and paragraph-level comment handling this replaced was removed.
+  - A line that is only bold text is a sub-heading only at the start of a paragraph and without a full stop.
+  - No full stop is added after a colon ("I wrote a clean-up script:").
+  - The eval's own reader learned the same quote and bold rules, written separately.
+  - `mutants.ts` holds 322 mutants. The first run of the new ones left five survivors; four now have tests that tell the versions apart, and one was a branch that CommonMark's simpler rule makes unnecessary, so it was removed.
+
 ## Independent reviewers' own questions
 
 Independent reviewers' own questions, on banks written in other styles, scored lower than the eval. Their failures became dev cases.
@@ -226,5 +241,6 @@ Independent reviewers' own questions, on banks written in other styles, scored l
 | 19 | 69% (11 of 16) | 88% (14 of 16) | 12 of 14 |
 | 20 | 73% (11 of 15) | 87% (13 of 15) | 11 of 12 |
 | 21 | 100% (17 of 17) | 100% (17 of 17) | 9 of 12 |
+| 22 | 88% (14 of 16) | 88% (14 of 16) | 9 of 12 |
 
 Before round 12 the count was of all outcomes, not only answerable questions right first time.

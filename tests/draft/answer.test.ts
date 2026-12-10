@@ -848,7 +848,7 @@ describe("reading markdown without losing text (round 21)", () => {
   it.each([
     ["a wrapped line that starts with a year", "## Shop\n\nI planned the launch for March\n2024. Sales doubled.\n", [["Shop", ["I planned the launch for March 2024.", "Sales doubled."]]]],
     ["a wrapped year inside a list item", "## A\n\n- In\n  2023. I hired three staff.\n- I trained them.\n", [["A", ["In 2023.", "I hired three staff.", "I trained them."]]]],
-    ["a list starting at 1 after a paragraph", "## A\n\nI did three things:\n1. I cut costs.\n2. I hired.\n", [["A", ["I did three things:.", "I cut costs.", "I hired."]]]],
+    ["a list starting at 1 after a paragraph", "## A\n\nI did three things:\n1. I cut costs.\n2. I hired.\n", [["A", ["I did three things:", "I cut costs.", "I hired."]]]],
     ["later items of a list with any number", "## A\n\n7. I cut costs.\n8. I hired.\n", [["A", ["I cut costs.", "I hired."]]]],
     ["a comment marker inside a code span", "## A\n\nI removed every `<!--` note.\n\nI hired.\n\n## B\n\nI sold.\n", [["A", ["I removed every <!-- note.", "I hired."]], ["B", ["I sold."]]]],
     ["an inline comment that never closes", "## A\n\nI cut costs by 10%. <!-- TODO check\n\n## B\n\nI hired.\n", [["A", ["I cut costs by 10%."]], ["B", ["I hired."]]]],
@@ -896,6 +896,46 @@ describe("reading markdown without losing text (round 21)", () => {
     expect(failureFit("Tell us about a time you missed a deadline on a grant application.", bank)?.fitting).toEqual([]);
     expect(failureFit("Tell us about a time you missed a deadline on a loan.", bank)?.fitting.map((st) => st.title)).toEqual(["Failed loan"]);
     expect(selectStories(bank, "Tell us about a time you missed a deadline on a grant application.")).toBeNull();
+  });
+});
+
+describe("blocks inside list items, and lists after quotes (round 22)", () => {
+  const read = (md: string) => parseStoryBank(md).map((st) => [st.title, st.sentences]);
+  it.each([
+    ["a list straight after a quote", "## C\n\nI redesigned checkout.\n\n> \"Too many fields\"\n- I cut the form to 6 fields.\n- Conversion rose by 22%.\n", [["C", ["I redesigned checkout.", "I cut the form to 6 fields.", "Conversion rose by 22%."]]]],
+    ["a heading straight after a quote", "## C\n\n> Feedback\n### Result\nWe saved £5k.\n", [["C", ["We saved £5k."]]]],
+    ["a fence and a rule straight after quotes", "## C\n\n> a\n```\ncode\n```\nWe saved £5k.\n\n> b\n---\nI hired.\n", [["C", ["We saved £5k.", "I hired."]]]],
+    ["a quote inside a list item", "## S\n\n- I ran a survey of 200 customers.\n- > Customer said: the old manager was rude\n- Scores rose by 10 points.\n", [["S", ["I ran a survey of 200 customers.", "Scores rose by 10 points."]]]],
+    ["a fenced block indented under a list item", "## D\n\n- I wrote a clean-up script:\n\n    ```sql\n    DELETE FROM customers;\n    ```\n\n- Run time fell by 40%.\n", [["D", ["I wrote a clean-up script:", "Run time fell by 40%."]]]],
+    ["indented code inside a list item", "## D\n\n- I wrote a script.\n\n        rm -rf tmp\n\n- Run time fell.\n", [["D", ["I wrote a script.", "Run time fell."]]]],
+    ["a paragraph inside a list item after a blank line", "## D\n\n- I wrote a script.\n\n  It ran nightly.\n- Run time fell.\n", [["D", ["I wrote a script.", "It ran nightly.", "Run time fell."]]]],
+    ["a nested list", "## D\n\n- I led the move:\n  - I booked vans.\n  - I sorted desks.\n- We moved in a day.\n", [["D", ["I led the move:", "I booked vans.", "I sorted desks.", "We moved in a day."]]]],
+    ["a lazy line under a list item", "## D\n\n- I wrote a script that\nran nightly.\n- Run time fell.\n", [["D", ["I wrote a script that ran nightly.", "Run time fell."]]]],
+    ["a comment across list lines", "## R\n\n- I did D. <!-- private\n- secret item\n-->\n- We saved £5k.\n", [["R", ["I did D.", "We saved £5k."]]]],
+    ["a comment across a quote and a list, keeping text after it", "## R\n\n> a <!-- x\n- secret\n--> b\n\nI hired.\n", [["R", ["b.", "I hired."]]]],
+    ["a bold line inside a paragraph", "## R\n\nI rebuilt the refund flow.\n**Refunds now take 2 days instead of 14.**\n", [["R", ["I rebuilt the refund flow.", "Refunds now take 2 days instead of 14."]]]],
+    ["a bold line with a full stop on its own", "## R\n\n**Refunds now take 2 days.**\n\nI rebuilt the flow.\n", [["R", ["Refunds now take 2 days.", "I rebuilt the flow."]]]],
+    ["a bold line with no full stop inside a paragraph", "## R\n\nI rebuilt the refund flow\n**so refunds take 2 days**\n", [["R", ["I rebuilt the refund flow so refunds take 2 days."]]]],
+    ["an item whose text starts four columns in, with a paragraph after a blank line", "## D\n\n1.  I wrote a script.\n\n    It ran nightly.\n", [["D", ["I wrote a script.", "It ran nightly."]]]],
+    ["a tab-indented code block", "## A\n\nI cut costs.\n\n\tcode here\n", [["A", ["I cut costs."]]]],
+    ["an empty item marker inside a quote's lazy lines", "## A\n\n> quoted\n-\nstill quoted\n\nI hired.\n", [["A", ["I hired."]]]],
+    ["a tab-indented item under a list", "## D\n\n- I led the move:\n\t- I booked vans.\n", [["D", ["I led the move:", "I booked vans."]]]],
+  ])("handles %s", (_label, md, expected) => expect(read(md)).toEqual(expected));
+});
+
+describe("deep nesting (round 22)", () => {
+  it.each([
+    ["90,000 list markers on one line", `## A\n\nI cut costs.\n\n${"- ".repeat(90_000)}x\n`],
+    ["a 2,000-step staircase of nested items", `## A\n\nI cut costs.\n\n${Array.from({ length: 2000 }, (_, i) => `${" ".repeat(i * 2)}- I cut costs ${i}.`).join("\n")}\n`],
+  ])("reads %s in under 2 s", (_label, bank) => {
+    const t = Date.now();
+    draftAnswer(bank, "Tell us about costs.", OPTS);
+    expect(Date.now() - t).toBeLessThan(2000);
+  });
+
+  it("reads list items as their own documents eight levels deep, and deeper lines as text", () => {
+    expect(parseStoryBank(`## A\n\n${"- ".repeat(8)}I cut costs.\n`)[0]?.sentences).toEqual(["I cut costs."]);
+    expect(parseStoryBank(`## A\n\n${"- ".repeat(9)}I cut costs.\n`)[0]?.sentences).toEqual(["- I cut costs."]);
   });
 });
 

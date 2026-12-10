@@ -95,9 +95,10 @@ export function splitProse(text: string): string[] {
 }
 
 function addSentence(out: string[], raw: string): void {
-  // Light trim only: whitespace and a missing full stop. The text has already been read as markdown (inlineText).
+  // Light trim only: whitespace and a missing full stop (none after a colon, which already ends the line). The
+  // text has already been read as markdown (inlineText).
   const s = raw.replace(/\s+/g, " ").trim();
-  if (s) out.push(/[.!?]$/.test(s) ? s : `${s}.`);
+  if (s) out.push(/[.!?:]$/.test(s) ? s : `${s}.`);
 }
 
 /** The text of inline markdown: emphasis, code spans and links keep their words (see inlineText). */
