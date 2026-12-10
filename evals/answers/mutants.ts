@@ -1,7 +1,7 @@
 // Mutation testing for `scout answer`: break one rule of src/draft/answer.ts at a time and check that a unit test
 // or an eval gate notices. A mutant that nothing notices means a rule the README relies on is unguarded.
 //
-//   node evals/answers/mutants.ts            every mutant (about ten minutes)
+//   node evals/answers/mutants.ts            every mutant (about thirty minutes)
 //   node evals/answers/mutants.ts --list     list the mutants without running them
 //   node evals/answers/mutants.ts --only rb  run the mutants whose name starts with "rb"
 //
@@ -17,6 +17,7 @@ import { parseArgs } from "node:util";
 const REPO = fileURLToPath(new URL("../../", import.meta.url));
 const PATHS = {
   draft: "src/draft/answer.ts",
+  markdown: "src/draft/markdown.ts",
   words: "src/draft/words.ts",
   bank: "src/draft/story-bank.ts",
   question: "src/draft/question.ts",
@@ -88,33 +89,14 @@ const relatedLines = source.split("\n").filter((l) => /^ {2}\["[a-z]+", /.test(l
 const MUTANTS: Mutant[] = [
   // Sentences that may point back cannot open a draft mid-story.
   ...dropEach("rb-pronoun", line("  /\\b(?:it|its|this")),
-  ...dropEach("rb-opener", line("  /^(?:then|")),
-  { name: "rb-the", find: "  /^the\\b/i,\n", replace: "" },
-  { name: "rb-also", find: "  /\\balso\\b/i,\n", replace: "" },
-  ...dropAlts("rb-time", "  /^(?:(?:[\\w-]+ ){0,2}", [
-    "(?:[\\w-]+ ){0,2}(?:days?|weeks?|months?|years?|quarters?|terms?) later",
-    "after (?:[\\w-]+ ){0,2}(?:days?|weeks?|months?|years?|quarters?|terms?)",
-    "within (?:a |the )?(?:days?|weeks?|months?|a year|the year)",
-    "in the (?:first|second|third|next|following|same) (?:days?|weeks?|months?|years?|quarters?|terms?)",
-    "by the (?:summer|spring|autumn|winter|end of)",
-  ]),
-  ...dropEach("rb-connective", line("  /^(?:however|")),
-  { name: "rb-IT-exception", find: 'const text = sentence.replace(/\\bIT\\b/g, "I.T.");', replace: "const text = sentence;" },
   // Parsing.
   { name: "parse-star-label-colon-outside", find: "(?::\\1|\\1:)", replace: "(?::\\1)" },
-  { name: "parse-star-label-line-starts-block", find: "    } else if (STAR_LABEL.test(line)) {", replace: "    } else if (false && STAR_LABEL.test(line)) {" },
-  { name: "parse-numbered-items", find: "const LIST_ITEM = /^(?:[-*+]|\\d{1,3}[.)])\\s+/;", replace: "const LIST_ITEM = /^(?:[-*+])\\s+/;" },
   { name: "parse-single-initial", find: " || /^\\p{L}$/u.test(lastWord)", replace: "" },
-  { name: "parse-split-before-markdown", find: "(?=[*_`]*[\\p{Lu}", replace: "(?=[\\p{Lu}" },
   ...line('  "e.g i.e vs').trim().replace(/^"|"\.split.*$/g, "").split(" ").map((a) => ({
     name: `parse-abbrev:${a}`,
     find: line('  "e.g i.e vs'),
     replace: line('  "e.g i.e vs').replace(new RegExp(`(^|\\s|")${a.replace(".", "\\.")}(?=\\s|")`), "$1"),
   })),
-  { name: "emphasis-code", find: '    .replace(/`([^`\\n]+)`/g, "$1")\n', replace: "" },
-  { name: "emphasis-bold", find: '    .replace(/(\\*\\*|__)(?=\\S)(.+?)(?<=\\S)\\1/g, "$2")\n', replace: "" },
-  { name: "emphasis-star", find: '    .replace(/(?<![\\p{L}\\p{N}*])\\*(?=\\S)(.+?)(?<=\\S)\\*(?![\\p{L}\\p{N}*])/gu, "$1")\n', replace: "" },
-  { name: "emphasis-underscore", find: '    .replace(/(?<![\\p{L}\\p{N}_])_(?=\\S)(.+?)(?<=\\S)_(?![\\p{L}\\p{N}_])/gu, "$1");', replace: ";" },
   // Word matching.
   ...dropEachEntry("ending", line("const ENDINGS = "), (e) => e !== ""),
   { name: "group-ending-e", find: 'const GROUP_ENDINGS = new Set(["", "e", ', replace: 'const GROUP_ENDINGS = new Set(["", ' },
@@ -165,13 +147,11 @@ const MUTANTS: Mutant[] = [
   { name: "run-story-keeps-match", find: "  const anyMatch = !fallback ? matches.some(Boolean) : false;", replace: "  const anyMatch = !chosen && !fallback ? matches.some(Boolean) : false;" },
   { name: "run-result-is-last", find: "endsOnResult: end === s.length,", replace: "endsOnResult: false," },
   // More parsing.
-  { name: "parse-plus-bullets", find: "const LIST_ITEM = /^(?:[-*+]|", replace: "const LIST_ITEM = /^(?:[-*]|" },
-  { name: "parse-star-bullets", find: "const LIST_ITEM = /^(?:[-*+]|", replace: "const LIST_ITEM = /^(?:[-+]|" },
   { name: "parse-split-at-question-mark", find: "  const re = /[.!?]+", replace: "  const re = /[.!]+" },
   { name: "parse-split-at-exclamation", find: "  const re = /[.!?]+", replace: "  const re = /[.?]+" },
   // Question kinds, word by word.
   ...dropAlts("view", "  /\\b(?:style|philosophy", ["style", "philosophy", "approach to", "your approach", "weakness(?:es)?", "prioriti[sz]\\w*", "motivat\\w*", "to you", "describe you", "see yourself", "outside (?:of )?work"]),
-  ...dropAlts("hard-part", "const HARD_PARTS", ["mistakes?", "failures?", "failed", "fail", "setbacks?", "regrets?", "conflicts?", "disagree\\w*", "missed", "culture", "values"]),
+  ...dropAlts("hard-part", "const HARD_PARTS", ["mistakes?", "failures?", "failed", "fail", "setbacks?", "regrets?", "conflicts?", "disagree\\w*", "culture", "values"]),
   ...dropAlts("you-did", "  /\\byour (?:", ["failed", "fail", "got (?:it|something) wrong", "messed up", "missed", "fell short", "disagreed"]),
   ...dropAlts("present", "const PRESENT_FRAME", ["do you", "will you", "are you", "is your", "are your", "you think", "you feel", "can you"]),
   ...dropAlts("hypothetical", "const HYPOTHETICAL", ["would", "could", "should"]),
@@ -181,7 +161,7 @@ const MUTANTS: Mutant[] = [
   // Failure questions and failure-titled stories (round 18).
   { name: "failure-route", find: "  } else if (!view && fitting.length > 0) {", replace: "  } else if (false) {" },
   { name: "failure-unlocks-view", find: "  const failureStory = fitting.length > 0;", replace: "  const failureStory = false;" },
-  { name: "failure-skips-hard-part", find: "    if (failureStory && FAILURE_QUESTION.test(word)) continue;\n", replace: "" },
+  { name: "failure-skips-hard-part", find: "    if (failureStory && FAILURE_WORD.test(word)) continue;\n", replace: "" },
   { name: "failure-needs-named-word", find: "  if (named.length === 0) return { titled, named, fitting: titled };", replace: "  return { titled, named, fitting: titled };" },
   { name: "failure-named-match", find: "    return named.some((w) => words.some((t) => wordsMatch(w, t)));", replace: "    return true;" },
   { name: "failure-strip-phrases", find: '  const rest = question.replace(new RegExp(FAILURE_QUESTION.source, "gi"), " ");', replace: "  const rest = question;" },
@@ -189,40 +169,15 @@ const MUTANTS: Mutant[] = [
   { name: "failure-anything", find: " && !/^(?:something|anything|things?)$/i.test(w));", replace: ");" },
   { name: "failure-best-fit", find: "    first = scored.find((r) => fitting.includes(r.story));", replace: "    first = scored.slice().reverse().find((r) => fitting.includes(r.story));" },
   { name: "failure-word-needs-another", find: "(!FAILURE_WORD.test(word) || otherWords.some((o) => has(words, o)))", replace: "true" },
-  ...dropAlts("failure-word", "const FAILURE_QUESTION", ["mistakes?", "failures?", "failed", "fail", "setbacks?", "regrets?", "missed", "went wrong", "messed up", "fell short"]),
+  ...dropAlts("failure-word", "const FAILURE_QUESTION", ["mistakes?", "failures?", "failed", "fail", "setbacks?", "regrets?", "you missed", "went wrong", "messed up", "fell short"]),
   ...dropAlts("failure-frame-word", "const FAILURE_FRAME", ["biggest", "faced?", "handled?", "learn(?:ed|t)?"]),
-  { name: "cmd-failure-miss-message", file: "command", find: "    if (kind === \"hard-moment\" && failure && failureTitle && failure.fitting.length === 0) {", replace: "    if (false) {" },
   // Markup that is not prose (round 19).
-  { name: "bank-html-comments", find: '  const text = markdown.replace(/<!--[\\s\\S]*?(?:-->|$)/g, "");', replace: "  const text = markdown;" },
-  { name: "bank-fences", find: "    if (fenceMark) {\n      fence = fenceMark;\n      continue;\n    }\n", replace: "" },
-  { name: "bank-fence-close", find: "fenceMark.length >= fence.length) fence = null;", replace: "true) fence = null;" },
-  { name: "bank-not-prose", find: 'last.lines.push(NOT_PROSE.test(line) ? "" : line);', replace: "last.lines.push(line);" },
-  { name: "bank-not-prose:quote", find: "const NOT_PROSE = /^\\s*(?:>|", replace: "const NOT_PROSE = /^\\s*(?:" },
-  { name: "bank-not-prose:table", find: "(?:>|\\||\\[", replace: "(?:>|\\[" },
-  { name: "bank-not-prose:definition", find: "|\\[[^\\]]+\\]:\\s|(?:[-*_]", replace: "|(?:[-*_]" },
-  { name: "bank-not-prose:rule", find: "|(?:[-*_]\\s*){3,}$)/;", replace: ")/;" },
-  { name: "bank-markup-each-line", find: "    const line = stripMarkup(raw.trim());", replace: "    const line = raw.trim();" },
-  { name: "bank-markup-list-item", find: '      block = stripMarkup(line.replace(LIST_ITEM, ""));', replace: '      block = line.replace(LIST_ITEM, "");' },
-  ...[
-    ['image', '    .replace(/!\\[[^\\]]*\\]\\([^)]*\\)/g, "")\n'],
-    ['image-ref', '    .replace(/!\\[[^\\]]*\\]\\[[^\\]]*\\]/g, "")\n'],
-    ['footnote', '    .replace(/\\[\\^[^\\]]+\\]/g, "")\n'],
-    ['link', '    .replace(/\\[([^\\]]+)\\]\\([^)]*\\)/g, "$1")\n'],
-    ['link-ref', '    .replace(/\\[([^\\]]+)\\]\\[[^\\]]*\\]/g, "$1")\n'],
-    ['autolink', '    .replace(/<(https?:\\/\\/[^>\\s]+)>/g, "$1")\n'],
-    ['strike', '    .replace(/~~(?=\\S)[^~]*?(?<=\\S)~~/g, "")\n'],
-    ['html-tag', '    .replace(/<\\/?[a-z][a-z0-9-]*(?:\\s[^<>]*)?\\/?>/gi, "")\n'],
-  ].map(([n, f]) => ({ name: `bank-markup:${n}`, find: f ?? "", replace: "" })),
-  { name: "bank-markup:task-box", find: '    .replace(/^\\[[ xX]\\]\\s+/, "");', replace: ";" },
   // Rules a round-17 review could break without any test noticing.
-  { name: "parse-subheading", find: "    else if (last && !/^#{1,6}\\s/.test(line)) last", replace: "    else if (last) last" },
   { name: "weak-chosen", find: "    weak: !chosen && (fallback !== false", replace: "    weak: (fallback !== false" },
   { name: "discount-min-stories", find: "  const common = (key: string) => stories.length >= 3 &&", replace: "  const common = (key: string) => stories.length >= 1 &&" },
-  { name: "split-currency", find: '(?=[*_`]*[\\p{Lu}\\p{N}£$€"\'(])', replace: '(?=[*_`]*[\\p{Lu}\\p{N}"\'(])' },
-  { name: "list-item-digits", find: "const LIST_ITEM = /^(?:[-*+]|\\d{1,3}[.)])\\s+/;", replace: "const LIST_ITEM = /^(?:[-*+]|\\d[.)])\\s+/;" },
+  { name: "split-currency", find: '(?=[\\p{Lu}\\p{N}£$€"\'(])', replace: '(?=[\\p{Lu}\\p{N}"\'(])' },
   { name: "figures-tiebreak", find: " || b.figures - a.figures ||", replace: " ||" },
   { name: "figures-input", find: "figures: numbers(r.story), index: r.index,", replace: "figures: 0, index: r.index," },
-  { name: "cmd-strip-controls", file: "command", find: "stripControls(answer.text).split", replace: "answer.text.split" },
   { name: "cmd-hard-moment-note", file: "command", find: '  if (answer.fallback === "hard-moment") out(io,', replace: "  if (false) out(io," },
   { name: "cmd-no-match-note", file: "command", find: "  if (answer.chosen && answer.storyMatched.length === 0) out(io,", replace: "  if (false) out(io," },
   // Rules a round-18 review could break without any test noticing.
@@ -234,11 +189,66 @@ const MUTANTS: Mutant[] = [
   { name: "cmd-weak-title-message", file: "command", find: "    out(io, titleOnly\n", replace: "    out(io, false\n" },
   { name: "cmd-extra-argument", file: "command", find: "  if (positionals.length) err(io,", replace: "  if (false) err(io," },
   { name: "your-hard-moment-never-matched", find: "  const ranked = yourHardMoment ? [] :", replace: "  const ranked = false ? [] :" },
+  // The markdown reader, the story-bank parser and the opener rule (round 20).
+  { name: "md-comments", file: "markdown", find: "        const start = line.indexOf(\"<!--\", i);", replace: "        const start = -1;" },
+  { name: "md-comment-ends", file: "markdown", find: "        inComment = false;\n        i = end + 3;", replace: "        i = end + 3;" },
+  { name: "md-comment-not-in-fence", file: "markdown", find: "      if (mark) {\n        fence = mark;\n        out.push(line);", replace: "      if (false) {\n        fence = mark;\n        out.push(line);" },
+  { name: "md-fence", file: "markdown", find: "      if (closes) fence = fenceMark;", replace: "      if (false) fence = fenceMark;" },
+  { name: "md-fence-unclosed-ends-at-story", file: "markdown", find: "      else while (n + 1 < lines.length && !/^ {0,3}#{1,2}[ \\t]/.test(lines[n + 1] ?? \"\")) n++;", replace: "      else while (n + 1 < lines.length) n++;" },
+  { name: "md-fence-close-length", file: "markdown", find: "      if (mark && mark[0] === fence[0] && mark.length >= fence.length) fence = null;", replace: "      if (mark) fence = null;" },
+  { name: "md-bold-line", file: "markdown", find: "    if (BOLD_LINE.test(line)) {", replace: "    if (false) {" },
+  { name: "md-indented-code", file: "markdown", find: "    if (wasBlank && !inList && /^(?: {4}|\\t)/.test(line) && !LIST_ITEM.test(line)) {", replace: "    if (false) {" },
+  { name: "md-indented-list-not-code", file: "markdown", find: " && !LIST_ITEM.test(line)) {\n      flush();\n      while", replace: ") {\n      flush();\n      while" },
+  { name: "md-atx", file: "markdown", find: "    const atx = ATX.exec(line);", replace: "    const atx = null as RegExpExecArray | null;" },
+  { name: "md-atx-closing-hashes", file: "markdown", find: "(?:[ \\t]+#+)?[ \\t]*$/;", replace: "[ \\t]*$/;" },
+  { name: "md-setext", file: "markdown", find: "    if (para.length === 0 && setext &&", replace: "    if (false && setext &&" },
+  { name: "md-rule", file: "markdown", find: "    if (RULE.test(line)) {\n      flush();\n      blocks.push({ kind: \"break\" });", replace: "    if (false) {\n      flush();\n      blocks.push({ kind: \"break\" });" },
+  { name: "md-quote", file: "markdown", find: "    if (QUOTE.test(line) || HTML_BLOCK", replace: "    if (HTML_BLOCK" },
+  { name: "md-html-block", file: "markdown", find: " || HTML_BLOCK.test(line) || DEFINITION", replace: " || DEFINITION" },
+  { name: "md-definition", file: "markdown", find: " || DEFINITION.test(line) || (line.includes", replace: " || (line.includes" },
+  { name: "md-table-delimiter", file: "markdown", find: " || (line.includes(\"|\") && TABLE_DELIMITER.test(next) && next.includes(\"-\"))) {", replace: ") {" },
+  { name: "md-table-pipe", file: "markdown", find: "    if (/^ {0,3}\\|/.test(line)) {", replace: "    if (false) {" },
+  { name: "md-lazy-continuation", file: "markdown", find: "    if (skipping) continue;", replace: "    if (false) continue;" },
+  { name: "md-list-item", file: "markdown", find: "    if (item && !RULE.test(line)) {", replace: "    if (false && item) {" },
+  { name: "md-task-box", file: "markdown", find: ".replace(TASK_BOX, \"\"));", replace: "));" },
+  { name: "md-list-ends-after-blank", file: "markdown", find: "    if (wasBlank && !/^[ \\t]/.test(line)) inList = false;", replace: "" },
+  { name: "md-clean-ansi", file: "markdown", find: "    .replace(/\\u001b\\[[0-9;?]*[ -/]*[@-~]/g, \"\")\n", replace: "\n" },
+  { name: "md-clean-invisible", file: "markdown", find: "    .replace(/[\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFEFF]/g, \"\")\n", replace: "\n" },
+  { name: "md-clean-controls", file: "markdown", find: "    .replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, \"\");", replace: ";" },
+  { name: "md-escape", file: "markdown", find: "    if (c === \"\\\\\" && i + 1 < text.length && PUNCT.test(text[i + 1] ?? \"\")) {", replace: "    if (false) {" },
+  { name: "md-line-break", file: "markdown", find: "      while (out.endsWith(\" \") || out.endsWith(\"\\t\") || out.endsWith(\"\\\\\")) out = out.slice(0, -1);\n", replace: "" },
+  { name: "md-code-span", file: "markdown", find: "    if (c === \"`\") {", replace: "    if (false) {" },
+  { name: "md-strike", file: "markdown", find: "    if (c === \"~\" && (text[i + 1] === \"~\" || ALPHA.test(text[i + 1] ?? \"\"))) {", replace: "    if (false) {" },
+  { name: "md-strike-single-needs-letter", file: "markdown", find: " || ALPHA.test(text[i + 1] ?? \"\"))) {", replace: " || true)) {" },
+  { name: "md-image", file: "markdown", find: "    if (c === \"!\" && text[i + 1] === \"[\") {", replace: "    if (false) {" },
+  { name: "md-footnote-mark", file: "markdown", find: "      if (close > 0 && text[i + 1] === \"^\") {", replace: "      if (false) {" },
+  { name: "md-link", file: "markdown", find: "      if (close > 0 && text[close + 1] === \"(\") {\n        const end = closingParen(text, close + 1);\n        if (end > 0) {\n          out +=", replace: "      if (false) {\n        const end = closingParen(text, close + 1);\n        if (end > 0) {\n          out +=" },
+  { name: "md-link-nested-parens", file: "markdown", find: "    else if (c === \"(\") depth++;", replace: "" },
+  { name: "md-autolink", file: "markdown", find: "      if (auto) {", replace: "      if (false) {" },
+  { name: "md-entities", file: "markdown", find: "    if (c === \"&\") {", replace: "    if (false) {" },
+  { name: "md-emphasis", file: "markdown", find: "      if (open || close) runs.push(", replace: "      if (false) runs.push(" },
+  { name: "md-underscore-in-word", file: "markdown", find: "(c === \"*\" || !ALNUM.test(before))", replace: "true" },
+  { name: "md-reach", file: "markdown", find: "const REACH = 1000;", replace: "const REACH = 1_000_000;" },
+  { name: "md-missing-closer-fails-fast", file: "markdown", find: "  if (closer(text, \"]\", open, open) < 0) return -1;\n", replace: "" },
+  { name: "bank-h2-is-story", file: "bank", find: "      if (block.level === 2 && title) {", replace: "      if (block.level <= 6 && title) {" },
+  { name: "bank-h1-ends-story", file: "bank", find: "      } else if (block.level <= 2) current = null;", replace: "      }" },
+  { name: "bank-star-label-after-sentence", file: "bank", find: ".replace(STAR_LABEL_AFTER_SENTENCE, \"$1\")", replace: "" },
+  { name: "bank-star-line-new-block", file: "bank", find: "    if (parts.length === 0 || STAR_LABEL.test(line)) parts.push(line);", replace: "    if (parts.length === 0) parts.push(line);" },
+  { name: "bank-title-inline", file: "bank", find: "      const title = inlineText(block.text);", replace: "      const title = block.text;" },
+  { name: "bank-exact-title-first", file: "bank", find: "  return stories.find((st) => foldForMatch(st.title) === wanted) ?? ", replace: "  return " },
+  { name: "opens-alone-required", file: "draft", find: "  return OPENS_ALONE.test(text) && !REFERS_BACK", replace: "  return true && !REFERS_BACK" },
+  { name: "opens-alone-dated", file: "draft", find: "|^(?:In|During|Since|From|By) ", replace: "|^(?:Zzz) " },
+  { name: "opens-alone-quote-mark", file: "draft", find: ".replace(/^[“\"'‘(]+/, \"\");\n  return OPENS", replace: ";\n  return OPENS" },
+  { name: "rb-IT-exception", file: "draft", find: "const text = sentence.replace(/\\bIT\\b/g, \"I.T.\")", replace: "const text = sentence" },
+  ...dropEach("opens-alone", line("const OPENS_ALONE")),
+  ...dropEach("rb-lean", line("  /\\b(?:also|then")),
+  { name: "view-topic", find: "  if (parts.length > 0 && !VIEW_WORDS.test(question)", replace: "  if (false && !VIEW_WORDS.test(question)" },
+  { name: "view-topic-not-hard", find: " || parts.some((p) => !TOPIC_PART.test(p));", replace: " || parts.length > 0;" },
+  { name: "cmd-topic-message", file: "command", find: '  if (kind === "topic") return', replace: '  if (false) return' },
+  { name: "cmd-failure-miss-message", file: "command", find: '  if (kind === "hard-moment" && failure?.titled.length && failure.fitting.length === 0) {', replace: "  if (false) {" },
   // The command's own guards.
   { name: "cmd-question-cap", file: "command", find: "  if (question.length > MAX_QUESTION_CHARS)", replace: "  if (false)" },
   { name: "cmd-bank-cap", file: "command", find: "    if (statSync(bankPath).size > MAX_BANK_BYTES)", replace: "    if (false)" },
-  { name: "cmd-title-single-line", file: "command", find: "`Story used: ${singleLine(answer.story)}", replace: "`Story used: ${answer.story}" },
-  { name: "cmd-alternative-single-line", file: "command", find: "  - ${singleLine(a.title)} (matched on", replace: "  - ${a.title} (matched on" },
   { name: "cmd-left-out-line", file: "command", find: "  if (leftOut.length) out(io,", replace: "  if (false) out(io," },
 ];
 
@@ -270,13 +280,22 @@ if (values.list) {
 
 const survivors: string[] = [];
 WORK = makeWorkspace();
+/** The unit tests and eval splits that a mutant must make fail. */
+const failingCheck = (): string | undefined =>
+  !run("npx", ["vitest", "run", "tests/draft/answer.test.ts", "tests/cli/answer.test.ts"])
+    ? "unit tests"
+    : ["test", "fresh", "dev"].find((split) => !run("node", ["evals/answers/run.ts", "--split", split]));
 try {
-  for (const m of chosen) {
+  // Without a passing baseline every mutant would look caught, so stop.
+  const broken = failingCheck();
+  if (broken) {
+    console.error(`The unmutated code already fails (${broken.includes(" ") ? broken : `${broken} split`}); fix that first.`);
+    process.exitCode = 1;
+  }
+  for (const m of broken ? [] : chosen) {
     const key = fileOf(m);
     writeFileSync(join(WORK, PATHS[key]), sources[key].replace(m.find, m.replace));
-    const caughtBy = !run("npx", ["vitest", "run", "tests/draft/answer.test.ts", "tests/cli/answer.test.ts"])
-      ? "unit tests"
-      : ["test", "fresh", "dev"].find((split) => !run("node", ["evals/answers/run.ts", "--split", split]));
+    const caughtBy = failingCheck();
     console.log(`${caughtBy ? "caught  " : "SURVIVED"}  ${m.name}${caughtBy ? `  (${caughtBy.includes(" ") ? caughtBy : `${caughtBy} split`})` : ""}`);
     if (!caughtBy) survivors.push(m.name);
     writeFileSync(join(WORK, PATHS[key]), sources[key]);
@@ -284,7 +303,7 @@ try {
 } finally {
   rmSync(WORK, { recursive: true, force: true });
 }
-console.log(`\n${chosen.length - survivors.length} of ${chosen.length} mutants caught.`);
+if (process.exitCode !== 1) console.log(`\n${chosen.length - survivors.length} of ${chosen.length} mutants caught.`);
 if (survivors.length) {
   console.log(`Survived: ${survivors.join(", ")}`);
   process.exitCode = 1;

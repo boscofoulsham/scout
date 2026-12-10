@@ -1,6 +1,7 @@
 // Reading a markdown story bank: one "## heading" per story, split into sentences. Only structure and markup
 // that is not the user's own prose is removed; every sentence is otherwise kept as written.
 import { foldForMatch } from "../util/text.ts";
+import { inlineText, readBlocks } from "./markdown.ts";
 
 export interface Story {
   title: string;
@@ -8,54 +9,26 @@ export interface Story {
   sentences: string[];
 }
 
-/** Reads `## heading` sections. Text before the first heading (the file's own intro) belongs to no story. */
+/**
+ * Reads `## heading` sections (a "---"-underlined heading counts too). Text before the first one (the file's own
+ * intro), and after a `# heading` until the next story, belongs to no story. A `###` sub-heading is dropped and
+ * ends a paragraph. Only the user's own prose is read: see readBlocks.
+ */
 export function parseStoryBank(markdown: string): Story[] {
-  const sections: { title: string; lines: string[] }[] = [];
-  // HTML comments are the user's private notes, never story text, even across lines.
-  const text = markdown.replace(/<!--[\s\S]*?(?:-->|$)/g, "");
-  let fence: string | null = null;
-  for (const line of text.split(/\r?\n/)) {
-    // Fenced code blocks are not prose: skipped whole, fences included.
-    const fenceMark = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
-    if (fence) {
-      if (fenceMark && fenceMark[0] === fence[0] && fenceMark.length >= fence.length) fence = null;
-      continue;
+  const stories: Story[] = [];
+  let current: Story | null = null;
+  for (const block of readBlocks(markdown)) {
+    if (block.kind === "heading") {
+      const title = inlineText(block.text);
+      if (block.level === 2 && title) {
+        current = { title, sentences: [] };
+        stories.push(current);
+      } else if (block.level <= 2) current = null;
+    } else if (block.kind === "prose" && current) {
+      for (const part of starBlocks(block.text)) for (const s of splitProse(inlineText(withoutStarLabels(part)))) addSentence(current.sentences, s);
     }
-    if (fenceMark) {
-      fence = fenceMark;
-      continue;
-    }
-    const heading = /^##\s+(.+?)\s*#*\s*$/.exec(line);
-    const last = sections.at(-1);
-    if (heading) sections.push({ title: heading[1] ?? "", lines: [] });
-    else if (last && !/^#{1,6}\s/.test(line)) last.lines.push(NOT_PROSE.test(line) ? "" : line);
   }
-  return sections
-    .map((s) => ({ title: s.title, sentences: splitSentences(s.lines) }))
-    .filter((s) => s.sentences.length > 0);
-}
-
-/**
- * Lines that are not the user's own prose, read as blank lines: a quote ("> ..."), which is someone else's words;
- * a table row ("| ... |"); a footnote or link definition ("[^1]: ...", "[site]: https://..."); a rule ("---").
- */
-const NOT_PROSE = /^\s*(?:>|\||\[[^\]]+\]:\s|(?:[-*_]\s*){3,}$)/;
-
-/**
- * Inline markdown and HTML that is not text: an image goes; a link keeps its text and loses its address; a
- * footnote mark goes; struck-through text goes (the user deleted it); an HTML tag goes; a task-list box goes.
- */
-export function stripMarkup(text: string): string {
-  return text
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-    .replace(/!\[[^\]]*\]\[[^\]]*\]/g, "")
-    .replace(/\[\^[^\]]+\]/g, "")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/\[([^\]]+)\]\[[^\]]*\]/g, "$1")
-    .replace(/<(https?:\/\/[^>\s]+)>/g, "$1")
-    .replace(/~~(?=\S)[^~]*?(?<=\S)~~/g, "")
-    .replace(/<\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?\/?>/gi, "")
-    .replace(/^\[[ xX]\]\s+/, "");
+  return stories.filter((s) => s.sentences.length > 0);
 }
 
 /**
@@ -63,36 +36,20 @@ export function stripMarkup(text: string): string {
  * "*Action*:". It is structure, like a list marker, so it is dropped from the copied sentence.
  */
 const STAR_LABEL = /^(\*\*|__|\*|_)[^*_\n]{1,40}?(?::\1|\1:)\s+/;
+const STAR_LABEL_AFTER_SENTENCE = /([.!?]["')\]]?\s+)(\*\*|__|\*|_)[^*_\n]{1,40}?(?::\2|\2:)\s+/g;
 
-/** A bullet or numbered list item: "- ", "* ", "+ ", "1. " or "1) ". */
-const LIST_ITEM = /^(?:[-*+]|\d{1,3}[.)])\s+/;
-
-/**
- * Splits a story into sentences. A list item is one block, and a wrapped line (any non-blank line that is
- * not a new item) joins the block above it with a space, so "...plan for new\n  starters, cutting..." stays
- * one sentence. Each block is then split at sentence ends (see splitProse).
- */
-function splitSentences(lines: string[]): string[] {
-  const out: string[] = [];
-  let block = "";
-  const flush = () => {
-    for (const s of splitProse(block)) addSentence(out, s);
-    block = "";
-  };
-  for (const raw of lines) {
-    const line = stripMarkup(raw.trim());
-    if (LIST_ITEM.test(line)) {
-      flush();
-      block = stripMarkup(line.replace(LIST_ITEM, ""));
-    } else if (STAR_LABEL.test(line)) {
-      // "**Situation:** ..." on its own line starts a new block, like a list item.
-      flush();
-      block = line;
-    } else if (line === "") flush();
-    else block += `${block ? " " : ""}${line}`;
+/** A paragraph split before each line that opens with a STAR label, so "**Task:** ..." on its own line is its own block. */
+function starBlocks(text: string): string[] {
+  const parts: string[] = [];
+  for (const line of text.split("\n")) {
+    if (parts.length === 0 || STAR_LABEL.test(line)) parts.push(line);
+    else parts[parts.length - 1] += `\n${line}`;
   }
-  flush();
-  return out;
+  return parts;
+}
+
+function withoutStarLabels(text: string): string {
+  return text.replace(STAR_LABEL, "").replace(STAR_LABEL_AFTER_SENTENCE, "$1");
 }
 
 /**
@@ -114,7 +71,7 @@ export function splitProse(text: string): string[] {
   const out: string[] = [];
   let start = 0;
   // Markdown marks may come first: "...stopped. **Action:** I..." and "...late. `ERP` records..." still split.
-  const re = /[.!?]+["')\]]?\s+(?=[*_`]*[\p{Lu}\p{N}£$€"'(])/gu;
+  const re = /[.!?]+["')\]]?\s+(?=[\p{Lu}\p{N}£$€"'(])/gu;
   for (let m = re.exec(text); m; m = re.exec(text)) {
     const before = text.slice(start, m.index + 1);
     const lastWord = (/(\S+)[.!?]+["')\]]?$/.exec(before.trimEnd())?.[1] ?? "").toLowerCase().replace(/[.]+$/, "");
@@ -127,19 +84,14 @@ export function splitProse(text: string): string[] {
 }
 
 function addSentence(out: string[], raw: string): void {
-  // Light trim only: a leading STAR label, whitespace, markdown emphasis in matched pairs (**bold**, *em*, _em_,
-  // `code`) and a missing full stop. Marks inside a word stay, so "user_id" and "customer_ref" are copied as written.
-  const s = stripEmphasis(raw.trim().replace(STAR_LABEL, "")).replace(/\s+/g, " ").trim();
+  // Light trim only: whitespace and a missing full stop. The text has already been read as markdown (inlineText).
+  const s = raw.replace(/\s+/g, " ").trim();
   if (s) out.push(/[.!?]$/.test(s) ? s : `${s}.`);
 }
 
-/** Removes markdown emphasis that wraps whole words, and nothing else. */
+/** The text of inline markdown: emphasis, code spans and links keep their words (see inlineText). */
 export function stripEmphasis(text: string): string {
-  return text
-    .replace(/`([^`\n]+)`/g, "$1")
-    .replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, "$2")
-    .replace(/(?<![\p{L}\p{N}*])\*(?=\S)(.+?)(?<=\S)\*(?![\p{L}\p{N}*])/gu, "$1")
-    .replace(/(?<![\p{L}\p{N}_])_(?=\S)(.+?)(?<=\S)_(?![\p{L}\p{N}_])/gu, "$1");
+  return inlineText(text);
 }
 
 /** The story the user named: its exact title, or else the first whose title starts with the name, ignoring case and accents. */

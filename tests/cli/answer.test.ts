@@ -215,6 +215,13 @@ describe("scout answer", () => {
     expect(extra.stderr()).toContain('ignoring extra argument "stray"');
   });
 
+  it("says a culture question names a topic no story mentions", async () => {
+    const h = harness();
+    expect(await h.run(["answer", "--pipeline", WITH_BANK, "--question", "Describe a time you improved team culture."])).toBe(1);
+    expect(h.stderr()).toContain("asks about culture or values");
+    expect(h.stderr()).not.toContain("hard moment");
+  });
+
   it("is listed in the help", async () => {
     const h = harness();
     expect(await h.run(["answer", "--help"])).toBe(0);

@@ -50,6 +50,9 @@ How `scout answer` and its eval changed over seventeen rounds of independent rev
 | 19 | dev, 116 cases | 0.966 | 0.927 | 1 | 1 | 1 |
 | 19 | test, 188 cases | 0.926 | 0.953 | 1 | 1 | 1 |
 | 19 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
+| 20 | dev, 143 cases | 0.932 | 0.925 | 1 | 1 | 1 |
+| 20 | test, 188 cases | 0.926 | 0.953 | 1 | 1 | 1 |
+| 20 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
 
 `candidates_include` (the right story suggested or listed) was 0.95 on test in round 5, exactly at its gate, 0.957 in round 6, 0.959 in round 7 and 0.963 in round 8 (1 on dev each time). `verbatim` scored 1 on every test run since round 4, `draft_has_match` 1 on test in rounds 7 and 8, and `within_limit` 1 on test in rounds 8 and 9 (on dev, its first run caught one over-limit draft before the round-8 fix). In round 9, `candidates_include` was 0.978, `tight_limit` 1 (its first dev run caught one draft longer than needed, which the round-9 fix removed) and `result_included` 1.
 
@@ -173,6 +176,17 @@ What changed between rounds:
   - `mutants.ts` grew from 281 to 307: the markup rules, the new run loop, a direct test per related-word group (removing one group used to move a split's score without crossing its gate), and the reviewer's nine survivors. Two of those could never change a result and were removed instead: a length guard in the verb rule, and a third weak-match message that a draft holding a matching sentence never reaches.
   - 8 held-out test cases on a new wiki-style bank (`bank-markup.md`) were labelled before their first run, but written after this round's changes.
 
+- **Round 20**, after a review found drafts opening on "Doing so...", "Two weeks in, ..." and "None of the records...", markup still reaching drafts (indented code, a footnote over two lines, a table without a leading pipe, an HTML block, entities, a link whose address has brackets), a byte-order mark hiding the first story, "reduced missed appointments" refused as a failure, and a 28-second input:
+  - Two claims in earlier entries were wrong. Round 18's "connectives and time phrases no longer open a draft mid-story" held only for the ones listed; round 19's "text that is not the user's own prose never reaches a draft" held only for the forms it handled.
+  - The line-by-line regexes were replaced by a small markdown reader ([`markdown.ts`](../../src/draft/markdown.ts)): blocks in one pass over the lines (fenced and indented code, quotes and their lazy continuation lines, tables with or without a leading pipe, HTML blocks, definitions, rules, ATX and setext headings, lists), and inline text in one pass over the characters (links and images with nested brackets, code spans, struck text, tags, autolinks, entities, escapes, and emphasis paired the CommonMark way). Look-ahead for a closing mark is bounded, so 180 KB of any one pathological pattern reads in under a second. Installing a markdown package was not allowed in this environment, so the reader is our own; the eval's verbatim check reads the bank with separate line rules.
+  - The rule for where a draft may open mid-story was turned round. A list of openers that point back can never be complete, so now only a sentence about what the user did ("I", "We", "My", "Our") or one that opens on a year may, still never with a pronoun or "also", "then", "again", "instead" or "too". Mean draft length across all 220 eval drafts did not change (37.7 words at 90, 32.1 at 40).
+  - "missed" on its own no longer marks a hard moment or a failure ("reduced missed appointments"); "you missed" still does. "Culture" and "values" get their own message instead of being called a hard moment.
+  - A byte-order mark, zero-width and bidi characters, terminal escapes and control characters are removed before reading. Closing "#"s on a heading are dropped, a `# heading` ends the story above it, and `--story` prefers an exact title (now tested).
+  - The command's refusal messages moved into one function.
+  - All 27 of the round-19 reviewer's questions and their bank are now dev cases.
+  - One measurement change after a first run, disclosed: `tight_limit` compared the question's words to the story on their first five letters, so "start" met "starter", which the drafter never matches, and it failed one new dev case. Question words are now compared whole; the draft's matched story words keep the five-letter comparison.
+  - `mutants.ts` now holds 293 mutants: the ones for the old regex parser and the opener lists were replaced by ones for the reader, the parser and the new opener rule. It now checks first that the unmutated code passes, and stops if it does not: one run this round began on a failing test, so every mutant looked caught. That run was thrown away. Its rerun found 28 survivors. Tests were added for 17 of them, including speed tests that the slow versions fail by a wide margin. The other 11 could never change a result, so their code was removed instead: eight contractions in the opener rule ("I'm" already matches through "I"), emphasis marks before a sentence split (they are gone by then), the "missed" skip, and stripping control characters from the draft a second time. A second full run then caught 291 of 295; the 4 survivors were fixed the same way (two tests for "again" and "instead"; two titles no longer cleaned twice), and those parts were re-run on their own.
+
 ## Independent reviewers' own questions
 
 Independent reviewers' own questions, on banks written in other styles, scored lower than the eval. Their failures became dev cases.
@@ -196,5 +210,6 @@ Independent reviewers' own questions, on banks written in other styles, scored l
 | 17 | 90% (27 of 30) | 93% (28 of 30) | 14 of 15 |
 | 18 | not kept (the round-17 review's own counts were lost in an environment restart) | not kept | not kept |
 | 19 | 69% (11 of 16) | 88% (14 of 16) | 12 of 14 |
+| 20 | 73% (11 of 15) | 87% (13 of 15) | 11 of 12 |
 
 Before round 12 the count was of all outcomes, not only answerable questions right first time.

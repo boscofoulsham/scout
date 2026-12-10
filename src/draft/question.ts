@@ -22,7 +22,7 @@ import { foldForMatch } from "../util/text.ts";
  */
 const VIEW_WORDS =
   /\b(?:style|philosophy|approach to|your approach|weakness(?:es)?|prioriti[sz]\w*|motivat\w*|to you|describe you|see yourself|outside (?:of )?work|difficult (?:colleague|stakeholder|person|people|customer|client|manager|guest|patient)s?|first (?:\d+|thirty|sixty|ninety) days|first (?:week|month|term|year|weeks|months) here)\b/i;
-export const HARD_PARTS = /\b(mistakes?|failures?|failed|fail|setbacks?|regrets?|conflicts?|disagree\w*|disagreements?|missed|culture|values)\b/gi;
+export const HARD_PARTS = /\b(mistakes?|failures?|failed|fail|setbacks?|regrets?|conflicts?|disagree\w*|disagreements?|culture|values)\b/gi;
 export const YOUR_HARD_PART =
   /\byour (?:[\p{L}-]+ ){0,2}(?:mistakes?|failures?|setbacks?|regrets?|conflicts?|disagreements?|culture|values)\b|\byou (?:failed|fail|made (?:a|an) (?:\w+ )?(?:mistake|error)|got (?:it|something) wrong|messed up|missed|fell short|disagreed)\b/iu;
 const PRESENT_FRAME = /\b(?:do you|will you|are you|is your|are your|you think|you feel|can you)\b/i;
@@ -35,11 +35,21 @@ const PAST_FRAME = /\b(?:have you|has your|had you|did you|a time|an example|tel
  * person (often in the past tense), "view" for a view, habit, plan or hypothetical, or null when it asks for
  * something done.
  */
-export function viewKind(question: string, stories: Story[] = []): "hard-moment" | "view" | null {
+export function viewKind(question: string, stories: Story[] = []): "hard-moment" | "topic" | "view" | null {
   if (!asksForView(question, stories)) return null;
-  const hard = YOUR_HARD_PART.test(question) || /\bdifficult\b/i.test(question) || [...question.matchAll(HARD_PARTS)].length > 0;
-  return hard && !HYPOTHETICAL.test(question) && !/\b(?:style|philosophy|approach)\b/i.test(question) ? "hard-moment" : "view";
+  const parts = [...question.matchAll(HARD_PARTS)].map((m) => (m[1] ?? "").toLowerCase());
+  const hard = YOUR_HARD_PART.test(question) || /\bdifficult\b/i.test(question) || parts.some((p) => !TOPIC_PART.test(p));
+  if (hard && !HYPOTHETICAL.test(question) && !/\b(?:style|philosophy|approach)\b/i.test(question)) return "hard-moment";
+  // "Describe a time you improved team culture" is not a hard moment: it names a topic no story mentions.
+  if (parts.length > 0 && !VIEW_WORDS.test(question) && !HYPOTHETICAL.test(question) && !PRESENT_ONLY(question)) return "topic";
+  return "view";
 }
+
+/** Hard parts of work that are topics rather than moments: "culture", "values". */
+const TOPIC_PART = /^(?:culture|values)$/;
+
+/** Present framing with no sign of a past example ("How do you build culture?"). */
+const PRESENT_ONLY = (question: string) => PRESENT_FRAME.test(question) && !PAST_FRAME.test(question);
 
 /** True when the question asks for a view, habit or plan. `stories` lets a story's own topic count as fair game. */
 export function asksForView(question: string, stories: Story[] = [], fitting: Story[] = failureStories(question, stories)): boolean {
@@ -52,7 +62,7 @@ export function asksForView(question: string, stories: Story[] = [], fitting: St
   const otherWords = [...contentWords(question)].filter((w) => !FAILURE_WORD.test(w));
   for (const m of question.matchAll(HARD_PARTS)) {
     const word = foldForMatch(m[1] ?? "");
-    if (failureStory && FAILURE_QUESTION.test(word)) continue;
+    if (failureStory && FAILURE_WORD.test(word)) continue;
     // A story can make a hard word its topic ("predict pump failures"). For a failure word the same story must also
     // share another of the question's words, so "our site failed basic checks" does not answer "a failed launch
     // you led".
@@ -64,7 +74,8 @@ export function asksForView(question: string, stories: Story[] = [], fitting: St
 }
 
 /** Questions about the user's own failure, mistake or setback (not a conflict or a difficult person). */
-export const FAILURE_QUESTION = /\b(?:mistakes?|failures?|failed|fail|setbacks?|regrets?|missed|went wrong|got (?:it|something) wrong|messed up|fell short)\b/i;
+// "missed" alone is not a failure ("reduced missed appointments"); "you missed" is.
+export const FAILURE_QUESTION = /\b(?:mistakes?|failures?|failed|fail|setbacks?|regrets?|you missed|went wrong|got (?:it|something) wrong|messed up|fell short)\b/i;
 
 /** Failure words that make a story fair game only from its title. */
 const FAILURE_WORD = /^(?:mistakes?|failures?|failed|fail|setbacks?|regrets?)$/i;

@@ -57,7 +57,7 @@ interface Row {
 }
 
 /** Markdown left in a draft: bold or code marks anywhere, or _ or * at the edge of a word. */
-const MARKDOWN_LEFT = /\*\*|`|(?:^|\s)[_*]|[_*](?=[\s.,;:!?]|$)|\]\(|!\[|\[\^|\[[ xX]\]|~~|<!--|-->|<\/?[a-zA-Z][^<>]*>|(?:^|[.!?]\s)>\s|\|/;
+const MARKDOWN_LEFT = /\*\*|`|(?:^|\s)[_*]|[_*](?=[\s.,;:!?]|$)|\]\(|!\[|\[\^|\[[ xX]\]|~~|<!--|-->|<\/?[a-zA-Z][^<>]*>|(?:^|[.!?]\s)>\s|\||&(?:[a-zA-Z]{2,8}|#\d+);/;
 
 /**
  * When some run that may start there (the story's first sentence, or one that does not point back), contains a
@@ -127,18 +127,18 @@ const QUESTION_FILLER = new Set(
  * an earlier one, so it cannot open a draft. Any pronoun, any "this" or "that" (as in "I took that to finance",
  * where no list of verbs can be complete), or an opening that continues ("Also", "Then", "The result").
  */
-const POINTS_BACK = [
-  /\b(?:it|its|they|them|their|these|those|he|she|him|his|her|this|that)\b/i,
-  /^(?:also|then|so|but|and|yet|still|again|later|meanwhile|next|finally|eventually|afterwards|after that|as a result|since then|from then on|by then|in the end|by the end|the)\b/i,
-  // Time phrases that count from something earlier, written as a looser rule than the drafter's.
-  /^(?:[\w-]+ ){1,2}(?:days?|weeks?|months?|years?|quarters?|terms?) later\b|^within\b|^in the (?:first|second|third|next|following|same)\b|^by the\b|^after\b|^following\b/i,
-  // Connectives that turn on something earlier.
-  /^(?:however|instead|in response|in turn|afterward|nevertheless|nonetheless|therefore|thus|consequently|even so|at first|over time|soon after)\b/i,
-  /\balso\b/i,
-];
-// "IT" in capitals is the department, not the pronoun.
-const pointsBackRaw = (sentence: string) => POINTS_BACK.some((re) => re.test(sentence.replace(/\bIT\b/g, "I.T.")));
-const pointsBack = pointsBackRaw;
+// The eval's own rule for where a draft may open mid-story, written separately from the drafter's: the sentence
+// must be the user speaking of themselves (I, we, my, our, with their contractions) or open on a year, and must not
+// lean on an earlier sentence through a pronoun or "also", "then", "again", "instead" or "too".
+const SUBJECTS = new Set(["i", "i'm", "i've", "i'd", "i'll", "we", "we're", "we've", "we'd", "we'll", "my", "our"]);
+const LEANS = /\b(?:it|its|they|them|their|these|those|he|she|him|his|her|this|that|also|then|again|instead|too)\b/i;
+function opensAlone(sentence: string): boolean {
+  const text = sentence.replace(/\bIT\b/g, "I.T.").replace(/^[“"'‘(]+/, "");
+  const first = (text.split(/[\s,]/)[0] ?? "").replace(/[’]/g, "'");
+  const dated = /^(?:In|During|Since|From|By) (?:(?:early|late|mid-?) ?)?(?:[A-Z][a-z]+ )?(?:19|20)\d\d\b/.test(text);
+  return (first === "I" || SUBJECTS.has(first.toLowerCase()) && /^[A-Z]/.test(first) || dated) && !LEANS.test(text);
+}
+const pointsBack = (sentence: string) => !opensAlone(sentence);
 
 /** A pick is coherent when its sentences are consecutive in the story and the first one can open a draft. */
 function coherentPick(story: Story, sentences: string[]): boolean {
@@ -157,12 +157,14 @@ function tightOk(question: string, bank: string, context: string, maxWords: numb
   const sel = selectStories(parseStoryBank(bank), question, context, { maxWords });
   if (!answer || answer.fallback || !sel) return null;
   const sentences = sel.pick.story.sentences ?? [];
-  // Its own matching, not the drafter's: lower-case words compared on their first five letters, against the
-  // question's longer words and the story words the draft says it matched.
+  // Its own matching, not the drafter's: the question's longer words as whole words, and the story words the
+  // draft says it matched compared on their first five letters. (Until round 20 the question's words were also
+  // compared on five letters, which let "start" meet "starter" though the drafter never matches those.)
   const stem = (w: string) => (w.length > 5 ? w.slice(0, 5) : w);
   const tokens = (t: string) => t.toLowerCase().match(/[a-z0-9]+/g) ?? [];
-  const keys = new Set([...tokens(question).filter((w) => w.length >= 4 && !QUESTION_FILLER.has(w)), ...answer.matched.filter((m) => !m.endsWith("(title)")).flatMap((m) => tokens(storyWord(m)))].map(stem));
-  const hasMatch = (text: string) => tokens(text).some((w) => keys.has(stem(w)));
+  const own = new Set(tokens(question).filter((w) => w.length >= 4 && !QUESTION_FILLER.has(w)));
+  const keys = new Set(answer.matched.filter((m) => !m.endsWith("(title)")).flatMap((m) => tokens(storyWord(m))).map(stem));
+  const hasMatch = (text: string) => tokens(text).some((w) => own.has(w) || keys.has(stem(w)));
   const runs: string[] = [];
   for (let start = 0; start < sentences.length; start++) {
     if (start > 0 && pointsBack(sentences[start] ?? "")) continue;
@@ -207,29 +209,67 @@ function edgeClean(token: string): string {
 function flatten(bank: string): string {
   let out = "";
   let inFence = false;
-  for (const raw of bank.replace(/<!--[\s\S]*?(?:-->|$)/g, "").split(/\r?\n/)) {
-    // Code fences, quotes, table rows, footnote and link definitions and rules are not the user's prose.
+  /** A quote, table, HTML block or definition runs on to the next blank line (lazy continuation). */
+  let inBlock = false;
+  let prevBlank = true;
+  const lines = bank
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, "")
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, "")
+    .split(/\r?\n/);
+  for (let n = 0; n < lines.length; n++) {
+    const raw = lines[n] ?? "";
+    const next = lines[n + 1] ?? "";
+    const blank = raw.trim() === "";
+    const wasBlank = prevBlank;
+    prevBlank = blank;
     if (/^\s*(?:```|~~~)/.test(raw)) {
       inFence = !inFence;
       out += " ¶";
       continue;
     }
-    if (inFence || /^\s*(?:>|\||\[[^\]]+\]:\s|(?:[-*_]\s*){3,}$)/.test(raw)) {
+    if (inFence) continue;
+    if (blank) {
+      inBlock = false;
       out += " ¶";
       continue;
     }
-    // Inline: images, footnote marks, struck text, HTML tags and task boxes go; a link keeps its text.
+    if (inBlock) continue;
+    // Not the user's prose: quotes, tables (with or without a leading pipe), HTML blocks, definitions, indented
+    // code after a blank line, rules, bold-only lines, and the text line of a setext heading.
+    const listItem = /^\s*(?:[-*+]|\d{1,9}[.)])\s+/.test(raw);
+    if (/^\s{0,3}(?:>|<\/?[a-zA-Z]|\[[^\]]+\]:|\|)/.test(raw) || (raw.includes("|") && /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/.test(next) && next.includes("-"))) {
+      inBlock = true;
+      out += " ¶";
+      continue;
+    }
+    if ((wasBlank && !listItem && /^(?: {4}|\t)/.test(raw)) || /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(raw) || /^\s{0,3}(\*\*|__)[^*_]+\1\s*$/.test(raw)) {
+      out += " ¶";
+      continue;
+    }
+    if (/^\s{0,3}(?:=+|-+)\s*$/.test(next) && !listItem) {
+      out += " ¶";
+      n++;
+      continue;
+    }
+    // Inline: images, footnote marks, struck text, HTML tags and task boxes go; a link keeps its text; escapes and
+    // entities become their characters.
+    const paren = "\\((?:[^()]|\\([^()]*\\))*\\)";
     const inline = raw
-      .replace(/!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])/g, "")
+      .replace(new RegExp(`!\\[[^\\]]*\\](?:${paren}|\\[[^\\]]*\\])`, "g"), "")
       .replace(/\[\^[^\]]+\]/g, "")
-      .replace(/\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1")
-      .replace(/<(https?:[^>\s]+)>/g, "$1")
+      .replace(new RegExp(`\\[([^\\]]+)\\](?:${paren}|\\[[^\\]]*\\])`, "g"), "$1")
+      .replace(/<((?:https?|mailto):[^>\s]+)>/g, "$1")
       .replace(/~~[^~]*~~/g, "")
+      .replace(/~(?=\p{L})[^~\n]*?\S~(?!~)/gu, "")
       .replace(/<\/?[a-zA-Z][^<>]*>/g, "")
-      .replace(/^(\s*(?:[-*+]|\d{1,3}[.)])\s+)\[[ xX]\]\s+/, "$1");
+      .replace(/^(\s*(?:[-*+]|\d{1,9}[.)])\s+)\[[ xX]\]\s+/, "$1")
+      .replace(/\\([\p{P}\p{S}])/gu, "$1")
+      .replace(/&(amp|lt|gt|quot|apos|nbsp|mdash|ndash|hellip|lsquo|rsquo|ldquo|rdquo|pound|euro|copy|times);/g, (_m, e: string) =>
+        ({ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", mdash: "—", ndash: "–", hellip: "…", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", pound: "£", euro: "€", copy: "©", times: "×" })[e] ?? "")
+      .replace(/&#(\d+);/g, (_m, d: string) => String.fromCodePoint(Number(d)));
     const line = inline.trim().replace(/(\*\*|__|\*|_)[^*_\n]{1,40}?(?::\1|\1:)\s*/g, " ¶ ").trim();
     if (!line || /^#{1,6}\s/.test(line)) out += " ¶";
-    else if (/^(?:[-*+]|\d{1,3}[.)])\s+/.test(line)) out += ` ¶ ${line.replace(/^(?:[-*+]|\d{1,3}[.)])\s+/, "")}`;
+    else if (/^(?:[-*+]|\d{1,9}[.)])\s+/.test(line)) out += ` ¶ ${line.replace(/^(?:[-*+]|\d{1,9}[.)])\s+/, "")}`;
     else out += ` ${line}`;
   }
   return `${out} ¶`.split(/\s+/).filter(Boolean).map(edgeClean).join(" ");

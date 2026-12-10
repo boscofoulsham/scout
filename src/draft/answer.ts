@@ -4,10 +4,11 @@ import type { CopyCheckResult } from "../types.ts";
 import { escapeRegExp } from "../util/text.ts";
 import { copyChecks, countWords } from "./checks.ts";
 import { asksForView, failureFit, failureStories, GENERIC_QUESTION, viewKind, YOUR_HARD_PART } from "./question.ts";
-import { findStory, parseStoryBank, splitProse, stripEmphasis, stripMarkup, type Story } from "./story-bank.ts";
+import { inlineText } from "./markdown.ts";
+import { findStory, parseStoryBank, splitProse, stripEmphasis, type Story } from "./story-bank.ts";
 import { contentWords, groupsOf, isPlural, wordsMatch } from "./words.ts";
 
-export { asksForView, contentWords, failureFit, failureStories, findStory, parseStoryBank, splitProse, stripEmphasis, stripMarkup, viewKind, wordsMatch };
+export { asksForView, contentWords, failureFit, failureStories, findStory, inlineText, parseStoryBank, splitProse, stripEmphasis, viewKind, wordsMatch };
 export type { FailureFit } from "./question.ts";
 export type { Story } from "./story-bank.ts";
 
@@ -101,21 +102,21 @@ const REFERS_BACK = [
   // almost any verb ("I took that to finance", "we rolled that out"), and no list of verbs is ever complete. A
   // sentence with "that" can still be drafted, just never as the first sentence of a run that starts mid-story.
   /\b(?:it|its|this|that|these|those|they|them|their|he|she|his|her|him)\b/i,
-  /\balso\b/i,
-  /^(?:then|afterwards|as a result|so|but|and|yet|still|again|later|meanwhile|next|finally|eventually|since then|from then on|by then|in the end|by the end)\b/i,
-  // Time phrases that count from something earlier: "Six months later", "After three months", "Within weeks",
-  // "In the first term", "By the summer".
-  /^(?:(?:[\w-]+ ){0,2}(?:days?|weeks?|months?|years?|quarters?|terms?) later|after (?:[\w-]+ ){0,2}(?:days?|weeks?|months?|years?|quarters?|terms?)|within (?:a |the )?(?:days?|weeks?|months?|a year|the year)|in the (?:first|second|third|next|following|same) (?:days?|weeks?|months?|years?|quarters?|terms?)|by the (?:summer|spring|autumn|winter|end of))\b/i,
-  // "The line was not live..." names something as already known; only a story's first sentence may open that way.
-  /^the\b/i,
-  // Connectives that answer or turn on something earlier: "However,", "Instead,", "In response,", "Following the launch,".
-  /^(?:however|instead|in response|in turn|afterward|following|nevertheless|nonetheless|therefore|thus|consequently|even so|at first|over time|soon after)\b/i,
+  /\b(?:also|then|again|instead|too)\b/i,
 ];
+
+/**
+ * How a sentence may open a draft that starts mid-story. A list of openers that point back ("However", "Two
+ * weeks in", "Doing so") can never be complete, so this is the other way round: only a sentence about what the
+ * user did ("I...", "We...", "My...", "Our...") or one dated on its own ("In 2023...", "In March 2024...") may.
+ */
+// "I'm", "We've" and the like match through "I" and "We": the apostrophe ends the word.
+const OPENS_ALONE = /^(?:I|We|My|Our)\b|^(?:In|During|Since|From|By) (?:(?:early|late|mid-?)\s?)?(?:(?:January|February|March|April|May|June|July|August|September|October|November|December) )?(?:19|20)\d\d\b/;
 
 export function standsAlone(sentence: string): boolean {
   // "IT" in capitals is the department, not the pronoun.
-  const text = sentence.replace(/\bIT\b/g, "I.T.");
-  return !REFERS_BACK.some((re) => re.test(text));
+  const text = sentence.replace(/\bIT\b/g, "I.T.").replace(/^[“"'‘(]+/, "");
+  return OPENS_ALONE.test(text) && !REFERS_BACK.some((re) => re.test(text));
 }
 
 /**

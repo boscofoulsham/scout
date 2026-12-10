@@ -3,11 +3,30 @@
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { ConfigError } from "../config/load.ts";
-import { draftAnswer, failureFit, findStory, parseStoryBank, viewKind } from "../draft/answer.ts";
+import { draftAnswer, failureFit, findStory, parseStoryBank, type Story, viewKind } from "../draft/answer.ts";
 import { findLead } from "../pipeline/index.ts";
 import type { Lead } from "../types.ts";
-import { singleLine, stripControls } from "../util/text.ts";
+import { singleLine } from "../util/text.ts";
 import { COMMON_OPTIONS, EXIT_FAIL, EXIT_OK, UsageError, err, openSession, out, parseFlags, type Command } from "./shared.ts";
+
+const YOURS_TO_WRITE = 'scout only copies what you wrote, so this one is yours to write. If one of your stories does answer it, name it with --story "<title>".';
+
+/** Why there is no draft, in one sentence. */
+function noDraftReason(question: string, stories: Story[]): string {
+  const kind = viewKind(question, stories);
+  const failure = failureFit(question, stories);
+  if (kind === "hard-moment" && failure?.titled.length && failure.fitting.length === 0) {
+    const words = failure.named.map((w) => `"${w}"`).join(", ");
+    const which = failure.titled.length === 1 ? `your story titled as a failure ("${failure.titled[0]?.title ?? ""}") does not` : "none of your stories titled as a failure";
+    return `that asks about a failure involving ${words}, and ${which} mention${failure.titled.length === 1 ? "" : "s"} ${failure.named.length === 1 ? "it" : "any of them"}.`;
+  }
+  if (kind === "hard-moment") {
+    return 'that asks about a hard moment (a mistake, a failure, a disagreement or a difficult person), and no story in your bank is about one. For a failure, mistake or setback, a story whose title says so (for example "Failed product launch") is used.';
+  }
+  if (kind === "topic") return "that asks about culture or values, and no story in your bank mentions them.";
+  if (kind === "view") return "that reads as a practical question, a view, a habit or a plan rather than something you did, and no story contains two of its words.";
+  return "no story in your story bank shares a word (or a related word) with that question, so there is nothing honest to draft.";
+}
 
 export const ANSWER_HELP = `Usage: scout answer --pipeline <file> --question "..." [options]
 
@@ -109,31 +128,22 @@ export const answerCommand: Command = async (args, ctx) => {
   }
   if (values.story !== undefined && !findStory(stories, values.story)) {
     const said = values.story.trim() ? `no story titled "${singleLine(values.story)}"` : "--story needs a title";
-    throw new UsageError(`${said}. Stories: ${stories.map((s) => `"${singleLine(s.title)}"`).join(", ")}`);
+    throw new UsageError(`${said}. Stories: ${stories.map((s) => `"${s.title}"`).join(", ")}`);
   }
   const answer = draftAnswer(bank, question, { maxWords: pipeline.drafts.max_words, bannedWords: pipeline.drafts.banned_words, story: values.story?.trim() }, context);
   if (!answer) {
-    const kind = viewKind(question, stories);
-    const failure = failureFit(question, stories);
-    const failureTitle = failure?.titled[0];
-    if (kind === "hard-moment" && failure && failureTitle && failure.fitting.length === 0) {
-      err(io, `scout answer: that asks about a failure involving ${failure.named.map((w) => `"${w}"`).join(", ")}, and ${failure.titled.length === 1 ? `your story titled as a failure ("${singleLine(failureTitle.title)}") does not mention ${failure.named.length === 1 ? "it" : "any of them"}` : "none of your stories titled as a failure mention them"}. scout only copies what you wrote, so this one is yours to write. If one of your stories does answer it, name it with --story "<title>".`);
-    } else if (kind === "hard-moment") {
-      err(io, "scout answer: that asks about a hard moment (a mistake, a failure, a disagreement or a difficult person), and no story in your bank is about one. For a failure, mistake or setback, a story whose title says so (for example \"Failed product launch\") will be used. scout only copies what you wrote, so this one is yours to write. If one of your stories does answer it, name it with --story \"<title>\".");
-    } else if (kind === "view") {
-      err(io, "scout answer: that reads as a practical question, a view, a habit or a plan rather than something you did, and no story contains two of its words. scout only copies what you did, so this one is yours to write. If one of your stories does answer it, name it with --story \"<title>\".");
-    } else {
-      err(io, "scout answer: no story in your story bank shares a word (or a related word) with that question, so there is nothing honest to draft. If one of your stories does answer it, name it with --story \"<title>\".");
-    }
+    err(io, `scout answer: ${noDraftReason(question, stories)} ${YOURS_TO_WRITE}`);
     return EXIT_FAIL;
   }
   out(io, "Draft:");
-  for (const line of stripControls(answer.text).split("\n")) out(io, `  | ${line}`);
+  // The draft holds no control characters: the bank reader removes them before anything is drafted.
+  for (const line of answer.text.split("\n")) out(io, `  | ${line}`);
   out(io);
-  out(io, `Story used: ${singleLine(answer.story)}${answer.chosen ? " (chosen with --story)" : ""}`);
-  if (answer.matched.length) out(io, `Matched on: ${answer.matched.map((m) => singleLine(m)).join(", ")}`);
+  // Titles and matched words come from the bank reader, which has already removed control characters.
+  out(io, `Story used: ${answer.story}${answer.chosen ? " (chosen with --story)" : ""}`);
+  if (answer.matched.length) out(io, `Matched on: ${answer.matched.join(", ")}`);
   const leftOut = answer.storyMatched.filter((m) => !answer.matched.some((d) => d.split(" ")[0] === m.split(" ")[0]));
-  if (leftOut.length) out(io, `The story also matched on ${leftOut.map((m) => singleLine(m)).join(", ")}, in sentences the draft leaves out (it keeps to the word limit and prefers to end on the story's result).`);
+  if (leftOut.length) out(io, `The story also matched on ${leftOut.join(", ")}, in sentences the draft leaves out (it keeps to the word limit and prefers to end on the story's result).`);
   const titleOnly = answer.matched.length > 0 && answer.matched.every((m) => m.endsWith("(title)"));
   if (answer.weak && !answer.fallback) {
     // A draft always holds a matching sentence when the story has one, so a weak pick that is not title-only is one
@@ -144,7 +154,7 @@ export const answerCommand: Command = async (args, ctx) => {
   }
   if (answer.alternatives.length) {
     out(io, "Other stories that matched:");
-    for (const a of answer.alternatives) out(io, `  - ${singleLine(a.title)} (matched on ${a.matched.map((m) => singleLine(m)).join(", ") || "its title"})`);
+    for (const a of answer.alternatives) out(io, `  - ${a.title} (matched on ${a.matched.join(", ") || "its title"})`);
     out(io, '  To draft from one of them, add --story "<title>".');
   }
   if (answer.fallback === "lead") out(io, "The question is a general one with no words to match, so this is the story that best fits the lead.");

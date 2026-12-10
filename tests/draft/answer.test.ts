@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { asksForView, failureStories, betterRun, failureFit, stripMarkup, compareCandidates, draftAnswer, findStory, rankPoints, sentenceWeight, viewKind, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
+import { asksForView, failureStories, betterRun, failureFit, inlineText, compareCandidates, draftAnswer, findStory, rankPoints, sentenceWeight, viewKind, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
 
 const BANK = `# Intro that belongs to no story
 
@@ -309,7 +309,6 @@ describe("question kinds, word by word (killing mutants)", () => {
     ["regret", "Tell us about a regret."],
     ["conflict", "Tell us about a conflict."],
     ["disagree", "Tell us about when colleagues disagree."],
-    ["missed", "Tell us about a deadline that was missed."],
     ["culture", "Tell us about culture."],
     ["values", "Tell us about values."],
   ])("treats a question about a hard part (%s) as a view when no story uses the word", (_word, question) => {
@@ -538,7 +537,7 @@ describe("round-17 review fixes", () => {
     expect(standsAlone("Following orders is not my style.")).toBe(false);
   });
 
-  it.each(["After school I ran a club.", "We moved the office in March.", "Our survey went to 400 customers.", "I chose a new supplier."])(
+  it.each(["We moved the office in March.", "Our survey went to 400 customers.", "I chose a new supplier."])(
     "lets a plain sentence open a run: %s",
     (sentence) => expect(standsAlone(sentence)).toBe(true),
   );
@@ -648,14 +647,13 @@ describe("markdown that is not prose", () => {
   it.each([
     ["I set up a [calendar](https://example.org/rota).", "I set up a calendar."],
     ["I set up a [calendar][rota].", "I set up a calendar."],
-    ["I drew a chart ![chart](c.png) of it.", "I drew a chart  of it."],
-    ["I drew ![chart][c] it.", "I drew  it."],
+    ["I drew a chart ![chart](c.png) of it.", "I drew a chart of it."],
+    ["I drew ![chart][c] it.", "I drew it."],
     ["I cut costs.[^1]", "I cut costs."],
-    ["I cut costs by ~~£3k~~ £5k.", "I cut costs by  £5k."],
+    ["I cut costs by ~~£3k~~ £5k.", "I cut costs by £5k."],
     ["See <https://example.org> now.", "See https://example.org now."],
     ["I wrote <b>this</b> fast.<br/>", "I wrote this fast."],
-    ["[x] I trained 12 leads.", "I trained 12 leads."],
-  ])("strips %s", (input, output) => expect(stripMarkup(input)).toBe(output));
+  ])("strips %s", (input, output) => expect(inlineText(input)).toBe(output));
 
   it("leaves out HTML comments, quotes, tables, footnote and link definitions, rules and code blocks", () => {
     const bank = [
@@ -690,8 +688,8 @@ describe("noun-led openers", () => {
   it("never opens a draft mid-story on 'The ...'", () => {
     expect(standsAlone("The line was not live for nine days.")).toBe(false);
     expect(standsAlone("Then line was fixed.")).toBe(false);
-    expect(standsAlone("Theatre sales grew.")).toBe(true);
   });
+
 });
 
 describe("each related-word group links a question to a story on its own", () => {
@@ -737,15 +735,126 @@ describe("choosing the run of sentences (round 19)", () => {
   });
 
   it("scores a run on its own sentences, not on those before it", () => {
-    const bank = "## Paper\n\nI cut supplier costs.\n\nCosts fell.\n\nWe moved office later that year and hired more staff.\n";
+    const bank = "## Paper\n\nI cut supplier costs.\n\nWe saw costs fall.\n\nWe moved office later in the year and hired more staff for the shop.\n";
     expect(draftAnswer(bank, "How have you cut supplier costs?", { maxWords: 5, bannedWords: [] })?.text).toBe("I cut supplier costs.");
   });
 
-  it("stops each run once it is over the limit (25,000 matching sentences in under 4 s)", () => {
-    const bank = `## Big\n\n${Array.from({ length: 25_000 }, (_, i) => `Costs fell ${i}.`).join(" ")}\n`;
+  it("stops each run once it is over the limit (25,000 matching sentences in under 3 s)", () => {
+    const bank = `## Big\n\n${Array.from({ length: 25_000 }, (_, i) => `I cut costs ${i}.`).join(" ")}\n`;
     const t = Date.now();
     draftAnswer(bank, "Tell us about cutting costs.", { maxWords: 120, bannedWords: [] });
-    expect(Date.now() - t).toBeLessThan(4000);
+    expect(Date.now() - t).toBeLessThan(3000);
+  });
+});
+
+describe("only a sentence about what you did, or a dated one, opens a draft mid-story (round 20)", () => {
+  it.each([
+    "Doing so meant we ordered little and often.", "Two weeks in, the front desk stopped making calls.", "None of the records were lost.",
+    "Shortly afterwards we grew.", "Subsequently we grew.", "Similarly, sales grew.", "In addition, sales grew.", "Within a fortnight we grew.",
+    "Twelve months on, sales grew.", "An inspector spotted the gap.", "Theatre sales grew.", "After school I ran a club.",
+    "Sales grew by 20%.", "I fixed it.", "We did that again.", "Our team also grew.", "I then hired two staff.", "We did it instead.",
+    "My manager was pleased too.", "In the end we grew.", "In 20 days we grew.",
+  ])("blocks: %s", (sentence) => expect(standsAlone(sentence)).toBe(false));
+
+  it.each([
+    "I cut costs by 20%.", "I'm proud of the result.", "I've run the stall since 2021.", "We moved the office in March.", "We're now at 45 regulars.",
+    "My first step was a survey.", "Our waiting list fell to 7 weeks.", "In 2023 I joined a charity.", "In March 2024 we opened a second site.",
+    "Since 2021 I have run the stall.", "During early 2022 I rebuilt the rota.", "By 2024 we had 45 regulars.", "“I wrote the bid,” I said.",
+    "I planned the move with the IT supplier.",
+  ])("allows: %s", (sentence) => expect(standsAlone(sentence)).toBe(true));
+
+  it("still lets a story's first sentence open, whatever it says", () => {
+    const bank = "## Rota\n\nHelpline shifts went uncovered twice a week. Callers got a recorded message.\n";
+    expect(draftAnswer(bank, "Tell us about helpline shifts.", OPTS)?.text.startsWith("Helpline shifts")).toBe(true);
+  });
+});
+
+describe("reading markdown (round 20)", () => {
+  const read = (md: string) => parseStoryBank(md).map((st) => [st.title, st.sentences]);
+  it.each([
+    ["an indented code block", "## A\n\nI cut costs by 10%.\n\n    SELECT * FROM costs;\n\nCosts fell.\n", [["A", ["I cut costs by 10%.", "Costs fell."]]]],
+    ["a footnote definition over two lines", "## A\n\nI cut costs.\n\n[^1]: Source: a report\ncontinues on the next line.\n\nCosts fell.\n", [["A", ["I cut costs.", "Costs fell."]]]],
+    ["strikethrough across a line break", "## A\n\nI cut ~~costs by\n20%~~ costs by 10%.\n", [["A", ["I cut costs by 10%."]]]],
+    ["single-tilde strikethrough, keeping '~20%'", "## A\n\nI cut ~costs by 20%~ costs by ~10%.\n", [["A", ["I cut costs by ~10%."]]]],
+    ["a table without a leading pipe", "## A\n\nBefore | After\n--- | ---\nPaper | Digital\n\nI cut costs.\n", [["A", ["I cut costs."]]]],
+    ["an HTML block", "## A\n\n<details>\n<summary>Notes</summary>\nprivate stuff here\n</details>\n\nCosts fell.\n", [["A", ["Costs fell."]]]],
+    ["HTML entities", "## A\n\nI cut costs &amp; waste &mdash; by 10%&#33;\n", [["A", ["I cut costs & waste — by 10%!"]]]],
+    ["a link whose address has brackets", "## A\n\nI read [the guide](https://x.example/a_(b)) and cut costs.\n", [["A", ["I read the guide and cut costs."]]]],
+    ["a byte-order mark and CRLF", "\uFEFF## A\r\n\r\nI cut costs.\r\n\r\n## B\r\n\r\nI hired.\r\n", [["A", ["I cut costs."]], ["B", ["I hired."]]]],
+    ["zero-width and bidi characters", "## A\n\nI cut\u200b costs. \u202eI hired.\n", [["A", ["I cut costs.", "I hired."]]]],
+    ["closing #s on a heading", "## Costs ##\n\nI cut costs.\n", [["Costs", ["I cut costs."]]]],
+    ["a setext heading", "Costs\n-----\n\nI cut costs.\n", [["Costs", ["I cut costs."]]]],
+    ["a # heading between stories", "## A\n\nI cut costs.\n\n# Part two\n\nIntro text.\n\n## B\n\nI hired.\n", [["A", ["I cut costs."]], ["B", ["I hired."]]]],
+    ["a bold-only line", "## A\n\n**Notes for myself**\nI cut costs.\n", [["A", ["I cut costs."]]]],
+    ["a tab-indented list", "## A\n\n\t- I cut costs.\n\t- Costs fell.\n", [["A", ["I cut costs.", "Costs fell."]]]],
+    ["an unclosed code fence, which ends at the next story", "## A\n\nI cut costs.\n```\ncode\n## B\n\nI hired.\n", [["A", ["I cut costs."]], ["B", ["I hired."]]]],
+    ["a comment opened inside a code fence", "## A\n\n```\n<!-- x\n```\n\nI cut costs.\n", [["A", ["I cut costs."]]]],
+    ["a line straight after a quote (part of the quote)", "## A\n\n> a member said this\nand this.\n\nI cut costs.\n", [["A", ["I cut costs."]]]],
+    ["escapes", "## A\n\nI cut costs by 5\\* 2.\n", [["A", ["I cut costs by 5* 2."]]]],
+    ["terminal escapes and control characters", "## A\n\nI cut \u001b[31mcosts\u0007 by 10%.\n", [["A", ["I cut costs by 10%."]]]],
+  ])("handles %s", (_label, md, expected) => expect(read(md)).toEqual(expected));
+
+  it.each(["*a ", "[a](", "~a ", "~~a ", "[", "`a ", "<a ", "&amp ", "_a ", "![a](", "[^", "<!-- "])(
+    "reads 180 KB of %j in under 2 s",
+    (unit) => {
+      const bank = `## Big\n\nI cut costs. ${unit.repeat(Math.floor(180_000 / unit.length))}\n`;
+      const t = Date.now();
+      draftAnswer(bank, "Tell us about costs.", OPTS);
+      expect(Date.now() - t).toBeLessThan(2000);
+    },
+  );
+
+  it("finds a story by its exact title before one that starts with it", () => {
+    const stories = parseStoryBank("## Sales team\n\nI hired.\n\n## Sales\n\nI sold.\n");
+    expect(findStory(stories, "Sales")?.title).toBe("Sales");
+  });
+});
+
+describe("rules the round-20 mutation run found unguarded", () => {
+  it.each([
+    "I fixed its rota.", "I took this to finance.", "We rolled these out.", "I sent those back.", "I told him.", "I asked if he agreed.",
+    "I asked if she agreed.", "I read his notes.", "I met her manager.", "I asked them.", "I read their notes.", "We asked if they agreed.", "We tried again.", "We used a van instead.", "I hired two staff too.",
+  ])("never opens a draft mid-story on a sentence with a pronoun: %s", (sentence) => expect(standsAlone(sentence)).toBe(false));
+
+  it.each([
+    ["a table row with no delimiter row", "## A\n\n| Year | Saving |\n\nI cut costs.\n", ["I cut costs."]],
+    ["indented code after a list has ended", "## A\n\n- I cut costs.\n\nCosts fell.\n\n    code here\n", ["I cut costs.", "Costs fell."]],
+    ["a backslash line break", "## A\n\nI cut costs\\\nby 10%.\n", ["I cut costs by 10%."]],
+    ["a digit after a tilde, which means 'about'", "## A\n\nI cut ~20% of waste~ in a year.\n", ["I cut ~20% of waste~ in a year."]],
+    ["underscores inside words", "## A\n\nI joined on bin_id and loc_ in a year.\n", ["I joined on bin_id and loc_ in a year."]],
+  ])("reads %s", (_label, md, expected) => expect(parseStoryBank(md)[0]?.sentences).toEqual(expected));
+
+  it("reads a story title as markdown", () => {
+    expect(parseStoryBank("## **Costs** [review](https://x.example)\n\nI cut costs.\n")[0]?.title).toBe("Costs review");
+  });
+
+  it("looks only so far ahead for a closing bracket (60,000 open brackets and one close, in under 2 s)", () => {
+    const bank = `## Big\n\nI cut costs. ${"[a ".repeat(60_000)}]\n`;
+    const t = Date.now();
+    draftAnswer(bank, "Tell us about cutting costs.", OPTS);
+    expect(Date.now() - t).toBeLessThan(2000);
+  });
+
+  it("gives up at once on a bracket that never closes (500,000 of them in under 1 s)", () => {
+    const bank = `## Big\n\nI cut costs. ${"[".repeat(500_000)}\n`;
+    const t = Date.now();
+    draftAnswer(bank, "Tell us about cutting costs.", OPTS);
+    expect(Date.now() - t).toBeLessThan(1000);
+  });
+});
+
+describe("question kinds (round 20)", () => {
+  it("answers 'reduced missed appointments' as an ordinary question", () => {
+    const bank = parseStoryBank("## Reminders\n\nI set up reminder texts. Missed appointments fell by half.\n");
+    expect(selectStories(bank, "Tell us about a time you reduced missed appointments.")?.pick.story.title).toBe("Reminders");
+    expect(failureFit("Tell us about a time you reduced missed appointments.", bank)).toBeNull();
+  });
+
+  it("calls culture and values a topic, not a hard moment", () => {
+    expect(viewKind("Describe a time you improved team culture.")).toBe("topic");
+    expect(viewKind("Tell us about your values.")).toBe("hard-moment");
+    expect(viewKind("How do you build culture?")).toBe("view");
+    expect(viewKind("Describe a conflict in your team.")).toBe("hard-moment");
   });
 });
 

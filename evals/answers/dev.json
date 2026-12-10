@@ -1,5 +1,5 @@
 {
-  "_note": "Labelled before the first run. expect is the story title a careful person would answer from, or null when no story fits. context is a lead's title and description that should not change the pick. Cases after the first 34 come from the round-2 reviewer's reports, so they count as seen. Round 4 added the charity and nursing banks and the round-3 reviewer's failing questions, so they count as seen. Round 5 added a product bank like the round-4 reviewer's and their failing questions, so they count as seen. Round 6 added a data bank like the round-5 reviewer's (long sentences, Ltd., an identifier with underscores) and their failing questions. Round 7 added the round-6 reviewer's one-word-match questions. Round 8 added a small STAR-format bank like the round-7 reviewer's. Round 10 relabelled one case (see its note) and added the round-9 reviewer's examples. Round 12 added the round-11 reviewer's examples. Round 15 added the round-14 reviewer's 'showed' questions. Round 19 added the round-18 reviewer's bank (bank-notes.md, with links, a quote and summaries) and all 30 of their questions, with their labels.",
+  "_note": "Labelled before the first run. expect is the story title a careful person would answer from, or null when no story fits. context is a lead's title and description that should not change the pick. Cases after the first 34 come from the round-2 reviewer's reports, so they count as seen. Round 4 added the charity and nursing banks and the round-3 reviewer's failing questions, so they count as seen. Round 5 added a product bank like the round-4 reviewer's and their failing questions, so they count as seen. Round 6 added a data bank like the round-5 reviewer's (long sentences, Ltd., an identifier with underscores) and their failing questions. Round 7 added the round-6 reviewer's one-word-match questions. Round 8 added a small STAR-format bank like the round-7 reviewer's. Round 10 relabelled one case (see its note) and added the round-9 reviewer's examples. Round 12 added the round-11 reviewer's examples. Round 15 added the round-14 reviewer's 'showed' questions. Round 19 added the round-18 reviewer's bank (bank-notes.md, with links, a quote and summaries) and all 30 of their questions, with their labels. Round 20 added the round-19 reviewer's case-file bank (bank-casefile.md, with ### sub-headings) and all 27 of their questions, with their labels.",
   "banks": {
     "jobs": "../../examples/jobs/story-bank.md",
     "sales": "bank-sales.md",
@@ -8,7 +8,8 @@
     "product": "bank-product.md",
     "data": "bank-data.md",
     "star": "bank-star-dev.md",
-    "notes": "bank-notes.md"
+    "notes": "bank-notes.md",
+    "casefile": "bank-casefile.md"
   },
   "cases": [
     {
@@ -596,6 +597,141 @@
     {
       "bank": "notes",
       "q": "Tell us about a time you missed a deadline on a software release.",
+      "expect": null
+    },
+    {
+      "bank": "casefile",
+      "q": "Tell us about a time you reduced missed appointments.",
+      "expect": "Vaccine reminder texts"
+    },
+    {
+      "bank": "casefile",
+      "q": "Describe a time you used automation to improve attendance at bookings.",
+      "expect": "Vaccine reminder texts"
+    },
+    {
+      "bank": "casefile",
+      "q": "Tell us about a time you organised cover so a service was always staffed.",
+      "expect": "Weekend emergency rota"
+    },
+    {
+      "bank": "casefile",
+      "q": "Give an example of improving an on-call schedule.",
+      "expect": "Weekend emergency rota"
+    },
+    {
+      "bank": "casefile",
+      "q": "Describe a time you cut waste or saved money.",
+      "expect": "Medicines stock ordering"
+    },
+    {
+      "bank": "casefile",
+      "q": "Tell us about a time you improved inventory or stock management.",
+      "expect": "Medicines stock ordering"
+    },
+    {
+      "bank": "casefile",
+      "q": "Tell us about a time you mentored or trained new staff.",
+      "expect": "Training new veterinary nurses"
+    },
+    {
+      "bank": "casefile",
+      "q": "Describe how you improved onboarding for new hires.",
+      "expect": "Training new veterinary nurses"
+    },
+    {
+      "bank": "casefile",
+      "q": "Tell us about a time you handled an unhappy customer.",
+      "expect": "Angry client and a disputed bill"
+    },
+    {
+      "bank": "casefile",
+      "q": "Describe a time you resolved a billing complaint.",
+      "expect": "Angry client and a disputed bill"
+    },
+    {
+      "bank": "casefile",
+      "q": "Tell us about a time you led a system migration.",
+      "expect": "Practice software switch"
+    },
+    {
+      "bank": "casefile",
+      "q": "Describe a time you chose and rolled out new software.",
+      "expect": "Practice software switch"
+    },
+    {
+      "bank": "casefile",
+      "q": "Tell us about a time you raised money for a good cause.",
+      "expect": "Charity open day"
+    },
+    {
+      "bank": "casefile",
+      "q": "Describe an event you organised from start to finish.",
+      "expect": "Charity open day"
+    },
+    {
+      "bank": "casefile",
+      "q": "Tell us about a mistake you made at work and what you learned.",
+      "expect": "What went wrong with the drugs register"
+    },
+    {
+      "bank": "casefile",
+      "q": "What is your approach to managing a busy team?",
+      "expect": null
+    },
+    {
+      "bank": "casefile",
+      "q": "Where do you see yourself in five years?",
+      "expect": null
+    },
+    {
+      "bank": "casefile",
+      "q": "How would you handle a colleague who keeps arriving late?",
+      "expect": null
+    },
+    {
+      "bank": "casefile",
+      "q": "Tell us about a time you disagreed with your manager.",
+      "expect": null
+    },
+    {
+      "bank": "casefile",
+      "q": "Describe a time you had a conflict with a coworker.",
+      "expect": null
+    },
+    {
+      "bank": "casefile",
+      "q": "Tell us about a mistake you made with a customer.",
+      "expect": null
+    },
+    {
+      "bank": "casefile",
+      "q": "Tell us about a time you failed to hit a sales target.",
+      "expect": null
+    },
+    {
+      "bank": "casefile",
+      "q": "Describe a time you wrote production code in Python.",
+      "expect": null
+    },
+    {
+      "bank": "casefile",
+      "q": "Tell us about a time you negotiated a salary.",
+      "expect": null
+    },
+    {
+      "bank": "casefile",
+      "q": "Why do you want to work here?",
+      "expect": null
+    },
+    {
+      "bank": "casefile",
+      "q": "Describe a time you managed a marketing campaign on social media.",
+      "expect": null
+    },
+    {
+      "bank": "casefile",
+      "q": "What motivates you?",
       "expect": null
     }
   ]
