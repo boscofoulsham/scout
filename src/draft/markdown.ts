@@ -16,6 +16,7 @@ const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const QUOTE = /^ {0,3}>/;
 /** CommonMark's block-level HTML tags: a line opening with one of these starts an HTML block. */
 const HTML_BLOCK_TAG = /^ {0,3}<\/?(?:address|article|aside|blockquote|body|center|details|dialog|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|head|header|hr|html|iframe|legend|li|main|menu|nav|ol|p|pre|script|section|style|summary|table|tbody|td|textarea|tfoot|th|thead|title|tr|ul)(?:[\s/>]|$)/i;
+const RAW_BLOCK = /^ {0,3}<(pre|script|style|textarea|details)(?:[\s>]|$)/i;
 /** Any other tag counts as an HTML block only alone on its line ("<b>Result:</b> I raised..." is prose). */
 const HTML_TAG_LINE = /^ {0,3}<\/?[a-zA-Z][\w-]*(?:\s[^<>]*)?\/?>[ \t]*$/;
 /**
@@ -67,10 +68,14 @@ const indentOf = (line: string) => /^ */.exec(line)?.[0].length ?? 0;
  *   - a paragraph that is only bold text, with no full stop, is a sub-heading.
  */
 export function readBlocks(markdown: string): MarkdownBlock[] {
-  const lines = clean(markdown)
+  return readLines(withoutComments(prepare(markdown)).lines, 0);
+}
+
+/** The document's lines, cleaned, with leading tabs as four spaces. */
+function prepare(markdown: string): string[] {
+  return clean(markdown)
     .split(/\r?\n/)
     .map((l) => l.replace(/^[ \t]+/, (lead) => lead.replace(/\t/g, "    ")));
-  return readLines(withoutComments(lines), 0);
 }
 
 /**
@@ -182,6 +187,23 @@ function readLines(lines: string[], depth: number): MarkdownBlock[] {
       blocks.push({ kind: "break" });
       continue;
     }
+    // Raw blocks (<pre>, <script>, <style>, <textarea>, as in CommonMark) and collapsed <details> notes run to their
+    // closing tag, blank lines included; one that never closes ends before the next story heading.
+    const raw = RAW_BLOCK.exec(line)?.[1]?.toLowerCase();
+    if (raw) {
+      flush();
+      const end = new RegExp(`</${raw}\\s*>`, "i");
+      let k = n;
+      while (k < lines.length && !end.test(lines[k] ?? "")) {
+        if (k > n && STORY_HEADING.test(lines[k] ?? "")) {
+          k--;
+          break;
+        }
+        k++;
+      }
+      n = Math.min(k, lines.length - 1);
+      continue;
+    }
     const htmlBlock = HTML_BLOCK_TAG.test(line) || (para.length === 0 && HTML_TAG_LINE.test(line));
     if (QUOTE.test(line) || htmlBlock || DEFINITION.test(line) || (line.includes("|") && TABLE_DELIMITER.test(next))) {
       flush();
@@ -199,73 +221,106 @@ function readLines(lines: string[], depth: number): MarkdownBlock[] {
   return blocks;
 }
 
-/**
- * Which lines are code fences or inside one, for the comment pass. A fence at any indent counts (it may sit under a
- * list item), and one that never closes ends before the next "#" or "##" heading, as the reader treats it.
- */
-function fencedLines(lines: string[]): boolean[] {
-  const fenced = new Array<boolean>(lines.length).fill(false);
-  const closes = fenceClosers(lines, ANY_FENCE);
-  for (let n = 0; n < lines.length; n++) {
-    const mark = ANY_FENCE.exec(lines[n] ?? "")?.[1];
-    if (!mark) continue;
-    const closed = closes(mark, n);
-    fenced[n] = true;
-    while (n + 1 < lines.length) {
-      const next = lines[n + 1] ?? "";
-      if (!closed && STORY_HEADING.test(next)) break;
-      n++;
-      fenced[n] = true;
-      const end = ANY_FENCE.exec(next)?.[1];
-      if (closed && end && end[0] === mark[0] && end.length >= mark.length) break;
-    }
-  }
-  return fenced;
+/** Comment marks: HTML's, and Obsidian's "%% ... %%". */
+const COMMENTS: [string, string][] = [
+  ["<!--", "-->"],
+  ["%%", "%%"],
+];
+
+/** Lines with the stories a comment hides, and the comment-free lines (see withoutComments). */
+interface Uncommented {
+  lines: string[];
+  /** Titles of "## " stories that sit wholly or partly inside a comment, so they can be named. */
+  hidden: string[];
+  /** Titles of stories where a comment opens and never closes (so the rest of that story is left out). */
+  unclosed: string[];
 }
 
-const ANY_FENCE = /^\s*(`{3,}|~{3,})/;
-
 /**
- * Removes HTML comments before anything else is read, so a private note never reaches a draft whatever it spans
- * (lines, list items, paragraphs). A "<!--" inside a code span is text. Inside a code fence, a comment that closes
- * within the fence is removed too (code is never drafted, so nothing is lost), and one that does not is left as
- * code. A comment that never closes ends before the next "#" or "##" heading, so it cannot hide later stories.
+ * Removes comments before anything else is read, so a private note never reaches a draft whatever it spans:
+ * lines, list items, paragraphs or whole stories. A comment runs to its closing mark wherever that is, even past
+ * headings (commenting out an old story is common); one that never closes ends before the next "#" or "##" heading,
+ * so a slip cannot hide every story after it. Code fences are found by the reader's own rule, and a comment mark
+ * inside a fence or a code span is code, not a comment.
  */
-function withoutComments(lines: string[]): string[] {
-  const fenced = fencedLines(lines);
+function withoutComments(lines: string[]): Uncommented {
+  const closes = fenceClosers(lines);
+  // Where every opening and closing mark is, as offsets into the whole text, so whether a comment closes (at a
+  // closing mark that comes before the next opening one) is a lookup, not a rescan.
+  const starts: number[] = [];
+  let offset = 0;
+  for (const line of lines) {
+    starts.push(offset);
+    offset += line.length + 1;
+  }
+  const whole = lines.join("\n");
+  const positions = (mark: string): number[] => {
+    const found: number[] = [];
+    for (let at = whole.indexOf(mark); at >= 0; at = whole.indexOf(mark, at + mark.length)) found.push(at);
+    return found;
+  };
+  const marks = COMMENTS.map(([open, close]) => ({ opens: positions(open), closes: positions(close) }));
+  /** The first value in a sorted list that is greater than `after`, or undefined. */
+  const next = (list: number[], after: number): number | undefined => {
+    let lo = 0;
+    let hi = list.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((list[mid] ?? 0) > after) hi = mid;
+      else lo = mid + 1;
+    }
+    return list[lo];
+  };
   const out: string[] = [];
-  let inComment = false;
+  const hidden: string[] = [];
+  const unclosed: string[] = [];
+  let story = "";
+  let fence: { mark: string; closed: boolean } | null = null;
+  /** The open comment: the mark that ends it, and whether that mark comes later at all. */
+  let comment: { close: string; closed: boolean } | null = null;
   for (let n = 0; n < lines.length; n++) {
     const line = lines[n] ?? "";
-    if (fenced[n]) {
-      inComment = false;
-      // Gather the fence and drop only the comments that close inside it, keeping its line count.
-      let k = n;
-      while (k + 1 < lines.length && fenced[k + 1] && !(k > n && ANY_FENCE.test(lines[k] ?? ""))) k++;
-      const block = lines.slice(n, k + 1).join("\n").replace(/<!--[\s\S]*?-->/g, (c) => "\n".repeat((c.match(/\n/g) ?? []).length));
-      out.push(...block.split("\n"));
-      n = k;
-      continue;
+    if (fence) {
+      const mark = FENCE.exec(line)?.[1];
+      if (!fence.closed && STORY_HEADING.test(line)) fence = null;
+      else {
+        if (fence.closed && mark && mark[0] === fence.mark[0] && mark.length >= fence.mark.length) fence = null;
+        out.push(line);
+        continue;
+      }
     }
-    if (inComment && STORY_HEADING.test(line)) inComment = false;
+    if (comment && !comment.closed && STORY_HEADING.test(line)) comment = null;
+    const title = /^ {0,3}##[ \t]+(.+?)[ \t#]*$/.exec(line)?.[1];
+    if (comment) {
+      if (title) hidden.push(title);
+    } else {
+      if (title) story = title;
+      const mark = FENCE.exec(line)?.[1];
+      if (mark) {
+        fence = { mark, closed: closes(mark, n) };
+        out.push(line);
+        continue;
+      }
+    }
     let kept = "";
     let i = 0;
     while (i < line.length) {
-      if (inComment) {
-        const end = line.indexOf("-->", i);
+      if (comment) {
+        const end = line.indexOf(comment.close, i);
         if (end < 0) break;
-        inComment = false;
-        i = end + 3;
+        i = end + comment.close.length;
+        comment = null;
         continue;
       }
       const tick = line.indexOf("`", i);
-      const open = line.indexOf("<!--", i);
-      if (open < 0) {
+      const opens = COMMENTS.map(([open], k) => ({ k, at: line.indexOf(open, i) })).filter((o) => o.at >= 0);
+      const first = opens.sort((a, b) => a.at - b.at)[0];
+      if (!first) {
         kept += line.slice(i);
         break;
       }
-      if (tick >= 0 && tick < open) {
-        // Copy a code span whole, so a "<!--" inside it stays text.
+      if (tick >= 0 && tick < first.at) {
+        // Copy a code span whole, so a comment mark inside it stays text.
         let run = 0;
         while (line[tick + run] === "`") run++;
         const close = line.indexOf("`".repeat(run), tick + run);
@@ -274,13 +329,28 @@ function withoutComments(lines: string[]): string[] {
         i = end;
         continue;
       }
-      kept += line.slice(i, open);
-      inComment = true;
-      i = open + 4;
+      const [open, close] = COMMENTS[first.k] ?? ["", ""];
+      const from = first.at + open.length;
+      const at = (starts[n] ?? 0) + from;
+      const { opens: openAt, closes: closeAt } = marks[first.k] ?? { opens: [], closes: [] };
+      const end = next(closeAt, at - 1);
+      const reopen = open === close ? undefined : next(openAt, at - 1);
+      // Comments do not nest: a "<!--" before the next "-->" means this one was never closed.
+      const closed = end !== undefined && (reopen === undefined || end < reopen);
+      kept += line.slice(i, first.at);
+      if (!closed && !unclosed.includes(story)) unclosed.push(story);
+      comment = { close, closed };
+      i = from;
     }
     out.push(kept);
   }
-  return out;
+  return { lines: out, hidden, unclosed };
+}
+
+/** The stories a comment hides, and those where a comment never closes, so the command can name them. */
+export function commentNotes(markdown: string): { hidden: string[]; unclosed: string[] } {
+  const { hidden, unclosed } = withoutComments(prepare(markdown));
+  return { hidden, unclosed };
 }
 
 /** A byte-order mark, zero-width characters, terminal escapes and other control characters are never text. */
@@ -384,7 +454,8 @@ export function inlineText(source: string): string {
         out += text.slice(i + ticks, end).replace(/\n/g, " ").replace(/^ (.+) $/, "$1");
         i = end + ticks;
       } else {
-        out += fence;
+        // An unmatched run of three or more is a stray fence mark, never prose; a shorter one is text.
+        if (ticks < 3) out += fence;
         i += ticks;
       }
       continue;

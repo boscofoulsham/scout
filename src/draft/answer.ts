@@ -4,11 +4,11 @@ import type { CopyCheckResult } from "../types.ts";
 import { escapeRegExp } from "../util/text.ts";
 import { copyChecks, countWords } from "./checks.ts";
 import { asksForView, failureFit, failureStories, GENERIC_QUESTION, viewKind, YOUR_HARD_PART } from "./question.ts";
-import { inlineText } from "./markdown.ts";
+import { commentNotes, inlineText } from "./markdown.ts";
 import { emptyStories, findStory, parseStoryBank, readStories, splitProse, stripEmphasis, type Story } from "./story-bank.ts";
 import { contentWords, groupsOf, isPlural, wordsMatch } from "./words.ts";
 
-export { asksForView, contentWords, emptyStories, readStories, failureFit, failureStories, findStory, inlineText, parseStoryBank, splitProse, stripEmphasis, viewKind, wordsMatch };
+export { asksForView, commentNotes, contentWords, emptyStories, readStories, failureFit, failureStories, findStory, inlineText, parseStoryBank, splitProse, stripEmphasis, viewKind, wordsMatch };
 export type { FailureFit } from "./question.ts";
 export type { Story } from "./story-bank.ts";
 
@@ -103,7 +103,7 @@ const REFERS_BACK = [
   // almost any verb ("I took that to finance", "we rolled that out"), and no list of verbs is ever complete. A
   // sentence with "that" can still be drafted, just never as the first sentence of a run that starts mid-story.
   /\b(?:it|its|this|that|these|those|they|them|their|he|she|his|her|him)\b/i,
-  /\b(?:also|then|again|instead|too)\b/i,
+  /\b(?:also|then|again|instead|too|same)\b/i,
 ];
 
 /**
@@ -199,6 +199,8 @@ export interface Run {
   endsOnResult: boolean;
   /** Holds a sentence with one of the question's own words, not only a related word. */
   ownWord?: boolean;
+  /** Starts at the story's first sentence. */
+  opensStory?: boolean;
   /** Its word count and number of sentences, when already known (so a long run is never counted twice). */
   words?: number;
   sentences?: number;
@@ -215,8 +217,9 @@ export interface Run {
  * Among runs that do not fit, the shorter wins (then the higher score), so a tight limit is missed by as little
  * as possible.
  */
-export function betterRun(a: Run, b: Run): boolean {
+export function betterRun(a: Run, b: Run, fromStart = false): boolean {
   if (a.fits !== b.fits) return a.fits;
+  if (fromStart && a.fits && Boolean(a.opensStory) !== Boolean(b.opensStory)) return Boolean(a.opensStory);
   if (a.fits && Boolean(a.ownWord) !== Boolean(b.ownWord)) return Boolean(a.ownWord);
   if (a.fits && a.endsOnResult !== b.endsOnResult) return a.endsOnResult;
   if (a.fits) return a.score > b.score || (a.score === b.score && (a.sentences ?? a.run.length) > (b.sentences ?? b.run.length));
@@ -323,7 +326,10 @@ export function selectStories(
   // A failure story is chosen by its title, but what it shares with the question is still shown (and the run
   // order below already prefers sentences with the question's own words).
   const matchedOn = fallback === false || fallback === "hard-moment";
-  const anyMatch = !fallback ? matches.some(Boolean) : false;
+  // A failure story is drafted from its start (so the failure itself is told) and, like any story, with a sentence
+  // that matches the question.
+  const failureStory = fallback === "hard-moment";
+  const anyMatch = !fallback || failureStory ? matches.some(Boolean) : false;
   const ownWords = sentenceHits.map((h) => h.some((x) => x.exact));
   const weights = s.map((text, i) => sentenceWeight(score(sentenceHits[i] ?? []), context ? score(hits(c, text)) : 0, HAS_NUMBER.test(text)));
   const wordCounts = s.map((text) => countWords(text));
@@ -358,9 +364,10 @@ export function selectStories(
         fits: fits(words),
         endsOnResult: end === s.length,
         ownWord: (ownSum[end] ?? 0) - (ownSum[start] ?? 0) > 0,
+        opensStory: start === 0,
       };
       // The sentences are copied only for a new best, so a long run that loses costs nothing.
-      if (best.score < 0 || betterRun(candidate, best)) best = { ...candidate, run: s.slice(start, end) };
+      if (best.score < 0 || betterRun(candidate, best, failureStory)) best = { ...candidate, run: s.slice(start, end) };
       if (!candidate.fits) break;
     }
   }

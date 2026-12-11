@@ -248,6 +248,18 @@ describe("scout answer", () => {
     expect(h.stdout()).not.toContain("Only one word");
   });
 
+  it("names a story inside a comment, and a story whose comment never closes", async () => {
+    const dir = tempDir();
+    const { writeFileSync, readFileSync } = await import("node:fs");
+    writeFileSync(`${dir}/bank.md`, "## Stall\n\nI ran a market stall. <!-- private\n\n## Shop\n\nI sold books.\n\n<!--\n## Old story\n\nGone.\n-->\n");
+    writeFileSync(`${dir}/p.yml`, readFileSync(WITH_BANK, "utf8").replace("story-bank.md", "bank.md"));
+    const h = harness();
+    expect(await h.run(["answer", "--pipeline", `${dir}/p.yml`, "--question", "Tell us about selling books."])).toBe(0);
+    expect(h.stderr()).toContain('"Old story" is inside a comment');
+    expect(h.stderr()).toContain('a comment in "Stall" never closes');
+    expect(h.stdout()).not.toContain("private");
+  });
+
   it("is listed in the help", async () => {
     const h = harness();
     expect(await h.run(["answer", "--help"])).toBe(0);

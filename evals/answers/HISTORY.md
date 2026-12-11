@@ -64,6 +64,9 @@ How `scout answer` and its eval changed over seventeen rounds of independent rev
 | 23 | test, 207 cases, before the changes | 0.875 | 0.941 | 1 | 1 | 1 |
 | 23 | test, 207 cases | 0.912 | 0.941 | 1 | 1 | 1 |
 | 23 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
+| 24 | dev, 172 cases | 0.944 | 0.911 | 1 | 1 | 1 |
+| 24 | test, 215 cases | 0.914 | 0.944 | 1 | 1 | 1 |
+| 24 | fresh, 26 cases | 1 | 1 | 1 | 1 | 1 |
 
 `candidates_include` (the right story suggested or listed) was 0.95 on test in round 5, exactly at its gate, 0.957 in round 6, 0.959 in round 7 and 0.963 in round 8 (1 on dev each time). `verbatim` scored 1 on every test run since round 4, `draft_has_match` 1 on test in rounds 7 and 8, and `within_limit` 1 on test in rounds 8 and 9 (on dev, its first run caught one over-limit draft before the round-8 fix). In round 9, `candidates_include` was 0.978, `tight_limit` 1 (its first dev run caught one draft longer than needed, which the round-9 fix removed) and `result_included` 1.
 
@@ -232,6 +235,15 @@ What changed between rounds:
   - `mutants.ts` holds 346 mutants. The first run of the new ones left nine survivors: five now have tests (an unclosed comment after an unclosed fence, a fence a shorter one does not close, an unclosed comment in an indented fence, a comment ended by a fence, the "Situation" label). Four could never change a result: reading the bank once (speed only), the figures check reading the stories rather than the file (drafts are copied from the stories, so it cannot fail either way; it stays as a backstop), "put" and "did" among the failure framing words (both are already ignored as common words, so they were removed), and the fence-length check in the comment pass (comment state resets at every fence line).
   - `# of ...` wrapped inside a paragraph is text, not a top-level heading; a full stop is no longer added after a closing bracket or quote that follows one.
 
+- **Round 24**, after a review found private comment text in drafts in two layouts (a story commented out whole, whose comment was cut short at the first heading inside it; and a comment after a fence line indented inside a paragraph, which the comment pass and the reader read differently), raw `<pre>` / `<script>` blocks drafted after a blank line, and failure drafts that held no matching sentence or never stated the failure:
+  - Corrections: round 22's "a private note is dropped whatever it spans", the README's "private notes stay private" and the help's "HTML comments ... are never copied" were all false in those layouts. The README and help now describe the rules, and say that they can leave out more than CommonMark would.
+  - 8 held-out test cases on a new bank (`bank-private.md`) were written and labelled before any change; four can be answered only from the private text. Before: two of those four drafted private text (the commented-out story and the `<details>` toggle), and the sponsor story drafted a comment's opening mark; after: all 8 right. The eval's own reader now leaves out the same regions, written separately, so `verbatim` fails a draft that copies them.
+  - Comments: removed in one pass that finds code fences by the reader's own rule. A comment closes at the first closing mark only if no new opening mark comes first (comments do not nest); a closed comment runs past headings, and one that never closes runs to the next story heading. `%% ... %%` (Obsidian) counts too. Notes name any story a comment hides and any story where a comment never closes. A stray run of three or more backticks in prose is dropped.
+  - `<pre>`, `<script>`, `<style>`, `<textarea>` (as in CommonMark) and `<details>` (a departure, for privacy) run to their closing tag, or to the next story heading if they never close.
+  - Failure stories: a draft now holds a matching sentence, and prefers runs that start at the story's first sentence, so the failure itself is told. Words about where ("career", "job", "role", "professional") join the aftermath words a failure story need not mention.
+  - "the same" joins the words that stop a sentence opening a draft mid-story; the help says "everything else the question names", matching the code.
+  - `mutants.ts` holds 369 mutants; every new one was caught on its first run.
+
 ## Independent reviewers' own questions
 
 Independent reviewers' own questions, on banks written in other styles, scored lower than the eval. Their failures became dev cases.
@@ -259,5 +271,6 @@ Independent reviewers' own questions, on banks written in other styles, scored l
 | 21 | 100% (17 of 17) | 100% (17 of 17) | 9 of 12 |
 | 22 | 88% (14 of 16) | 88% (14 of 16) | 9 of 12 |
 | 23 | 88% (14 of 16) | 88% (14 of 16) | 11 of 12 |
+| 24 | 88% (14 of 16) | 88% (14 of 16) | 10 of 12 |
 
 Before round 12 the count was of all outcomes, not only answerable questions right first time.

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { asksForView, emptyStories, failureStories, betterRun, failureFit, inlineText, compareCandidates, draftAnswer, findStory, rankPoints, sentenceWeight, viewKind, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
+import { asksForView, commentNotes, emptyStories, failureStories, betterRun, failureFit, inlineText, compareCandidates, draftAnswer, findStory, rankPoints, sentenceWeight, viewKind, numbersIn, numbersTraceable, parseStoryBank, selectStories, splitProse, standsAlone, stripEmphasis, wordsMatch } from "../../src/draft/answer.ts";
 
 const BANK = `# Intro that belongs to no story
 
@@ -957,8 +957,8 @@ describe("round-22 review fixes", () => {
     ["a wrapped '# of' line inside a paragraph", "## A\n\nI tracked the\n# of orders each week.\n", [["A", ["I tracked the # of orders each week."]]]],
     ["an unclosed comment after an unclosed fence", "## A\n\nI did.\n```\n## B\n\nI cut costs. <!-- private note\n", [["A", ["I did."]], ["B", ["I cut costs."]]]],
     ["a fence that a shorter fence does not close", "## A\n\n````\n```\n<!-- code, not a comment\n````\nI cut costs. <!-- private -->\n", [["A", ["I cut costs."]]]],
-    ["an unclosed comment inside an indented fence", "## A\n\n- I wrote:\n\n    ```\n    <!-- code\n    ```\n- I cut costs.\n", [["A", ["I wrote:", "I cut costs."]]]],
-    ["an unclosed comment ended by a fence", "## A\n\nI cut. <!-- x\n```\ncode\n```\nI hired.\n", [["A", ["I cut.", "I hired."]]]],
+    ["an unclosed comment inside a fence indented under a list item (read as a comment: privacy first)", "## A\n\n- I wrote:\n\n    ```\n    <!-- code\n    ```\n- I cut costs.\n\n## B\n\nI hired.\n", [["A", ["I wrote:"]], ["B", ["I hired."]]]],
+    ["an unclosed comment, which runs past a fence to the next story", "## A\n\nI cut. <!-- x\n```\ncode\n```\nI hired.\n\n## B\n\nI sold.\n", [["A", ["I cut."]], ["B", ["I sold."]]]],
     ["a Situation label", "## A\n\nSituation: the shop ran short.\n", [["A", ["The shop ran short."]]]],
     ["a sentence that opens with a bracket", "## A\n\nI cut costs. (We saved £5k.)\n", [["A", ["I cut costs.", "(We saved £5k.)"]]]],
     ["a sentence ending in a closing quote", "## A\n\nThe team said “I cut costs.”\n", [["A", ["The team said “I cut costs.”"]]]],
@@ -997,6 +997,45 @@ describe("round-22 review fixes", () => {
   it.each([
     ["membership", "members"], ["leadership", "leader"], ["partnerships", "partner"], ["internship", "interns"],
   ])("matches %s and %s", (a, b) => expect(wordsMatch(a, b)).toBe(true));
+});
+
+describe("round-23 review fixes", () => {
+  const read = (md: string) => parseStoryBank(md).map((st) => [st.title, st.sentences]);
+  it.each([
+    ["a story commented out whole, headings and all", "## A\n\nI cut costs.\n\n<!--\nOld story:\n\n## Fallout\n\nI told the director her plan would fail.\n-->\n\n## B\n\nI hired.\n", [["A", ["I cut costs."]], ["B", ["I hired."]]]],
+    ["a commented-out top-level heading with text after the comment", "## A\n\nI cut. <!-- note\n# Notes to self\nprivate\n--> Costs fell.\n", [["A", ["I cut.", "Costs fell."]]]],
+    ["an Obsidian comment", "## A\n\nI recruited 30 ushers. %% two were my cousins %%\nWe staffed every show.\n", [["A", ["I recruited 30 ushers.", "We staffed every show."]]]],
+    ["a comment opened after a fence line indented inside a paragraph", "## A\n\nI did a thing.\n    ```\nI cut costs. <!-- private salary 50k\n\n## B\n\nI hired.\n", [["A", ["I did a thing.", "I cut costs."]], ["B", ["I hired."]]]],
+    ["a pre block with a blank line inside", "## A\n\n<pre>\nvar x = 1;\n\nvar y = \"SECRET\";\n</pre>\nI cut costs.\n", [["A", ["I cut costs."]]]],
+    ["script, style and textarea blocks", "## A\n\n<script>\na\n\nb\n</script>\n<style>\nc\n\nd\n</style>\n<textarea>\ne\n\nf\n</textarea>\nI cut costs.\n", [["A", ["I cut costs."]]]],
+    ["a details toggle with a blank line inside", "## A\n\nI added a desk.\n<details>\n<summary>Private</summary>\n\nStaff were paid late.\n\n</details>\nQueues fell.\n", [["A", ["I added a desk.", "Queues fell."]]]],
+    ["a details toggle that never closes", "## A\n\nI added a desk.\n<details>\nprivate\n\n## B\n\nI hired.\n", [["A", ["I added a desk."]], ["B", ["I hired."]]]],
+    ["a block-level div straight after a sentence", "## A\n\nI cut costs.\n<div>\nhidden\n</div>\n", [["A", ["I cut costs."]]]],
+    ["a long link address", `## A\n\nI read [the guide](https://x.example/${"a".repeat(600)}) and cut costs.\n`, [["A", ["I read the guide and cut costs."]]]],
+    ["a link address with an escaped bracket", "## A\n\nI read [the guide](https://x.example/a\\)b) and cut costs.\n", [["A", ["I read the guide and cut costs."]]]],
+    ["a long single-tilde strike", "## A\n\nI cut ~costs by twenty five percent in a year~ costs by 10%.\n", [["A", ["I cut costs by 10%."]]]],
+    ["a level-1 setext heading, which ends the story", "## A\n\nI cut costs.\n\nPart two\n========\n\nIntro.\n", [["A", ["I cut costs."]]]],
+    ["hex entities", "## A\n\nI cut the team&#x2019;s costs.\n", [["A", ["I cut the team’s costs."]]]],
+    ["a code span with edge spaces", "## A\n\nI used `` `npm ci` `` to cut build time.\n", [["A", ["I used `npm ci` to cut build time."]]]],
+  ])("reads %s", (_label, md, expected) => expect(read(md)).toEqual(expected));
+
+  it("names stories inside a comment and stories with a comment that never closes", () => {
+    const bank = "## A\n\nI cut. <!-- x\n\n## B\n\nI hired.\n\n<!--\n## Old\n\nGone.\n-->\n";
+    expect(commentNotes(bank)).toEqual({ hidden: ["Old"], unclosed: ["A"] });
+  });
+
+  it("drafts a failure story from its start and with a matching sentence, even at a tight limit", () => {
+    const bank = "## Lessons learned: missed compliance date\n\nI missed a compliance deadline for our annual filing.\nWe paid a £500 late fee.\nI moved every compliance date into one tracker with reminders two weeks ahead.\nWe have not missed a date since.\n";
+    expect(draftAnswer(bank, "Describe a time you missed a deadline.", { maxWords: 12, bannedWords: [] })?.text).toBe("I missed a compliance deadline for our annual filing.");
+    expect(draftAnswer(bank, "Tell us about a mistake you made and how you fixed it.", { maxWords: 20, bannedWords: [] })?.text.startsWith("I missed a compliance deadline")).toBe(true);
+  });
+
+  it.each([
+    "What is the biggest mistake you have made in your career?", "Tell us about a professional mistake.", "Tell us about a mistake at your job and how it was sorted.",
+    "Describe a mistake in your last role.",
+  ])("needs no other word from a failure story for: %s", (question) => expect(failureFit(question, [])?.named).toEqual([]));
+
+  it("never opens a draft mid-story on 'We did the same...'", () => expect(standsAlone("We did the same at the second venue.")).toBe(false));
 });
 
 describe("question kinds (round 20)", () => {

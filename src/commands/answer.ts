@@ -3,7 +3,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { ConfigError } from "../config/load.ts";
-import { draftAnswer, failureFit, findStory, readStories, type Story, viewKind } from "../draft/answer.ts";
+import { commentNotes, draftAnswer, failureFit, findStory, readStories, type Story, viewKind } from "../draft/answer.ts";
 import { findLead } from "../pipeline/index.ts";
 import type { Lead } from "../types.ts";
 import { singleLine } from "../util/text.ts";
@@ -49,8 +49,11 @@ over the limit, it is still drafted and the word-limit check says FAIL. A senten
 never cut at "e.g.", "Dr." or "Ltd.", so one may run on. When nothing fits, the
 shortest run that still contains a match is drafted. STAR labels such as
 "**Situation:**" are dropped, like list markers, and a full stop is added to a sentence
-that lacks one. Links keep their text. HTML comments (private notes), quotes ("> ..."),
-tables, code blocks, images, footnotes and struck-through text are never copied.
+that lacks one. Links keep their text. Quotes ("> ..."), tables, code blocks, images,
+footnotes and struck-through text are never copied. Private notes come out first:
+comments (<!-- --> and %% %%) wherever they run, even a whole story, and <details> and
+<pre> blocks up to their closing tag. A comment that never closes runs to the next story,
+and a note says which.
 
 Matching is on shared words, plus short lists of related words (cost and saving, data and
 model, teams and handoffs). It is not a reading of meaning. A question that shares nothing
@@ -59,8 +62,10 @@ rather than something you did ("your leadership style", "How do you...", "Why do
 want...", "What would you...", "your biggest weakness"), unless a story contains two
 of its words. So does a question about your own hard moments ("a time you failed", "a
 time you disagreed"). A failure, mistake or setback question is answered from a story
-whose title says it is one ("Failed launch"), if that story mentions anything else the
-question names ("a mistake with a customer" needs customers in it).
+whose title says it is one ("Failed launch"), if that story mentions everything else the
+question names ("a mistake with a customer" needs customers in it; words about what came
+after, such as "fixed" or "what happened", and about where, such as "career", need not
+appear). The draft starts at the story's first sentence where it can, so the failure is told.
 A word like "failure" or "culture" counts as a story's topic, not a trick, when one of
 your stories uses it (for a failure word, along with another of the question's words). A general question such as "your biggest achievement" uses the
 story that best fits --lead, or else the first story in the file, so put your
@@ -121,6 +126,10 @@ export const answerCommand: Command = async (args, ctx) => {
   const all = readStories(bank);
   const stories = all.filter((s) => s.sentences.length > 0);
   const empty = all.filter((s) => s.sentences.length === 0).map((s) => s.title);
+  const notes = commentNotes(bank);
+  const names = (titles: string[]) => titles.map((t) => `"${t || "(before the first story)"}"`).join(", ");
+  if (notes.hidden.length) err(io, `scout answer: note: ${names(notes.hidden)} ${notes.hidden.length === 1 ? "is" : "are"} inside a comment (<!-- -->), so left out.`);
+  if (notes.unclosed.length) err(io, `scout answer: note: a comment in ${names(notes.unclosed)} never closes, so the rest of ${notes.unclosed.length === 1 ? "that story is" : "those stories are"} left out. Add the closing "-->" (or "%%").`);
   if (empty.length) err(io, `scout answer: note: ${empty.map((t) => `"${t}"`).join(", ")} ${empty.length === 1 ? "has" : "have"} no text scout can draft from: everything under it is markup scout leaves out (code, quotes, tables, HTML, comments or definitions), or it is empty.`);
   if (stories.length === 0) {
     throw new ConfigError(`story bank ${pipeline.story_bank} has no stories. Start each story with a "## heading" line and put its sentences under it.`);

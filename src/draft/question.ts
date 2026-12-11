@@ -83,7 +83,7 @@ const FAILURE_WORD = /^(?:mistakes?|failures?|failed|fail|setbacks?|regrets?)$/i
 /** Words any failure question may carry that say nothing about which failure ("your biggest setback, how did you handle it"). */
 // Words about what came after a failure ("how you fixed it", "what happened", "what you did next", "what you
 // changed afterwards") say nothing about which failure, so a failure story need not mention them.
-const FAILURE_FRAME = /^(?:biggest|worst|faced?|handled?|handling|learn(?:ed|t)?|lessons?|recover(?:ed)?|overc[ao]me|deal|dealt|respond(?:ed)?|response|fix(?:ed)?|right|correct(?:ed)?|happened|next|afterwards?|after|chang(?:e|ed)|resolv(?:e|ed)|sorted|outcome)$/i;
+const FAILURE_FRAME = /^(?:biggest|worst|faced?|handled?|handling|learn(?:ed|t)?|lessons?|recover(?:ed)?|overc[ao]me|deal|dealt|respond(?:ed)?|response|fix(?:ed)?|right|correct(?:ed)?|happened|next|afterwards?|after|chang(?:e|ed)|resolv(?:e|ed)|sorted|outcome|career|job|professional(?:ly)?|life|role|workplace)$/i;
 
 /** A title that says the story is about the user's own hard moment: "Failed product launch", "A mistake I learned from". */
 export const HARD_MOMENT_TITLE = /\b(?:failed|failure of|mistakes?|setbacks?|went wrong|lessons? learned|what i learned)\b/i;

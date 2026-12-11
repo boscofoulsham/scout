@@ -131,7 +131,7 @@ const QUESTION_FILLER = new Set(
 // must be the user speaking of themselves (I, we, my, our, with their contractions) or open on a year, and must not
 // lean on an earlier sentence through a pronoun or "also", "then", "again", "instead" or "too".
 const SUBJECTS = new Set(["i", "i'm", "i've", "i'd", "i'll", "we", "we're", "we've", "we'd", "we'll", "my", "our"]);
-const LEANS = /\b(?:it|its|they|them|their|these|those|he|she|him|his|her|this|that|also|then|again|instead|too)\b/i;
+const LEANS = /\b(?:it|its|they|them|their|these|those|he|she|him|his|her|this|that|also|then|again|instead|too|same)\b/i;
 function opensAlone(sentence: string): boolean {
   const text = sentence.replace(/\bIT\b/g, "I.T.").replace(/^[“"'‘(]+/, "");
   const first = (text.split(/[\s,]/)[0] ?? "").replace(/[’]/g, "'");
@@ -206,6 +206,30 @@ function edgeClean(token: string): string {
  * A STAR-style label in emphasis ("**Situation:**", "_Result:_") is structure, like a list marker: it is
  * dropped and marks a boundary, so a draft may start after it but may not leave its text half-copied.
  */
+/**
+ * Removes comments from open to close; one with no close before the next open (or none at all) runs to the next
+ * story heading, or the end.
+ */
+function dropComments(text: string, open: string, close: string): string {
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const at = text.indexOf(open, i);
+    if (at < 0) return out + text.slice(i);
+    out += text.slice(i, at);
+    const end = text.indexOf(close, at + open.length);
+    const reopen = open === close ? -1 : text.indexOf(open, at + open.length);
+    // Comments do not nest: an opening mark before the closing one means this comment never closed.
+    if (end >= 0 && (reopen < 0 || end < reopen)) {
+      i = end + close.length;
+      continue;
+    }
+    const heading = /\n {0,3}#{1,2}[ \t]/.exec(text.slice(at));
+    if (!heading) return out;
+    i = at + heading.index;
+  }
+}
+
 function flatten(bank: string): string {
   let out = "";
   let inFence = false;
@@ -214,9 +238,12 @@ function flatten(bank: string): string {
   let prevBlank = true;
   const lines = bank
     .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, "")
-    // A comment runs to its "-->", or to the next story heading if it never closes.
-    .replace(/<!--[\s\S]*?(?:-->|(?=\n {0,3}#{1,2}[ \t])|$)/g, "")
     .split(/\r?\n/);
+  // Comments (<!-- --> and Obsidian's %% %%) run to their closing mark, even past headings; one that never closes
+  // runs to the next story heading. Done on the whole text, so a comment hides whole lines or parts of them.
+  const text = dropComments(dropComments(lines.join("\n"), "<!--", "-->"), "%%", "%%").split("\n");
+  lines.splice(0, lines.length, ...text);
+  let inRaw: RegExp | null = null;
   let prevText = false;
   let prevItem = false;
   for (let n = 0; n < lines.length; n++) {
@@ -225,7 +252,19 @@ function flatten(bank: string): string {
     const blank = raw.trim() === "";
     const wasBlank = prevBlank;
     prevBlank = blank;
-    if (/^\s*(?:```|~~~)/.test(raw)) {
+    // Raw HTML blocks and collapsed <details> notes run to their closing tag.
+    if (inRaw) {
+      if (inRaw.test(raw) || /^ {0,3}#{1,2}[ \t]/.test(next)) inRaw = null;
+      continue;
+    }
+    const rawOpen = /^\s{0,3}<(pre|script|style|textarea|details)\b/i.exec(raw)?.[1];
+    if (rawOpen && !inFence) {
+      const end = new RegExp(`</${rawOpen}\\s*>`, "i");
+      if (!end.test(raw)) inRaw = end;
+      out += " ¶";
+      continue;
+    }
+    if (/^\s{0,3}(?:```|~~~)/.test(raw)) {
       inFence = !inFence;
       out += " ¶";
       continue;
@@ -278,6 +317,7 @@ function flatten(bank: string): string {
       .replace(/<((?:https?|mailto):[^>\s]+)>/g, "$1")
       .replace(/~~[^~]*~~/g, "")
       .replace(/~(?=\p{L})[^~\n]*?\S~(?!~)/gu, "")
+      .replace(/`{3,}/g, "")
       .replace(/<br\s*\/?>/gi, " ")
       .replace(/<([\w.+-]+@[\w-]+(?:\.[\w-]+)+)>/g, "$1")
       .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1")
